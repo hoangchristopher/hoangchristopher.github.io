@@ -251,7 +251,7 @@ Here is a spherical rendering video of my computer mouse using test generated te
 
 | Computer Mouse Spherical Rendering GIF |
 | :---: |
-| ![](../../assets/cs180/cs180-nerf/projectimages/26/aaaaa_spherical_mine_17_loop.gif) |
+| ![](../../assets/cs180/cs180-nerf/projectimages/26/mouse_orbit_colmap.gif) |
 
 For training on my custom dataset, it largely followed the same structure of the part with the lego dataset. However, 
 I had to do some rescaling during training due to my calibration images being captured at a much higher resolution than 
