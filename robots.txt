@@ -3,4 +3,4 @@ Disallow: /
 Allow: /$
 Allow: /posts/
 
-Sitemap: https://hoangchristopher.github.io/sitemap-index.xml
+Sitemap: https://hoang.gg/sitemap-index.xml
