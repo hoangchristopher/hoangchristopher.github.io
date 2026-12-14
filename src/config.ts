@@ -27,7 +27,7 @@ const SITE_TIMEZONE = -7; //Set your website time zone from -12 to 12 default in
 export const siteConfig: SiteConfig = {
 	title: "Christopher Hoang",
 	subtitle: "",
-	siteURL: "https://hoangchristopher.github.io/", // Please replace it with your site url, ending with a slash
+	siteURL: "https://hoang.gg/", // Please replace it with your site url, ending with a slash
 	siteStartDate: "2025-08-01", // The date the site started running, used by the site statistics component to calculate the number of running days
 
 	timeZone: SITE_TIMEZONE,

@@ -38,6 +38,10 @@ export default defineConfig({
 
 	output: "static",
 
+	build: {
+		assets: "assets",
+	},
+
 	integrations: [
 		umami({
 			shareUrl: false,
