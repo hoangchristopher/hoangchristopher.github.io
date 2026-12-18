@@ -1,0 +1,122 @@
+---
+/**
+ * Hero text. Hero.astro renders it twice: the real, accessible content and a
+ * decorative color copy (no heading, no link). Both copies must keep identical layout.
+ */
+interface Props {
+	decorative?: boolean;
+}
+
+const { decorative = false } = Astro.props;
+const Heading = decorative ? "div" : "h1";
+const ScrollTag = decorative ? "span" : "a";
+---
+
+<div class="hero-content">
+	<div class="intro">
+		<Heading class="name">Christopher<br />Hoang.</Heading>
+		<p class="role">
+			<span class="role-line">Software engineer.</span>
+			<span class="edu-line">EECS at UC Berkeley.</span>
+		</p>
+	</div>
+
+	<div class="bottom">
+		<div class="affiliations">
+			<p class="label">Previous affiliations</p>
+			<p class="names">
+				<span>Visa</span><span class="sep" aria-hidden="true">·</span><span>Boeing</span><span class="sep" aria-hidden="true">·</span><span>NASA NCAS</span>
+			</p>
+		</div>
+		<ScrollTag class="scroll" {...decorative ? {} : { href: "#work" }}>
+			Scroll to explore <span aria-hidden="true">↓</span>
+		</ScrollTag>
+	</div>
+</div>
+
+<style>
+	.hero-content {
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		gap: 3rem;
+		min-height: 100%;
+		padding: clamp(3rem, 12vh, 9rem) var(--v2-inset) clamp(2rem, 6vh, 3.5rem);
+	}
+
+	.name {
+		margin: 0;
+		font-family: var(--v2-font-display);
+		font-weight: 700;
+		/* 132px at 1440px wide; -8px tracking at that size. */
+		font-size: clamp(2.75rem, 9.17vw, 8.25rem);
+		line-height: 1;
+		letter-spacing: -0.06em;
+		color: var(--v2-text);
+	}
+
+	.role {
+		display: flex;
+		flex-direction: column;
+		gap: 0.35em;
+		margin: clamp(1.25rem, 2.6vw, 2.25rem) 0 0;
+	}
+
+	.role-line {
+		font-size: clamp(1.125rem, 1.67vw, 1.5rem);
+		font-weight: 500;
+		color: var(--v2-text-support);
+	}
+
+	.edu-line {
+		font-size: clamp(1rem, 1.46vw, 1.3125rem);
+		font-weight: 400;
+		color: var(--v2-text-muted);
+	}
+
+	.bottom {
+		display: flex;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 2rem;
+		flex-wrap: wrap;
+	}
+
+	.label {
+		margin: 0 0 0.75rem;
+		font-size: 0.75rem;
+		font-weight: 500;
+		letter-spacing: 0.18em;
+		text-transform: uppercase;
+		color: var(--v2-text-muted);
+	}
+
+	.names {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0 0.6em;
+		margin: 0;
+		font-size: clamp(1.25rem, 2.08vw, 1.875rem);
+		font-weight: 700;
+		letter-spacing: 0.02em;
+		text-transform: uppercase;
+		color: var(--v2-text-affil);
+	}
+
+	.sep {
+		color: var(--v2-text-muted);
+		font-weight: 400;
+	}
+
+	.scroll {
+		font-size: 0.875rem;
+		font-weight: 500;
+		color: var(--v2-text-muted);
+		white-space: nowrap;
+	}
+
+	a.scroll:hover {
+		color: var(--v2-text);
+	}
+</style>

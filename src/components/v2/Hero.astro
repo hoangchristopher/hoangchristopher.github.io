@@ -1,0 +1,114 @@
+---
+/**
+ * Hero with cursor-driven selective color.
+ *
+ * Two identical copies of HeroContent are stacked in one grid cell. The top
+ * copy is decorative (aria-hidden + inert), painted in the reveal color, and
+ * clipped to a circle around the pointer. Only text inside the circle turns
+ * blue; the black background is never touched.
+ */
+import HeroContent from "./HeroContent.astro";
+---
+
+<section class="hero" data-reveal-stage aria-label="Introduction">
+	<div class="layer base">
+		<HeroContent />
+	</div>
+	<div class="layer color" data-reveal-layer aria-hidden="true" inert>
+		<HeroContent decorative />
+	</div>
+</section>
+
+<style>
+	@property --reveal-r {
+		syntax: "<length>";
+		inherits: false;
+		initial-value: 0px;
+	}
+
+	.hero {
+		display: grid;
+		/* Full first viewport below the sticky nav. */
+		min-height: calc(100svh - clamp(4rem, 7vw, 6.25rem));
+	}
+
+	.layer {
+		grid-area: 1 / 1;
+	}
+
+	.color {
+		/* 270px diameter at 1440px wide (Figma), scaled down on smaller screens. */
+		--reveal-max: clamp(80px, 9.4vw, 135px);
+		pointer-events: none;
+		user-select: none;
+		clip-path: circle(var(--reveal-r) at var(--rx, -999px) var(--ry, -999px));
+		transition: --reveal-r 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
+	}
+
+	.color,
+	.color :global(*) {
+		color: var(--v2-reveal) !important;
+	}
+
+	.hero:global(.is-revealing) .color {
+		--reveal-r: var(--reveal-max);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.color {
+			transition: none;
+		}
+	}
+</style>
+
+<script>
+	const stage = document.querySelector<HTMLElement>("[data-reveal-stage]");
+	const layer = stage?.querySelector<HTMLElement>("[data-reveal-layer]");
+	// Hover-capable fine pointers only; touch and keyboard get the plain hero.
+	const canHover = matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+	if (stage && layer && canHover) {
+		let x = 0;
+		let y = 0;
+		let queued = false;
+
+		const apply = () => {
+			queued = false;
+			layer.style.setProperty("--rx", `${x}px`);
+			layer.style.setProperty("--ry", `${y}px`);
+		};
+
+		// Returns false for touch so callers can ignore the event.
+		const track = (e: PointerEvent): boolean => {
+			if (e.pointerType === "touch") return false;
+			// Measured per event so the mask stays correct after scroll/resize.
+			const rect = stage.getBoundingClientRect();
+			x = e.clientX - rect.left;
+			y = e.clientY - rect.top;
+			return true;
+		};
+
+		stage.addEventListener("pointerenter", (e) => {
+			if (!track(e)) return;
+			apply(); // position first so the circle grows in place
+			stage.classList.add("is-revealing");
+		});
+
+		stage.addEventListener(
+			"pointermove",
+			(e) => {
+				if (!track(e)) return;
+				stage.classList.add("is-revealing");
+				if (!queued) {
+					queued = true;
+					requestAnimationFrame(apply);
+				}
+			},
+			{ passive: true },
+		);
+
+		stage.addEventListener("pointerleave", () => {
+			stage.classList.remove("is-revealing");
+		});
+	}
+</script>

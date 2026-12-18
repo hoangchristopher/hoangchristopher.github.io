@@ -1,0 +1,206 @@
+---
+/**
+ * Entrance: nine chromatic rays converge, then become the seams of an iris
+ * that twists open to reveal the real page underneath.
+ *
+ * 0–100ms black · 100–550ms converge (linear, equal speed) · 550–1800ms open
+ * (smoothstep) · then the overlay is removed. Page content stays in the DOM.
+ * Whether it plays is decided pre-paint in V2Layout (class `intro-pending`).
+ * Click or Esc skips. Replay: `?intro`, or the dev-only button (event `v2:replay-intro`).
+ */
+---
+
+<canvas id="aperture-intro" aria-hidden="true"></canvas>
+
+<style>
+	#aperture-intro {
+		position: fixed;
+		inset: 0;
+		z-index: 1000;
+		display: none;
+		width: 100%;
+		height: 100%;
+		cursor: pointer;
+	}
+
+	:global(html.intro-pending) #aperture-intro {
+		display: block;
+	}
+
+	/* Solid black until the first canvas frame is drawn. */
+	:global(html.intro-pending:not(.intro-started)) #aperture-intro {
+		background: #000;
+	}
+</style>
+
+<script>
+	const N = 9;
+	const RAY_COLORS = [
+		"#ff4a55", "#ff9b42", "#ffe053",
+		"#b3ec65", "#50e7a8", "#49d4ff",
+		"#5985ff", "#8e65ff", "#dc67ef",
+	];
+	const T_BLACK = 100;
+	const T_CONVERGE = 450;
+	const T_OPEN = 1250;
+	const T_TOTAL = T_BLACK + T_CONVERGE + T_OPEN;
+	const FONT_WAIT_MAX = 500;
+	const STORAGE_KEY = "hoang-v2-intro-seen";
+
+	const clamp = (x: number) => Math.min(1, Math.max(0, x));
+	const smoothstep = (x: number) => {
+		x = clamp(x);
+		return x * x * (3 - 2 * x);
+	};
+
+	const root = document.documentElement;
+	const canvas = document.getElementById("aperture-intro") as HTMLCanvasElement | null;
+	const ctx = canvas?.getContext("2d") ?? null;
+
+	let raf = 0;
+	let startTime = 0;
+	let running = false;
+	let w = 0;
+	let h = 0;
+
+	function resize() {
+		if (!canvas || !ctx) return;
+		const dpr = Math.min(window.devicePixelRatio || 1, 2);
+		w = window.innerWidth;
+		h = window.innerHeight;
+		canvas.width = Math.round(w * dpr);
+		canvas.height = Math.round(h * dpr);
+		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+	}
+
+	function strokeRay(c: CanvasRenderingContext2D, color: string, x0: number, y0: number, x1: number, y1: number) {
+		c.strokeStyle = color;
+		c.shadowColor = color;
+		c.beginPath();
+		c.moveTo(x0, y0);
+		c.lineTo(x1, y1);
+		c.stroke();
+	}
+
+	function draw(t: number) {
+		if (!ctx) return;
+		ctx.clearRect(0, 0, w, h);
+		ctx.fillStyle = "#000";
+
+		if (t < T_BLACK) {
+			ctx.fillRect(0, 0, w, h);
+			return;
+		}
+
+		const cx = w / 2;
+		const cy = h / 2;
+		const distance = Math.hypot(cx, cy); // shared start radius (center to corner)
+		const outer = Math.hypot(w, h); // seam endpoints well past the edges
+		const q = clamp((t - T_BLACK) / T_CONVERGE);
+		const p = smoothstep((t - T_BLACK - T_CONVERGE) / T_OPEN);
+		const baseAngle = (i: number) => -Math.PI / 2 + (i * 2 * Math.PI) / N;
+		const px = (a: number, r: number) => cx + Math.cos(a) * r;
+		const py = (a: number, r: number) => cy + Math.sin(a) * r;
+
+		ctx.lineWidth = 1.75;
+		ctx.lineCap = "round";
+
+		if (p <= 0) {
+			// Convergence: every tip moves inward at the same absolute speed.
+			ctx.fillRect(0, 0, w, h);
+			ctx.shadowBlur = 10;
+			const tip = distance * (1 - q);
+			for (let i = 0; i < N; i++) {
+				const a = baseAngle(i);
+				strokeRay(ctx, RAY_COLORS[i], px(a, outer), py(a, outer), px(a, tip), py(a, tip));
+			}
+			ctx.shadowBlur = 0;
+			return;
+		}
+
+		// Opening: black everywhere except a twisting 9-gon whose vertices are the ray tips.
+		// At p = 1 its inradius (about 1.16 × distance) covers every corner.
+		const radius = p * distance * 1.23;
+		const twist = p * 1.05;
+		const mask = new Path2D();
+		mask.rect(0, 0, w, h);
+		for (let i = 0; i < N; i++) {
+			const a = baseAngle(i) + twist;
+			if (i === 0) mask.moveTo(px(a, radius), py(a, radius));
+			else mask.lineTo(px(a, radius), py(a, radius));
+		}
+		mask.closePath();
+		ctx.shadowBlur = 0;
+		ctx.fill(mask, "evenodd");
+
+		const alpha = 1 - smoothstep((p - 0.55) / 0.45);
+		if (alpha > 0) {
+			ctx.save();
+			ctx.clip(mask, "evenodd");
+			ctx.globalAlpha = alpha;
+			ctx.shadowBlur = 10;
+			for (let i = 0; i < N; i++) {
+				const a = baseAngle(i);
+				const ai = a + twist;
+				strokeRay(ctx, RAY_COLORS[i], px(ai, radius), py(ai, radius), px(a, outer), py(a, outer));
+			}
+			ctx.restore();
+		}
+	}
+
+	function frame(now: number) {
+		const t = now - startTime;
+		draw(t);
+		if (t >= T_TOTAL) finish();
+		else raf = requestAnimationFrame(frame);
+	}
+
+	function onKey(e: KeyboardEvent) {
+		if (e.key === "Escape") finish();
+	}
+
+	function finish() {
+		cancelAnimationFrame(raf);
+		running = false;
+		window.removeEventListener("resize", resize);
+		window.removeEventListener("keydown", onKey);
+		ctx?.clearRect(0, 0, w, h);
+		root.classList.remove("intro-pending", "intro-started");
+		try {
+			sessionStorage.setItem(STORAGE_KEY, "1");
+		} catch {}
+	}
+
+	async function play() {
+		if (!canvas || !ctx) {
+			root.classList.remove("intro-pending");
+			return;
+		}
+		if (running) return;
+		running = true;
+		(window as unknown as { __v2IntroStarted?: boolean }).__v2IntroStarted = true;
+		root.classList.add("intro-pending");
+		resize();
+		window.addEventListener("resize", resize);
+		window.addEventListener("keydown", onKey);
+
+		// Give webfonts a brief chance so the reveal shows final type; never wait long.
+		await Promise.race([
+			document.fonts ? document.fonts.ready : Promise.resolve(),
+			new Promise((r) => setTimeout(r, FONT_WAIT_MAX)),
+		]);
+		if (!running) return; // skipped while waiting
+
+		root.classList.add("intro-started");
+		startTime = performance.now();
+		raf = requestAnimationFrame(frame);
+	}
+
+	canvas?.addEventListener("click", finish);
+	window.addEventListener("v2:replay-intro", () => {
+		if (running) finish();
+		play();
+	});
+
+	if (root.classList.contains("intro-pending")) play();
+</script>

@@ -1,0 +1,57 @@
+---
+/**
+ * hoang.gg v2 homepage — live preview at /v2/. The real homepage (/) is unchanged.
+ * Spec: docs/superpowers/specs/2026-12-18-hoang-gg-v2-homepage-design.md
+ * To ship: move this page to src/pages/index.astro, set Nav homeHref to "/",
+ * and follow "Before merging" in docs/v2-future-improvements.md.
+ */
+import ApertureIntro from "../../components/v2/ApertureIntro.astro";
+import Hero from "../../components/v2/Hero.astro";
+import Nav from "../../components/v2/Nav.astro";
+import WorkList from "../../components/v2/WorkList.astro";
+import V2Layout from "../../layouts/V2Layout.astro";
+
+const isDev = import.meta.env.DEV;
+---
+
+<V2Layout>
+	<ApertureIntro />
+	<Nav homeHref="/v2/" />
+	<main>
+		<Hero />
+		<WorkList />
+	</main>
+
+	{
+		isDev && (
+			<button
+				type="button"
+				class="dev-replay"
+				onclick="window.dispatchEvent(new Event('v2:replay-intro'))"
+			>
+				Replay intro
+			</button>
+		)
+	}
+</V2Layout>
+
+<style>
+	.dev-replay {
+		position: fixed;
+		left: 1rem;
+		bottom: 1rem;
+		z-index: 50;
+		padding: 0.45rem 0.8rem;
+		border: 1px dashed #444;
+		border-radius: 0;
+		background: #000;
+		color: #a7a7a7;
+		font: 500 0.75rem var(--v2-font-text);
+		cursor: pointer;
+	}
+
+	.dev-replay:hover {
+		color: #f2f2f2;
+		border-color: #888;
+	}
+</style>

@@ -1,0 +1,90 @@
+---
+/**
+ * Direct, persistent navigation. The Résumé link only renders once RESUME_URL
+ * points at a real file; until then, dev builds show a marked placeholder and
+ * production builds show nothing.
+ */
+interface Props {
+	/** Where the wordmark goes: "/v2/" while previewing, "/" once v2 ships. */
+	homeHref?: string;
+}
+
+const { homeHref = "/" } = Astro.props;
+const RESUME_URL: string | null = null;
+const isDev = import.meta.env.DEV;
+---
+
+<header class="nav">
+	<a class="wordmark" href={homeHref} aria-label="hoang.gg — home">hoang.gg</a>
+	<nav aria-label="Primary">
+		<ul>
+			<li><a href="#work">Work</a></li>
+			<li><a href="/about/">About</a></li>
+			{
+				RESUME_URL ? (
+					<li>
+						<a href={RESUME_URL} target="_blank" rel="noopener">
+							Résumé <span aria-hidden="true">↗</span>
+						</a>
+					</li>
+				) : (
+					isDev && (
+						<li>
+							<span class="placeholder" title="Dev placeholder: no résumé file in the repo yet">
+								Résumé <span aria-hidden="true">↗</span>
+							</span>
+						</li>
+					)
+				)
+			}
+		</ul>
+	</nav>
+</header>
+
+<style>
+	.nav {
+		position: sticky;
+		top: 0;
+		z-index: 10;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		height: clamp(4rem, 7vw, 6.25rem);
+		padding-inline: var(--v2-nav-inset);
+		background: var(--v2-bg);
+	}
+
+	.wordmark {
+		font-family: var(--v2-font-display);
+		font-weight: 700;
+		font-size: 1.125rem;
+		letter-spacing: -0.02em;
+	}
+
+	ul {
+		display: flex;
+		gap: clamp(1.25rem, 3vw, 2.75rem);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	ul a,
+	.placeholder {
+		font-size: clamp(0.875rem, 1.1vw, 1rem);
+		font-weight: 500;
+		color: var(--v2-text-support);
+		transition: color 160ms ease;
+	}
+
+	ul a:hover {
+		color: var(--v2-text);
+	}
+
+	.placeholder {
+		color: var(--v2-text-muted);
+		text-decoration: underline dashed 1px;
+		text-underline-offset: 4px;
+		cursor: help;
+	}
+</style>

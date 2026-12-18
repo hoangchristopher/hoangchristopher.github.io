@@ -120,7 +120,10 @@ export default defineConfig({
 		svelte({
 			preprocess: vitePreprocess(),
 		}),
-		sitemap(),
+		sitemap({
+			// v2 homepage preview is noindex; keep it out of the sitemap too.
+			filter: (page) => !page.includes("/v2/"),
+		}),
 	],
 	markdown: {
 		remarkPlugins: [

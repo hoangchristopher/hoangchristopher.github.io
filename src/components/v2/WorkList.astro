@@ -1,0 +1,121 @@
+---
+/**
+ * "Selected work": every project in projectsData that has a visitUrl, in file
+ * order. Shared with Mizuki's /projects/ page, so there's one list to maintain.
+ */
+import { projectsData } from "../../data/projects";
+
+const work = projectsData.filter((p) => Boolean(p.visitUrl));
+const year = new Date().getFullYear();
+---
+
+<section id="work" class="work" aria-labelledby="work-heading">
+	<h2 id="work-heading" class="label">Selected work</h2>
+	<ul>
+		{
+			work.map((item) => (
+				<li>
+					<a href={item.visitUrl}>
+						<span class="title">{item.title}</span>
+						<span class="tags">{item.techStack.slice(0, 3).join(" · ")}</span>
+						<span class="arrow" aria-hidden="true">→</span>
+					</a>
+				</li>
+			))
+		}
+	</ul>
+	<footer>
+		<a href="https://github.com/hoangchristopher" target="_blank" rel="noopener">GitHub ↗</a>
+		<span>© {year} Christopher Hoang</span>
+	</footer>
+</section>
+
+<style>
+	.work {
+		padding: clamp(4rem, 12vh, 8rem) var(--v2-inset) 3rem;
+	}
+
+	.label {
+		margin: 0 0 2rem;
+		font-size: 0.75rem;
+		font-weight: 500;
+		letter-spacing: 0.18em;
+		text-transform: uppercase;
+		color: var(--v2-text-muted);
+	}
+
+	ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid var(--v2-line);
+	}
+
+	li a {
+		display: grid;
+		grid-template-columns: 1fr auto auto;
+		align-items: baseline;
+		gap: 1.5rem;
+		padding: 1.4rem 0;
+		border-bottom: 1px solid var(--v2-line);
+	}
+
+	.title {
+		font-family: var(--v2-font-display);
+		font-weight: 700;
+		font-size: clamp(1.25rem, 2.2vw, 2rem);
+		letter-spacing: -0.03em;
+		color: var(--v2-text);
+		transition: color 160ms ease;
+	}
+
+	.tags {
+		font-size: 0.875rem;
+		color: var(--v2-text-muted);
+	}
+
+	.arrow {
+		color: var(--v2-text-muted);
+		transition: transform 160ms ease, color 160ms ease;
+	}
+
+	li a:hover .title,
+	li a:focus-visible .title {
+		color: var(--v2-reveal);
+	}
+
+	li a:hover .arrow,
+	li a:focus-visible .arrow {
+		color: var(--v2-text);
+		transform: translateX(4px);
+	}
+
+	footer {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+		margin-top: clamp(4rem, 10vh, 6rem);
+		font-size: 0.875rem;
+		color: var(--v2-text-muted);
+	}
+
+	footer a:hover {
+		color: var(--v2-text);
+	}
+
+	@media (max-width: 640px) {
+		li a {
+			grid-template-columns: 1fr auto;
+			gap: 0.35rem 1rem;
+		}
+
+		.tags {
+			grid-row: 2;
+		}
+
+		.arrow {
+			grid-row: 1;
+			grid-column: 2;
+		}
+	}
+</style>
