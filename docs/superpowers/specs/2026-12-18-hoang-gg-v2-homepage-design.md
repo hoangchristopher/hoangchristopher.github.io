@@ -90,32 +90,37 @@ The intro and the cursor reveal don't depend on each other. If either script fai
 
 ### Geometry
 
-`N = 9` rays. Base angles are `-π/2 + i·2π/9`, starting from straight up and going clockwise. Colors, in order:
+> **Revised 2026-12-18:** the opening was changed from a 9-sided cut-out to 8 aperture blades, so it reads like a real camera iris. Christopher picked this from a side-by-side comparison of the 9-gon and 6-, 8- and 9-blade versions. The text below describes the 8-blade version.
 
-`#ff4a55 #ff9b42 #ffe053 #b3ec65 #50e7a8 #49d4ff #5985ff #8e65ff #dc67ef`
+`N = 8` rays and blades. The colors are the approved 9-color palette minus mint `#50e7a8`, clockwise:
+
+`#ff4a55 #ff9b42 #ffe053 #b3ec65 #49d4ff #5985ff #8e65ff #dc67ef`
 
 Values used below:
 
 - `distance = hypot(w/2, h/2)` (center to a viewport corner)
-- `outer = hypot(w, h)`
+- `outer = 2·hypot(w, h)` (far past every screen edge)
 - `q = clamp((t − 100) / 450)`
 - `p = smoothstep((t − 550) / 1250)`
+- `twist = p·1.05`
+- vertex angle `θ_k = −π/2 + k·2π/8 + twist`
+- blade edge `k` runs along the polygon side `v_k → v_{k+1}`, at angle `(θ_k + θ_{k+1})/2 + π/2` (tangent to the opening)
 
 **Convergence (p = 0):**
 
 - Fill the screen black.
-- Each ray runs from `point(base, outer)` to `point(base, distance·(1 − q))`.
-- Every tip therefore moves inward at the same absolute speed. Rays may appear at the screen edge at slightly different moments; that comes from the rectangular viewport and is not stagger.
+- Ray `k` comes in along its future blade-edge angle, from `outer` to `distance·(1 − q)` from the center.
+- Every tip moves inward at the same absolute speed. Rays may appear at the screen edge at slightly different moments; that comes from the rectangular viewport and is not stagger.
 
 **Opening (p > 0):**
 
-- `radius = p·distance·1.23`, `twist = p·1.05`.
-- Fill black everywhere except a 9-sided polygon with vertices `point(base + twist, radius)`, using an even-odd fill.
-- Draw each seam from its polygon vertex to `point(base, outer)`, clipped to the black area, with opacity `1 − smoothstep((p − 0.55) / 0.45)`.
-- At `p = 1` the polygon's inradius (about 1.16 × `distance`) covers every corner, so the page is fully revealed before the overlay is removed.
-- At `p → 0` the polygon collapses to the center, where the converged ray tips already are, so the hand-off between phases is seamless.
+- `radius = p·distance·1.3`. The opening is the 8-gon with vertices `v_k = center + radius·(cos θ_k, sin θ_k)`.
+- Everything outside the opening is filled black (even-odd clip). On top, blade `k` fills the quad `v_{k+1}`, `v_{k+2}`, then the far points along edges `k+1` and `k`. Blades alternate between rgb 14 and rgb 22 grays, scaled by `1 − smoothstep((p − 0.35) / 0.5)`, so they're pure black by `p ≈ 0.85`.
+- Each colored edge is stroked from `v_k` through `v_{k+1}` and on to `outer`, with opacity `1 − smoothstep((p − 0.55) / 0.45)`.
+- At `p = 1` the 8-gon's inradius (`1.3·cos(π/8)` ≈ 1.2 × `distance`) covers every corner, so the page is fully revealed before the overlay is removed.
+- At `p → 0` every edge line passes through the center, where the converged ray tips already are, so the hand-off between phases is seamless.
 
-**Stroke:** 1.75 CSS px, round caps, a 10 px glow (`shadowBlur`) in the ray's own color.
+**Stroke:** 1.75 CSS px, round caps, a 10 px glow (`shadowBlur`) in the ray's own color. Blade fills have no glow.
 
 ### Implementation rules
 

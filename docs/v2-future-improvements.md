@@ -6,8 +6,8 @@ Related: [design spec](superpowers/specs/2026-12-18-hoang-gg-v2-homepage-design.
 
 ## Christopher's ideas
 
-### Aperture opening should look like a real camera aperture
-*Logged 2026-12-18*
+### ✅ Aperture opening should look like a real camera aperture
+*Logged 2026-12-18 · **Done 2026-12-18:** 8 blades, palette minus mint `#50e7a8`; see spec section 5.*
 
 The opening should read as a camera iris with visible straight sides, like a hexagon or octagon, rather than "a circle that gets bigger."
 

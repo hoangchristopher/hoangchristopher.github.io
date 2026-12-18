@@ -1,7 +1,7 @@
 ---
 /**
- * Entrance: nine chromatic rays converge, then become the seams of an iris
- * that twists open to reveal the real page underneath.
+ * Entrance: eight chromatic rays converge, then become the edges of eight
+ * aperture blades that rotate open to reveal the real page underneath.
  *
  * 0–100ms black · 100–550ms converge (linear, equal speed) · 550–1800ms open
  * (smoothstep) · then the overlay is removed. Page content stays in the DOM.
@@ -34,12 +34,15 @@
 </style>
 
 <script>
-	const N = 9;
+	// 8 blades; the approved 9-color palette minus mint #50e7a8, clockwise.
+	const N = 8;
 	const RAY_COLORS = [
-		"#ff4a55", "#ff9b42", "#ffe053",
-		"#b3ec65", "#50e7a8", "#49d4ff",
-		"#5985ff", "#8e65ff", "#dc67ef",
+		"#ff4a55", "#ff9b42", "#ffe053", "#b3ec65",
+		"#49d4ff", "#5985ff", "#8e65ff", "#dc67ef",
 	];
+	const OPEN_RADIUS = 1.3; // × center-to-corner distance at p = 1 (inradius ≈ 1.2×, covers corners)
+	const MAX_TWIST = 1.05; // radians of blade rotation over the opening
+	const BLADE_GRAYS = [14, 22]; // alternating near-black blade tones (rgb)
 	const T_BLACK = 100;
 	const T_CONVERGE = 450;
 	const T_OPEN = 1250;
@@ -95,57 +98,87 @@
 		const cx = w / 2;
 		const cy = h / 2;
 		const distance = Math.hypot(cx, cy); // shared start radius (center to corner)
-		const outer = Math.hypot(w, h); // seam endpoints well past the edges
+		const outer = 2 * Math.hypot(w, h); // far enough that blade edges always leave the screen
 		const q = clamp((t - T_BLACK) / T_CONVERGE);
 		const p = smoothstep((t - T_BLACK - T_CONVERGE) / T_OPEN);
-		const baseAngle = (i: number) => -Math.PI / 2 + (i * 2 * Math.PI) / N;
-		const px = (a: number, r: number) => cx + Math.cos(a) * r;
-		const py = (a: number, r: number) => cy + Math.sin(a) * r;
+		const twist = p * MAX_TWIST;
+		const vertexAngle = (k: number) => -Math.PI / 2 + (k * 2 * Math.PI) / N + twist;
+		// Blade edge k runs along polygon side v_k → v_{k+1} (tangent to the opening) and
+		// continues outward. At radius 0 every edge passes through the center, which is
+		// exactly where the converging rays arrive, so the two phases join seamlessly.
+		const edgeAngle = (k: number) => (vertexAngle(k) + vertexAngle(k + 1)) / 2 + Math.PI / 2;
 
 		ctx.lineWidth = 1.75;
 		ctx.lineCap = "round";
 
 		if (p <= 0) {
-			// Convergence: every tip moves inward at the same absolute speed.
+			// Convergence: every tip moves inward along its future blade edge, at equal speed.
 			ctx.fillRect(0, 0, w, h);
 			ctx.shadowBlur = 10;
 			const tip = distance * (1 - q);
-			for (let i = 0; i < N; i++) {
-				const a = baseAngle(i);
-				strokeRay(ctx, RAY_COLORS[i], px(a, outer), py(a, outer), px(a, tip), py(a, tip));
+			for (let k = 0; k < N; k++) {
+				const a = edgeAngle(k);
+				strokeRay(ctx, RAY_COLORS[k], cx + Math.cos(a) * outer, cy + Math.sin(a) * outer, cx + Math.cos(a) * tip, cy + Math.sin(a) * tip);
 			}
 			ctx.shadowBlur = 0;
 			return;
 		}
 
-		// Opening: black everywhere except a twisting 9-gon whose vertices are the ray tips.
-		// At p = 1 its inradius (about 1.16 × distance) covers every corner.
-		const radius = p * distance * 1.23;
-		const twist = p * 1.05;
+		// Opening: an 8-gon grows and twists; blades fill everything outside it.
+		const radius = p * distance * OPEN_RADIUS;
+		const vertex = (k: number): [number, number] => {
+			const a = vertexAngle(((k % N) + N) % N);
+			return [cx + Math.cos(a) * radius, cy + Math.sin(a) * radius];
+		};
+		const along = (pt: [number, number], k: number): [number, number] => {
+			const a = edgeAngle(k);
+			return [pt[0] + Math.cos(a) * outer, pt[1] + Math.sin(a) * outer];
+		};
+
 		const mask = new Path2D();
 		mask.rect(0, 0, w, h);
-		for (let i = 0; i < N; i++) {
-			const a = baseAngle(i) + twist;
-			if (i === 0) mask.moveTo(px(a, radius), py(a, radius));
-			else mask.lineTo(px(a, radius), py(a, radius));
+		for (let k = 0; k < N; k++) {
+			const [x, y] = vertex(k);
+			if (k === 0) mask.moveTo(x, y);
+			else mask.lineTo(x, y);
 		}
 		mask.closePath();
-		ctx.shadowBlur = 0;
-		ctx.fill(mask, "evenodd");
 
+		ctx.save();
+		ctx.clip(mask, "evenodd");
+		ctx.shadowBlur = 0;
+		ctx.fillRect(0, 0, w, h);
+
+		// Blade k lies between edge k (leaving v_{k+1}) and edge k+1 (leaving v_{k+2}).
+		const shade = 1 - smoothstep((p - 0.35) / 0.5); // gray early, pure black by p ≈ 0.85
+		for (let k = 0; k < N; k++) {
+			const a = vertex(k + 1);
+			const b = vertex(k + 2);
+			const fa = along(a, k);
+			const fb = along(b, k + 1);
+			const g = Math.round(BLADE_GRAYS[k % 2] * shade);
+			ctx.fillStyle = `rgb(${g}, ${g}, ${g})`;
+			ctx.beginPath();
+			ctx.moveTo(a[0], a[1]);
+			ctx.lineTo(b[0], b[1]);
+			ctx.lineTo(fb[0], fb[1]);
+			ctx.lineTo(fa[0], fa[1]);
+			ctx.closePath();
+			ctx.fill();
+		}
+
+		// Colored blade edges: along each side of the opening and on past the screen.
 		const alpha = 1 - smoothstep((p - 0.55) / 0.45);
 		if (alpha > 0) {
-			ctx.save();
-			ctx.clip(mask, "evenodd");
 			ctx.globalAlpha = alpha;
 			ctx.shadowBlur = 10;
-			for (let i = 0; i < N; i++) {
-				const a = baseAngle(i);
-				const ai = a + twist;
-				strokeRay(ctx, RAY_COLORS[i], px(ai, radius), py(ai, radius), px(a, outer), py(a, outer));
+			for (let k = 0; k < N; k++) {
+				const a = vertex(k);
+				const f = along(vertex(k + 1), k);
+				strokeRay(ctx, RAY_COLORS[k], a[0], a[1], f[0], f[1]);
 			}
-			ctx.restore();
 		}
+		ctx.restore();
 	}
 
 	function frame(now: number) {
