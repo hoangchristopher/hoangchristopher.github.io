@@ -32,7 +32,9 @@ function saddle(canvas,context='hero',miniature=null){
   }
   function addView(surface,compact){
     const g=surface.getContext('2d'),area=hero&&!compact?surface.parentElement:surface;
-    const ax=(compact?-160:-14)*PI/180,el=(compact?50:43)*PI/180,roll=(compact?0:15)*PI/180;
+    // The standalone icon uses the large camera's angle; the hero's miniature looks from the far side.
+    const far=compact&&!icon;
+    const ax=(far?-160:-14)*PI/180,el=(far?50:43)*PI/180,roll=(far?0:15)*PI/180;
     // Orthonormal screen basis. It is also the inverse map for a drag made in this view.
     const basisA=[-cos(ax),0,sin(ax)],basisB=[sin(ax)*sin(el),-cos(el),cos(ax)*sin(el)];
     const right=basisA.map((v,i)=>v*cos(roll)-basisB[i]*sin(roll));
