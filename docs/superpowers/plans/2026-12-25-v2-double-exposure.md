@@ -103,7 +103,8 @@ record("v2 keeps noindex,nofollow", /<meta name="robots" content="noindex,nofoll
 record("v2 has no canonical link", !/rel="canonical"/.test(html));
 record("v2 body opts out of Swup", /<body[^>]*data-no-swup[^>]*data-hoang-v2="double-exposure"/.test(html));
 record("old v2 prototype markup gone", !html.includes("data-reveal-stage"));
-const scripts = [...html.matchAll(/<script[^>]*src="([^"]+)"[^>]*>/g)].map((m) => m[1]);
+// Astro also injects the site-wide Swup client (/assets/page.*.js); only the page's own scripts are ordered.
+const scripts = [...html.matchAll(/<script[^>]*src="([^"]+)"[^>]*>/g)].map((m) => m[1]).filter((s) => s.startsWith("/portfolio-v3/"));
 record("5 scripts in dependency order", JSON.stringify(scripts) === JSON.stringify(ORDER.map((n) => "/portfolio-v3/" + n)), JSON.stringify(scripts));
 
 const assetDir = path.join(dist, "portfolio-v3");
@@ -187,7 +188,7 @@ def page():
         for attr in ("src", "href"):
             src = src.replace(attr + '="' + prefix, attr + '="' + PREFIX + prefix)
     src = src.replace("<script src=", "<script is:inline src=")
-    src = src.replace('<link rel="stylesheet"', '<link is:inline rel="stylesheet"')
+    # No is:inline on <link>: Astro leaves public-path stylesheets alone, and astro check rejects it there.
     src = src.replace("<noscript><style>", "<noscript><style is:inline>")
     src = src.replace('      <div class="hero-bottom">', '''      <noscript>
         <p><a href="/projects/">Projects</a> · <a href="/reports/">Reports</a> · <a href="/timeline/">Experience</a></p>

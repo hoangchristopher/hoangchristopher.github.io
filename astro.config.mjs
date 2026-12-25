@@ -57,6 +57,8 @@ export default defineConfig({
 			updateHead: process.env.NODE_ENV === "production",
 			updateBodyClass: false,
 			globalInstance: true,
+			// /v2/ is a standalone document with its own header and scripts; always load it fully.
+			ignore: (url) => new URL(url, location.href).pathname.startsWith("/v2/"),
 			// 滚动相关配置优化
 			resolveUrl: (url) => url,
 			animateHistoryBrowsing: false,

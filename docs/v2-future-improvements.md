@@ -4,6 +4,8 @@ A running log of ideas and deferred decisions for the v2 site. **Nothing here is
 
 Related: [design spec](superpowers/specs/2026-12-18-hoang-gg-v2-homepage-design.md) · [implementation plan](superpowers/plans/2026-12-18-hoang-gg-v2-homepage.md) · [original handoff](hoang-gg-v2-agent-handoff.md)
 
+> **Superseded on 2026-12-24.** `/v2/` now serves the "Double Exposure" design. See the [spec](superpowers/specs/2026-12-24-v2-double-exposure-design.md) and [plan](superpowers/plans/2026-12-25-v2-double-exposure.md). Items below that refer to `src/components/v2/*` (Nav, Hero, WorkList, ApertureIntro) describe the retired prototype. Carry an item forward only after re-checking it against the new page.
+
 ## Christopher's ideas
 
 ### ✅ Aperture opening should look like a real camera aperture
