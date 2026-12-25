@@ -1,57 +1,162 @@
----
-/**
- * hoang.gg v2 homepage — live preview at /v2/. The real homepage (/) is unchanged.
- * Spec: docs/superpowers/specs/2026-12-18-hoang-gg-v2-homepage-design.md
- * To ship: move this page to src/pages/index.astro, set Nav homeHref to "/",
- * and follow "Before merging" in docs/v2-future-improvements.md.
- */
-import ApertureIntro from "../../components/v2/ApertureIntro.astro";
-import Hero from "../../components/v2/Hero.astro";
-import Nav from "../../components/v2/Nav.astro";
-import WorkList from "../../components/v2/WorkList.astro";
-import V2Layout from "../../layouts/V2Layout.astro";
-
-const isDev = import.meta.env.DEV;
----
-
-<V2Layout>
-	<ApertureIntro />
-	<Nav homeHref="/v2/" />
-	<main>
-		<Hero />
-		<WorkList />
-	</main>
-
-	{
-		isDev && (
-			<button
-				type="button"
-				class="dev-replay"
-				onclick="window.dispatchEvent(new Event('v2:replay-intro'))"
-			>
-				Replay intro
-			</button>
-		)
-	}
-</V2Layout>
-
-<style>
-	.dev-replay {
-		position: fixed;
-		left: 1rem;
-		bottom: 1rem;
-		z-index: 50;
-		padding: 0.45rem 0.8rem;
-		border: 1px dashed #444;
-		border-radius: 0;
-		background: #000;
-		color: #a7a7a7;
-		font: 500 0.75rem var(--v2-font-text);
-		cursor: pointer;
-	}
-
-	.dev-replay:hover {
-		color: #f2f2f2;
-		border-color: #888;
-	}
-</style>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="color-scheme" content="dark">
+  <title>Christopher Hoang · Software Engineer</title>
+  <meta name="description" content="Software engineering, computer graphics and photography by Christopher Hoang.">
+  <link rel="preload" href="/portfolio-v3/type/GateDisplay.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="/portfolio-v3/type/700Bold.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="/portfolio-v3/type/400Regular.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="/portfolio-v3/style.css">
+  <script is:inline src="/portfolio-v3/intro.js" defer></script>
+  <script is:inline src="/portfolio-v3/surface.js" defer></script>
+  <script is:inline src="/portfolio-v3/studies.js" defer></script>
+  <script is:inline src="/portfolio-v3/features.js" defer></script>
+  <script is:inline src="/portfolio-v3/main.js" defer></script>
+</head>
+<body data-no-swup data-hoang-v2="double-exposure">
+  <canvas id="aperture" aria-hidden="true" hidden></canvas>
+  <a href="#work" class="skip">Skip to work</a>
+  <header id="bar">
+    <div class="wrap bar-inner">
+      <a class="mark" href="#home" aria-label="hoang.gg home"><canvas width="144" height="144" aria-hidden="true" class="iris"></canvas><span>hoang.gg</span></a>
+      <nav aria-label="Primary">
+        <a href="#work">Work</a><a href="#photography">Photography</a><a href="#about">About</a><button class="resume-link">Résumé</button>
+      </nav>
+      <button id="menuButton" aria-label="Menu" aria-expanded="false"><i></i><i></i></button>
+    </div>
+  </header>
+  <main>
+    <section id="home" class="wrap">
+      <div class="intro">
+        <div class="hero-lockup">
+          <div class="name-box">
+            <h1 class="display-name" aria-label="Christopher Hoang"><span>Christopher</span><span>Hoang.</span></h1>
+          </div>
+          <div id="sculpture"><canvas aria-hidden="true" id="mesh"></canvas></div>
+        </div>
+        <p class="bio-line"><span>Software Engineer</span><span>EECS at UC Berkeley</span></p>
+        <div class="affiliations" role="group" aria-label="Previous affiliations">
+          <span class="overline">Previously</span>
+          <div class="orgs">
+            <div class="org-track">
+              <button data-org="visa" aria-label="Visa internship" aria-haspopup="dialog"><img class="logo" src="/portfolio-v3/marks/visa.svg" alt="Visa" draggable="false"></button>
+              <button data-org="boeing" aria-label="Boeing internship" aria-haspopup="dialog"><img class="logo" src="/portfolio-v3/marks/boeing.svg" alt="Boeing" draggable="false"></button>
+              <button data-org="nasa" aria-label="NASA Community College Aerospace Scholars" aria-haspopup="dialog"><img class="logo" src="/portfolio-v3/marks/nasa.svg" alt="NASA" draggable="false"></button>
+              <button data-org="sky" aria-label="Sky Computing Lab research" aria-haspopup="dialog"><span class="lab-name">Sky<span>Computing<br>Lab</span></span></button>
+              <button data-org="vive" aria-label="FHL Vive Center at UC Berkeley" aria-haspopup="dialog"><img class="logo" src="/portfolio-v3/marks/vive.png" alt="FHL Vive Center for Enhanced Reality" draggable="false"></button>
+            </div>
+          </div>
+          <button class="rail-toggle" aria-label="Pause affiliation scroller" title="Pause affiliation scroller"><i aria-hidden="true"></i></button>
+        </div>
+      </div>
+      <noscript>
+        <p><a href="/projects/">Projects</a> · <a href="/reports/">Reports</a> · <a href="/timeline/">Experience</a></p>
+      </noscript>
+      <div class="hero-bottom">
+        <div class="features" role="group" aria-label="Try a project">
+          <button class="feature" data-project="ray" aria-haspopup="dialog" aria-description="Move across the spheres or use the arrow keys to change the light. Activate to open the ray tracer.">
+            <canvas id="ray-icon" aria-hidden="true"></canvas>
+            <span>Ray Tracer</span>
+            <small>Rendering · C++</small>
+          </button>
+          <button class="feature" data-project="cloth" aria-haspopup="dialog" aria-description="Drag the cloth or use an arrow key to send a ripple through it. Activate to open the simulator.">
+            <canvas id="cloth-icon" aria-hidden="true"></canvas>
+            <span>Cloth Simulator</span>
+            <small>Simulation · C++</small>
+          </button>
+        </div>
+        <a class="scroll-prompt" href="#work">Scroll to explore <i aria-hidden="true"></i></a>
+      </div>
+    </section>
+    <section class="wrap chapter" id="work">
+      <div class="chapter-head">
+        <h2>Selected work</h2>
+        <div class="choices" role="group" aria-label="Work category">
+          <button data-category="projects" aria-pressed="true">Projects</button>
+          <button data-category="experience" aria-pressed="false">Experience</button>
+        </div>
+      </div>
+      <div class="archive">
+        <div class="index" id="rows"></div>
+        <button id="art" aria-label="Open project"></button>
+      </div>
+    </section>
+    <section class="wrap chapter" id="photography">
+      <div class="chapter-head">
+        <h2>Photography</h2>
+        <div class="choices" role="group" aria-label="Photo view">
+          <button data-mode="lens" aria-pressed="true">Selective color</button>
+          <button data-mode="color" aria-pressed="false">Full color</button>
+        </div>
+      </div>
+      <div class="spread">
+        <figure>
+          <button aria-label="Expand garden photograph" class="lens wide" data-frame="0">
+            <img src="/portfolio-v3/frames/gate.webp" width="930" height="1190" alt="A sunlit path viewed through the dark garden gate" loading="lazy">
+          </button>
+        </figure>
+        <div class="companion">
+          <div class="series"><div class="overline">Saratoga, California &nbsp; / &nbsp; December 2026</div>
+          <h3>Hakone Gardens</h3>
+          <p>One view through the gate. A closer look at the branches catching the light.</p></div>
+          <figure>
+            <button aria-label="Expand branch detail" class="lens closeup" data-frame="1">
+              <img src="/portfolio-v3/frames/branches.webp" width="724" height="806" alt="A detail of sunlit branches behind green leaves" loading="lazy">
+            </button>
+          </figure>
+        </div>
+      </div>
+    </section>
+    <section id="about" class="wrap chapter">
+      <div class="about-columns">
+        <h2>About</h2>
+        <div>
+          <p class="big-text">I started making pixel art in Minecraft. Now I build software and study how computers see and render light.</p>
+          <p>I grew up in San Jose and study electrical engineering and computer sciences at UC Berkeley. When I’m away from my desk, you’ll probably find me on a badminton court or out with my camera.</p>
+          <button class="resume-link text-link">View résumé</button>
+        </div>
+      </div>
+      <footer>
+        <div class="overline">Get in touch</div>
+        <div class="connections">
+          <a href="mailto:hoangchristopher@berkeley.edu">Email</a><a href="https://github.com/hoangchristopher" target="_blank" rel="noopener">GitHub</a><a href="https://www.linkedin.com/in/hoangchristopher" target="_blank" rel="noopener">LinkedIn</a>
+        </div>
+        <div class="bottom-row"><span>© Christopher Hoang</span><button id="replay"><canvas width="144" height="144" class="iris" aria-hidden="true"></canvas>Replay intro</button><a href="#home">Back to top</a></div>
+      </footer>
+    </section>
+  </main>
+  <dialog id="detail" aria-labelledby="detailTitle">
+    <div class="wrap detail-head"><span id="detailTag" class="overline"></span><button id="dismiss" autofocus>Close <i aria-hidden="true"></i></button></div>
+    <div id="inside" class="wrap"></div>
+  </dialog>
+  <template id="cv">
+    <article class="cv">
+      <div class="cv-top"><h2 id="detailTitle">Christopher Hoang</h2><button class="text-link" id="print">Print / Save PDF</button></div>
+      <p><a href="mailto:hoangchristopher@berkeley.edu">hoangchristopher@berkeley.edu</a> &nbsp;·&nbsp; <a href="https://github.com/hoangchristopher">GitHub</a> &nbsp;·&nbsp; <a href="https://www.linkedin.com/in/hoangchristopher">LinkedIn</a></p>
+      <h3>Education</h3>
+      <h4>University of California, Berkeley <span>Expected May 2027</span></h4>
+      <p>B.S. in Electrical Engineering and Computer Sciences</p>
+      <h3>Experience</h3>
+      <h4>Visa · Software Engineer Intern <span>Summer 2026</span></h4>
+      <p>Built catalog tools for merchants to manage storefront listings, pricing options and inventory. Implemented bulk CSV imports and propagated catalog updates to customer storefronts.</p>
+      <h4>Sky Computing Lab · Undergraduate Researcher <span>Nov 2025 – Jan 2026</span></h4>
+      <p>Migrated machine learning pipelines into a modular framework and automated checks to compare models across tasks.</p>
+      <h4>Boeing · Software Engineer Intern <span>Summer 2025</span></h4>
+      <p>Integrated unit tests and automated documentation into continuous delivery pipelines. Built an AWS development environment for more than 50 developers.</p>
+      <h3>Selected projects</h3>
+      <h4>PhotoGENic · Team project <span>2026</span></h4>
+      <p>Built a phone-based tool to help photographers compare a shot with a reference and identify changes to framing and composition.</p>
+      <h4>Ray Tracer · Computer graphics</h4>
+      <p>Implemented a C++ renderer with bounding volume hierarchies, indirect lighting and adaptive sampling.</p>
+      <h3>Skills</h3>
+      <p>Python, C++, C#, Java, TypeScript, JavaScript, SQL, React, PyTorch, Git, AWS and Docker.</p>
+    </article>
+  </template>
+  <noscript><style is:inline>#work,.hero-bottom,.affiliations,#sculpture,nav a[href="#work"],.skip,.resume-link,.choices,#replay,#menuButton{display:none}.lens img{filter:none}</style></noscript>
+</body>
+</html>

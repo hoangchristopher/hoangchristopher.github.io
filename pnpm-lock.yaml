@@ -38,15 +38,9 @@ importers:
       '@fontsource-variable/jetbrains-mono':
         specifier: ^5.2.8
         version: 5.2.8
-      '@fontsource/montserrat':
-        specifier: ^5.3.1
-        version: 5.3.1
       '@fontsource/roboto':
         specifier: ^5.2.10
         version: 5.2.10
-      '@fontsource/space-grotesk':
-        specifier: ^5.3.1
-        version: 5.3.1
       '@iconify/svelte':
         specifier: ^5.2.1
         version: 5.2.1(svelte@5.53.7)
@@ -1155,14 +1149,8 @@ packages:
   '@fontsource-variable/jetbrains-mono@5.2.8':
     resolution: {integrity: sha512-WBA9elru6Jdp5df2mES55wuOO0WIrn3kpXnI4+W2ek5u3ZgLS9XS4gmIlcQhiZOWEKl95meYdvK7xI+ETLCq/Q==}
 
-  '@fontsource/montserrat@5.3.1':
-    resolution: {integrity: sha512-VdIu3cnNYsyqT7MNt6IV9vLdSjFnoI+ZoZwSoY6Rs28fWKsd9kZ76JcwE2i9ONC98Tkadvrhjy838WMnGa+NwQ==}
-
   '@fontsource/roboto@5.2.10':
     resolution: {integrity: sha512-8HlA5FtSfz//oFSr2eL7GFXAiE7eIkcGOtx7tjsLKq+as702x9+GU7K95iDeWFapHC4M2hv9RrpXKRTGGBI8Zg==}
-
-  '@fontsource/space-grotesk@5.3.1':
-    resolution: {integrity: sha512-z5zh+8Ik923J2wJy51NxiDVcGEV5PAkYCXKJ4PMle6m6A6p4nIYKdTcN+MWxxRvsQG25/8Cg3FzY7gn0V9Xsnw==}
 
   '@formatjs/ecma402-abstract@2.3.6':
     resolution: {integrity: sha512-HJnTFeRM2kVFVr5gr5kH1XP6K0JcJtE7Lzvtr3FS/so5f1kpsqqqxy5JF+FRaO6H2qmcMfAUIox7AJteieRtVw==}
@@ -8146,11 +8134,7 @@ snapshots:
 
   '@fontsource-variable/jetbrains-mono@5.2.8': {}
 
-  '@fontsource/montserrat@5.3.1': {}
-
   '@fontsource/roboto@5.2.10': {}
-
-  '@fontsource/space-grotesk@5.3.1': {}
 
   '@formatjs/ecma402-abstract@2.3.6':
     dependencies:
