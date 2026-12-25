@@ -24,8 +24,6 @@ function keyboardLayouts(){
     {name:'YUNZII AL68',when:'2024 – Present',knob:{x:15.5,z:.5},strip:{x:12.5,z:4},rows:[
       `Escape ${NUM} Backspace:2`,`${QW} Delete`,`${AS} PageUp`,`ShiftLeft:2.25 ${ZX} ShiftRight:1.75 ArrowUp PageDown`,
       'ControlLeft:1.25 MetaLeft:1.25 AltLeft:1.25 Space:6.25 Fn:1.25 ControlRight:1.25 _:0.5 ArrowLeft ArrowDown ArrowRight']},
-    {name:'Royal Kludge RK68 (RK855)',when:'2023 – 2025',rows:[
-      `Escape ${NUM} Backspace:2 Home`,`${QW} PageUp`,`${AS} PageDown`,`ShiftLeft:2.25 ${ZX} ShiftRight:1.75 ArrowUp End`,SIXTY_FIVE]},
     {name:'KBDfans KBD67 Lite',when:'2020 – 2024',rows:[
       `Escape ${NUM} Backspace:2 Backquote`,`${QW} Delete`,`${AS} PageUp`,`ShiftLeft:2.25 ${ZX} ShiftRight:1.75 ArrowUp PageDown`,SIXTY_FIVE]},
     {name:'KBDfans KBD75 V2',when:'2020 – 2024',rows:[
