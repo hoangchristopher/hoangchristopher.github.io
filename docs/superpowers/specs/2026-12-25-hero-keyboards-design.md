@@ -4,16 +4,17 @@ Approved 2026-12-25. Replaces the hero saddle on /v2/; the saddle stays as the c
 
 ## What it is
 - A wireframe keyboard to the right of the name, drawn on a canvas in a fixed isometric view: floating keys, no case, no legends.
-- Six boards, newest first; a click on a key (or Enter/Space when the board has focus) lifts the keys away and assembles the next board, wrapping to the first:
+- Seven boards, newest first; a click on a key (or Enter/Space when the board has focus) lifts the keys away and assembles the next board, wrapping to the first:
   1. YUNZII AL68, 2024 – Present (with its dial and light strip)
-  2. KBDfans KBD67 Lite, 2020 – 2024
-  3. KBDfans KBD75 V2, 2020 – 2024
-  4. KBDfans DZ60RGB ANSI, 2019 – 2020
-  5. Razer BlackWidow Chroma V2, 2019 – 2020
-  6. Corsair Strafe, 2018 – 2019
+  2. Royal Kludge RK68, 2023 – 2025
+  3. KBDfans KBD67 Lite, 2020 – 2024
+  4. KBDfans KBD75 V2, 2020 – 2024
+  5. KBDfans DZ60RGB ANSI, 2019 – 2020
+  6. Razer BlackWidow Chroma V2, 2019 – 2020
+  7. Corsair Strafe, 2018 – 2019
 - Hovering a key presses it. With the pointer off the board, random keys type one at a time; typing pauses while the pointer is over the board. Physical key presses show on the matching keys while the pointer is over the board or the board has focus.
 - The AL68's dial: smooth cylinder with an indicator line; it spins while hovered and turns with the wheel over it. The light strip left of the left arrow is a flat filled bar at the base and never presses.
-- Caption under the board: calendar icon + date range, keyboard icon + name, and a small "n/6". It fades out and in (160 ms) as boards change.
+- Caption under the board: calendar icon + date range, keyboard icon + name, and a small "n/7". It fades out and in (160 ms) as boards change.
 
 ## Behaviour details
 - The board fills the hero's existing `#sculpture` box; desktop and phone placement are unchanged. Boards wider than 16.7 units are drawn smaller.
