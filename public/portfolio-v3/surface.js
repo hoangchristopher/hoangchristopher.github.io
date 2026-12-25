@@ -69,7 +69,7 @@ function saddle(canvas,context='hero',miniature=null){
       const box=surface.getBoundingClientRect(),d=screenRatio();
       w=box.width;h=box.height;if(!w||!h)return;
       surface.width=Math.round(w*d);surface.height=Math.round(h*d);g.setTransform(d,0,0,d,0,0);
-      const target=compact?h*.84:hero&&!smallScreen.matches?$('.display-name').getBoundingClientRect().height*1.20:h*(hero?.87:.82);
+      const target=compact?h*.84:hero&&!smallScreen.matches?$('.display-name').getBoundingClientRect().height*1.40:h*(hero?.87:.82);
       view.scale=Math.min(target/(b-t),w*.89/(r-l));
       tx=w/2-view.scale*(r+l)*.5;ty=h/2-view.scale*(t+b)*.5;
       render(0);
