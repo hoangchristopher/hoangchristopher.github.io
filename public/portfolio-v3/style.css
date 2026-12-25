@@ -77,11 +77,12 @@ button:hover,a:hover{color:var(--blue)}
 .wordmark.nasa img{width:65%}
 .features{display:flex;align-items:flex-start;gap:clamp(52px,7.5vw,140px)}
 /* Six icons at full size overflow most screens: the row scrolls sideways, and a fade marks each edge with more. */
-.features{flex:1 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding-inline:14px;scrollbar-width:thin;scrollbar-color:#3a3a3a transparent;padding:10px 14px 14px;margin:-10px -14px -14px;--fade:56px}
+.features{flex:1 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#3a3a3a transparent;padding:10px 14px 14px;margin:-10px -14px -14px;--fade:56px}
 .features.more-right{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - var(--fade)),transparent);mask-image:linear-gradient(to right,#000 calc(100% - var(--fade)),transparent)}
 .features.more-left{-webkit-mask-image:linear-gradient(to right,transparent,#000 var(--fade));mask-image:linear-gradient(to right,transparent,#000 var(--fade))}
 .features.more-left.more-right{-webkit-mask-image:linear-gradient(to right,transparent,#000 var(--fade),#000 calc(100% - var(--fade)),transparent);mask-image:linear-gradient(to right,transparent,#000 var(--fade),#000 calc(100% - var(--fade)),transparent)}
-.feature{flex:none;scroll-snap-align:start}
+.feature{flex:none}
+.features-toggle{align-self:center;margin:0 -10px 0 6px}
 .feature{display:flex;align-items:center;flex-direction:column;position:relative;line-height:1.26;letter-spacing:-.03em;font-size:clamp(1rem,1.34vw,1.5rem);font-weight:700;min-width:162px}
 .feature canvas{display:block;flex:none;aspect-ratio:1.42;width:auto;height:clamp(116px,min(12.9vw,18.7svh),238px);margin-bottom:10px;touch-action:none}
 .feature canvas:not(#ray-icon,#cloth-icon){touch-action:pan-x pan-y}
@@ -289,6 +290,7 @@ dialog[open]{animation:appear .28s ease}
     .org-track button{width:33.3333%;height:36px}
     .lab-name{font-size:7cqi}
   }
+  .feature.copy{display:none}
   :root{scroll-behavior:auto}
   *,*:before,*:after{animation:none!important;transition:none!important}
 }
