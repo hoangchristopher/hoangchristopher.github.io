@@ -1,7 +1,8 @@
 'use strict';
 // One lattice lives in 3D. Each camera stores only its projected vertices and visible wires.
+// 'icon' runs the cloth alone in a single small, grabbable view (the cloth project's icon).
 function saddle(canvas,context='hero',miniature=null){
-  const n=33,mid=16,hero=context==='hero',demo=context==='demo';
+  const n=33,mid=16,hero=context==='hero',demo=context==='demo',icon=context==='icon';
   const points=[],anchors=[],edges=[],views=[],removals=[];
   const sin=Math.sin,cos=Math.cos,limit=.115;
   const pointer={view:null,active:false,x:0,y:0,down:false,grab:null,id:null,touch:false};
@@ -79,7 +80,7 @@ function saddle(canvas,context='hero',miniature=null){
       kick()
     }
     function nearAnchor(){
-      if(motion.matches||!hero&&!demo)return;
+      if(motion.matches||!hero&&!demo&&!icon)return;
       const reach=pointer.touch?(compact?16:23):clamp(view.scale*.17,compact?10:15,24);
       return anchors.find(p=>Math.hypot(pointer.x-verts[p.idx].x,pointer.y-verts[p.idx].y)<reach)
     }
@@ -88,7 +89,7 @@ function saddle(canvas,context='hero',miniature=null){
       const box=surface.getBoundingClientRect();
       pointer.x=e.clientX-box.left;pointer.y=e.clientY-box.top;pointer.active=true;
       pointer.view=view;pointer.touch=e.pointerType==='touch';
-      if(!pointer.down&&(demo||hero))surface.style.cursor=nearAnchor()?'grab':compact?'pointer':'crosshair';
+      if(!pointer.down&&(demo||hero||icon))surface.style.cursor=nearAnchor()?'grab':compact?'pointer':'crosshair';
       kick()
     }
     on(area,'pointermove',affect);
@@ -234,7 +235,7 @@ function saddle(canvas,context='hero',miniature=null){
   on(document,'visibilitychange',()=>{prev=0;kick()});
   on(motion,'change',()=>{prev=0;kick()});
   on($('#detail'),'close',()=>{prev=0;kick()});
-  addView(canvas,false);
+  addView(canvas,icon);
   if(miniature)addView(miniature,true);
   return self
 }

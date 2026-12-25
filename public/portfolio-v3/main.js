@@ -12,7 +12,7 @@ const items = {
     title:'Cloth Simulator',sub:'Simulation · C++',tag:'Computer graphics',next:'filters',
     paragraphs:[
       'A sheet of cloth has to bend easily while resisting a pull along its edges. I modeled those forces with a grid of point masses and springs, then handled collisions with other surfaces and the cloth itself.',
-      'The two saddles on my homepage show the same cloth from different angles. Drag one of the four larger dots here, then press the middle. The anchors give a little and spring back, while the center bends much further.'
+      'The small saddle on my homepage is this same cloth. Drag one of the four larger dots here, then press the middle. The anchors give a little and spring back, while the center bends much further.'
     ]
   },
   filters:{
@@ -60,7 +60,8 @@ const detail=$('#detail'),inside=$('#inside'),art=$('#art');
 const display=$('.display-name');
 const colored=display.cloneNode(true);colored.classList.add('colored');colored.setAttribute('aria-hidden','true');colored.removeAttribute('aria-label');
 display.after(colored);
-const heroSaddle=saddle($('#mesh'),'hero',$('#cloth-icon'));
+const clothIcon=saddle($('#cloth-icon'),'icon');
+keyboards($('#keyboard'),$('.kb-caption'));
 let position=null,pending=0;
 const photoButtons=$$('.lens');
 for(const b of photoButtons){
@@ -230,7 +231,7 @@ function affiliationStrip(){
   detail.addEventListener('close',schedule)
 }
 affiliationStrip();
-bindFeatures(heroSaddle,showProject);
+bindFeatures(clothIcon,showProject);
 
 art.onpointerenter=()=>thumb?.blue?.(true);
 art.onpointerleave=()=>thumb?.blue?.(false);

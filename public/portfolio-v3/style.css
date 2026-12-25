@@ -36,7 +36,15 @@ button:hover,a:hover{color:var(--blue)}
 .display-name span{display:block}
 .display-name.colored{color:var(--blue);-webkit-text-stroke-color:var(--blue);position:absolute;inset:0;clip-path:circle(0 at 0 0);user-select:none;pointer-events:none}
 #sculpture{position:absolute;top:50%;translate:0 -50%;right:-2%;width:36%;height:178%;touch-action:pan-y}
-#mesh{width:100%;height:100%;cursor:crosshair}
+#keyboard{width:100%;height:100%;outline:0}
+#keyboard:focus-visible+.kb-caption .what{outline:2px solid var(--blue);outline-offset:6px}
+.kb-caption{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;transition:opacity .16s ease,transform .16s ease}
+.kb-caption.out{opacity:0;transform:translateY(4px)}
+.kb-caption p{display:flex;align-items:center;gap:.55em}
+.kb-caption .when{font-size:clamp(.62rem,.74vw,.86rem);line-height:1.4;letter-spacing:.14em;text-transform:uppercase;color:#8a8a8a}
+.kb-caption .what{font-size:clamp(.82rem,1.06vw,1.24rem);line-height:1.5;font-weight:700;color:#f2f2f2;margin-top:.25em}
+.kb-caption svg{width:1.1em;height:1.1em;flex:none;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.kb-caption .kb-count{color:#5a5a5a;font-weight:400;font-size:.62em;letter-spacing:.06em;margin-left:.5em}
 .anchor-touch{position:absolute;width:44px;height:44px;translate:-50% -50%;border-radius:50%;touch-action:none;cursor:grab}
 .bio-line{display:flex;flex-wrap:wrap;align-items:center;margin-top:clamp(22px,3.15svh,48px);font-size:clamp(1.1rem,1.48vw,1.75rem);letter-spacing:-.026em;gap:.96em}
 .bio-line span+span{color:var(--secondary);display:flex;align-items:center;gap:.96em}
@@ -230,7 +238,7 @@ dialog[open]{animation:appear .28s ease}
   .lab-name{font-size:7cqi}
   .org-track .lab-name span{font-size:clamp(6.3px,.38em,13px)}
   #sculpture{flex:1;position:relative;inset:auto;translate:0;margin:0 auto;order:4;min-height:clamp(150px,26svh,315px);width:100%}
-  #mesh{position:absolute;inset:0}
+  #keyboard{position:absolute;inset:0}
   .features{width:100%;justify-content:space-between;gap:4%}
   .feature{width:48%;min-width:0;font-size:clamp(.84rem,3.85vw,1.1rem)}
   .feature canvas{width:100%;height:clamp(84px,min(30vw,14.2svh),155px);margin-bottom:7px}

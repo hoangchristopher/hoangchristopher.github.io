@@ -5,7 +5,7 @@ function makeCanvas(width,height){
  const ctx=new Proxy({createRadialGradient(){return {addColorStop(){}}}},{get(o,n){return o[n]||(()=>{})}})
  return {style:{},listeners:{},getContext(){return ctx},getBoundingClientRect:()=>({left:0,top:0,width,height}),setPointerCapture(){},addEventListener(k,v){this.listeners[k]=v}}
 }
-const create = new Function('main','little', `
+const build = new Function('main','little','context', `
 const PI=Math.PI, TAU=2*PI,clamp=(v,l=0,h=1)=>Math.min(h,Math.max(l,v)),smooth=v=>clamp(v)**2*(3-2*clamp(v)),screenRatio=()=>1;
 const document={addEventListener(){}},window=document, motion=document, previousIntro=0;
 const requestAnimationFrame=()=>1,matchMedia=()=>({matches:false});
@@ -13,7 +13,8 @@ const smallScreen={matches:false}, $=()=>({...document,getBoundingClientRect:()=
 class IntersectionObserver{observe(){}}
 const ResizeObserver=IntersectionObserver;
 ${src}
-return saddle(main,'hero',little);`)
+return saddle(main,context,little);`)
+const create=(main,little)=>build(main,little,'hero')
 const main=makeCanvas(417,338),little=makeCanvas(244,172);
 main.parentElement=main;
 const dist=p=>Math.hypot(p.x-p.X,p.y-p.Y,p.z-p.Z)
@@ -49,3 +50,23 @@ for(let camera of [0,1])for(let i=0;i<4;i++){
  console.log(camera?'cloth':'large',i,...[hover,moved,coupled,dist(p)*which.scale].map(v=>v.toFixed(2)))
 }
 console.log('3D maximum anchor distance',largest)
+
+// The cloth icon runs its own copy of the cloth: one compact view that can still be grabbed.
+{
+ const icon=makeCanvas(244,172)
+ const {anchors,views,limit,step,self,pointer}=build(icon,null,'icon')
+ assert.equal(views.length,1);assert.ok(views[0].compact);assert.equal(anchors.length,4)
+ assert.equal(typeof self.impulse,'function')
+ const view=views[0],p=anchors[0],[sx,sy]=point(view.verts[p.idx])
+ const event=(type,clientX=sx,clientY=sy)=>icon.listeners[type]({type,clientX,clientY,pointerId:3,pointerType:'mouse',isPrimary:true,button:0})
+ event('pointermove');event('pointerdown')
+ assert.equal(pointer.grab,p)
+ event('pointermove',sx<122?-280:980,775)
+ for(let j=0;j<42;j++){step(j*16.67);view.render(j*16.67);for(const q of anchors)assert.ok(dist(q)<=limit+1e-8)}
+ assert.ok(dist(p)*view.scale>view.scale*.07)
+ event('pointerup',sx<122?-280:980,775)
+ for(let j=0;j<60;j++){step(j*16.67);view.render(j*16.67)}
+ assert.ok(dist(p)*view.scale<1.45)
+ self.impulse(.5)
+ console.log('icon alone: grab ok, pull',(limit*view.scale).toFixed(2),'impulse ok')
+}
