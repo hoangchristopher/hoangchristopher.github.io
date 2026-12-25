@@ -70,7 +70,7 @@ for(const b of photoButtons){
 function mask(el,px,py){
   const b=el.getBoundingClientRect();
   const sx=el.offsetWidth/(b.width||1),sy=el.offsetHeight/(b.height||1);
-  const r=clamp(innerWidth*.094,75,155);
+  const r=clamp(innerWidth*.066,60,95);
   const close=position&&px>b.left-r&&px<b.right+r&&py>b.top-r&&py<b.bottom+r;
   const value=close?'ellipse('+r*sx+'px '+r*sy+'px at '+(px-b.left)*sx+'px '+(py-b.top)*sy+'px)':'circle(0px at 0 0)';
   if(el.style.clipPath!==value)el.style.clipPath=value

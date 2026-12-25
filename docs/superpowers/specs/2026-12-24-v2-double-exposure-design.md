@@ -44,8 +44,9 @@ Everything else follows the handoff's reference exactly: copy, layout, demos, di
 
 All edits are to files in `public/portfolio-v3/`.
 
-1. **Reveal radius (`style.css`).** Change `--radius: clamp(76px,9.4vw,155px)` to `--radius: clamp(60px,6.6vw,95px)`.
-   - The name and both Hakone photos share this variable, so all three shrink together.
+1. **Reveal radius (`main.js` `mask()`).** Change `const r=clamp(innerWidth*.094,75,155)` to `const r=clamp(innerWidth*.066,60,95)`. That is 60–95 px, or 95 px at 1440 wide.
+   - This one radius clips the name and both Hakone photos.
+   - `style.css` defines `--radius:clamp(76px,9.4vw,155px)` but never reads it. Change it to `clamp(60px,6.6vw,95px)` so the two stay in sync.
    - The saddle's blue accent radius in `surface.js` (`clamp(scale*1.04, 48|75, 159)`) doesn't change.
 2. **Saddle height (`surface.js` `resize()`).** Change the desktop hero target from `.display-name` height × `1.20` to × `1.40`.
    - The `w*.89` width cap stays.
