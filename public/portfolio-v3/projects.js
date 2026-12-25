@@ -48,6 +48,7 @@ function diffusionArt(){
   const parts=[...Array(N).keys()].map(()=>{const x=Math.random()*600,y=Math.random()*400;return {x,y,x0:x,y0:y,vx:0,vy:0,ph:Math.random()*TAU,k:Math.random()}});
   let which=-1;
   return {
+    cycle:2200,
     enter(){which=(which+1)%3},
     paint(g,now,st){
       const S=400*.0078,ox=300-50*S,oy=200-50*S,T=targets[(which+3)%3];
@@ -106,6 +107,7 @@ function nerfArt(){
   const PULSE=.009,PERIOD=TAU/PULSE;
   return {
     pieces:TEAPOT.length,
+    cycle:250+TEAPOT.length*PERIOD+700,
     paint(ctx,now,st){
       g=ctx;
       if(!st.rm){
@@ -164,8 +166,10 @@ function stitchingArt(){
   const bil=(Q,u,v)=>{const [a,b,c,d]=Q;return [a[0]*(1-u)*(1-v)+b[0]*u*(1-v)+c[0]*u*v+d[0]*(1-u)*v,a[1]*(1-u)*(1-v)+b[1]*u*(1-v)+c[1]*u*v+d[1]*(1-u)*v]};
   let k=0;
   return {
+    cycle:2300,
     paint(g,now,st){
       k=st.rm?(st.on?1:0):k+((st.on?1:0)-k)*(st.on?.045:.07);
+      if(Math.abs(k-(st.on?1:0))<.002)k=st.on?1:0;
       const e=smooth(k),L={x:30+70*e,y:115};
       // Apart, the left photo leans left and the right photo leans right; reeled in, both sit square.
       const tilt=.12*(1-e),LQ=rect(L.x,L.y,-tilt),apartX=375,Q=rect(apartX+(L.x+FW*.55-apartX)*e,L.y,tilt);
@@ -202,8 +206,10 @@ function rgbArt(){
     {col:'rgb(70,235,120)',dx:.42,dy:.3,tilt:.12}];
   let k=0;
   return {
+    cycle:2000,
     paint(g,now,st){
       k=st.rm?(st.on?1:0):k+((st.on?1:0)-k)*.06;
+      if(Math.abs(k-(st.on?1:0))<.002)k=st.on?1:0;
       const e=smooth(k),s=.92,cx=300,cy=208,FW=190*s,FH=180*s,spread=1-e;
       g.globalCompositeOperation='lighter';
       for(const p of plates){
@@ -225,10 +231,10 @@ function projectArt(kind,canvas,trigger,mode='icon'){
   const art=PROJECT_ART[kind](),g=canvas.getContext('2d'),study=mode==='study';
   const st={on:false,since:0,hover:0,rm:motion.matches,study,k:1};
   const removals=[];
-  let w=0,h=0,d=1,frame=0,visible=false,dead=false,hovering=false,focused=false,held=false,pinned=false;
+  let w=0,h=0,d=1,frame=0,visible=false,dead=false,hovering=false,focused=false,held=false,pinned=false,cycling=false,cycleTimer=0;
   function on(target,type,fn,opts){target.addEventListener(type,fn,opts);removals.push(()=>target.removeEventListener(type,fn,opts))}
   function update(){
-    const next=hovering||focused||held||pinned;
+    const next=hovering||focused||held||pinned||cycling;
     if(next===st.on)return;
     st.on=next;st.since=performance.now();
     if(next)art.enter?.();
@@ -245,6 +251,7 @@ function projectArt(kind,canvas,trigger,mode='icon'){
     if(!w||!h)return;
     st.rm=motion.matches;
     st.hover=st.rm?(st.on?1:0):st.hover+((st.on?1:0)-st.hover)*.07;
+    if(Math.abs(st.hover-(st.on?1:0))<.002)st.hover=st.on?1:0;
     g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
     const k=st.k;
     g.setTransform(d*k,0,0,d*k,d*(w-600*k)/2,d*(h-400*k)/2);
@@ -277,6 +284,12 @@ function projectArt(kind,canvas,trigger,mode='icon'){
   return {
     get on(){return st.on},
     set(v){pinned=!!v;update()},
-    destroy(){dead=true;cancelAnimationFrame(frame);removals.forEach(fn=>fn())}
+    // One unprompted cycle of the hover effect (skipped if it is already on, or motion is reduced).
+    play(){
+      if(motion.matches||st.on)return;
+      cycling=true;update();clearTimeout(cycleTimer);
+      cycleTimer=setTimeout(()=>{cycling=false;update()},art.cycle)
+    },
+    destroy(){dead=true;clearTimeout(cycleTimer);cancelAnimationFrame(frame);removals.forEach(fn=>fn())}
   }
 }

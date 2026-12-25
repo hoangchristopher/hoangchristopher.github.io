@@ -42,3 +42,9 @@ Russian Empire:
 1. Sergei Prokudin-Gorskii photographed the Russian Empire on glass plates, exposing each scene three times through blue, green and red filters. Stacking the three plates gives a color photograph, but only if they line up.
 2. I aligned the channels by searching for the shift with the highest normalized cross-correlation, then used an image pyramid to align the large scans from coarse to fine. A few images, such as the Emir and the Cathedral, needed extra care before they lined up.
 3. Hover over the plates, or press Align, to slide the three channels into one image.
+
+## Autoscroll (added 2026-12-25)
+- The hero row glides left at about 28 px/s in an endless loop: a live copy of the six icons follows the originals and the position wraps by one set's width. Copies open their project but are hidden from screen readers and Tab.
+- It pauses while the row is hovered, while an icon has focus, while a finger is on it, and for 4 s after any scroll it did not make itself (wheel, swipe, scrollbar, keys); it stops off screen, in a hidden tab and behind a project page. A pause/play button sits at the end of the row.
+- Every icon, original or copy, plays one cycle of its hover effect after it has been fully in view for 2 s, every time it appears: ray light sweep, cloth ripple, diffusion image (~2.2 s), NeRF teapot build (~7.9 s), mosaic reel-in (~2.3 s), plate merge (~2 s). Hover takes over mid-cycle.
+- Reduced motion: no autoscroll, no copies, no pause button, no unprompted cycles.

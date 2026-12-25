@@ -161,35 +161,115 @@ function wireSpheres(canvas,button){
     const box=canvas.getBoundingClientRect(),d=screenRatio();width=box.width;height=box.height;
     canvas.width=Math.round(width*d);canvas.height=Math.round(height*d);
     ctx.setTransform(d,0,0,d,0,0);draw()
-  }).observe(canvas)
+  }).observe(canvas);
+  // One unprompted cycle: the light sweeps across the spheres, then settles.
+  let sweep=0;
+  function play(){
+    if(motion.matches||drag!==null||button.matches(':hover,:focus-visible'))return;
+    cancelAnimationFrame(sweep);const start=performance.now();
+    const step=t=>{
+      if(button.matches(':hover,:focus-visible')||drag!==null)return;
+      const p=(t-start)/1700;
+      if(p>=1){rest();return}
+      target[0]=1;target[1]=-.9+1.8*smooth(p);target[2]=-.15+.35*Math.sin(PI*p);request();
+      sweep=requestAnimationFrame(step)
+    };
+    sweep=requestAnimationFrame(step)
+  }
+  return {play}
 }
-// The hero row scrolls sideways when the icons overflow; a fade marks each edge that has more.
-function featureScroller(row){
+// The hero row scrolls sideways; a fade marks each edge that has more. Unless motion is reduced it
+// glides left forever: a live copy of the icons follows the originals, and the scroll position
+// wraps by exactly one set's width so the seam never shows.
+function featureScroller(row,toggle,players){
+  const SPEED=28,HOLD=4000,PLAY_AFTER=2000;
+  let pos=0,set=0,last=0,frame=0,paused=false,hovered=false,focused=false,touching=false,holdUntil=0,onScreen=false;
   const fade=()=>{
     const max=row.scrollWidth-row.clientWidth;
     row.classList.toggle('more-left',row.scrollLeft>2);
     row.classList.toggle('more-right',row.scrollLeft<max-2)
   };
+  const period=()=>{const a=row.querySelector('.feature'),b=row.querySelector('.feature.copy');return b?b.offsetLeft-a.offsetLeft:0};
+  const running=()=>!paused&&!motion.matches&&onScreen&&!document.hidden&&!$('#detail').open;
+  function tick(t){
+    frame=0;if(!running()){last=0;return}
+    const dt=last?Math.min(50,t-last):16;last=t;
+    const P=period();
+    // Anything else that moved the row (scrollbar, arrow keys, scrollIntoView) wins; wait before resuming.
+    if(Math.abs(row.scrollLeft-set)>2)hold();
+    if(t>=holdUntil&&!hovered&&!focused&&!touching){
+      pos+=SPEED*dt/1000;if(P>0&&pos>=P)pos-=P;row.scrollLeft=pos;set=row.scrollLeft
+    }else{
+      // Someone is scrolling by hand: follow them, and keep the loop endless at the seam.
+      if(P>0&&row.scrollLeft>=P)row.scrollLeft-=P;
+      pos=set=row.scrollLeft
+    }
+    frame=requestAnimationFrame(tick)
+  }
+  function kick(){if(!frame&&running())frame=requestAnimationFrame(tick)}
+  const hold=()=>{holdUntil=performance.now()+HOLD;pos=row.scrollLeft};
   row.addEventListener('scroll',fade,{passive:true});
+  row.addEventListener('wheel',hold,{passive:true});
+  row.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')hovered=true});
+  row.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){hovered=false;pos=row.scrollLeft}});
+  row.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')touching=true;hold()});
+  for(const type of ['pointerup','pointercancel'])row.addEventListener(type,()=>{touching=false;hold()});
+  row.addEventListener('focusout',e=>{if(!row.contains(e.relatedTarget)){focused=false;pos=row.scrollLeft}});
   // Keep a focused icon clear of the faded edges (browsers leave half-visible ones where they are).
   row.addEventListener('focusin',e=>{
+    focused=true;
     const b=e.target.closest('.feature');if(!b)return;
     const r=b.getBoundingClientRect(),p=row.getBoundingClientRect(),pad=56,behavior=motion.matches?'instant':'smooth';
     if(r.right>p.right-pad)row.scrollBy({left:r.right-p.right+pad,behavior});
     else if(r.left<p.left+pad)row.scrollBy({left:r.left-p.left-pad,behavior})
   });
-  new ResizeObserver(fade).observe(row);fade()
+  toggle.addEventListener('click',()=>{
+    paused=!paused;pos=row.scrollLeft;
+    const label=(paused?'Resume':'Pause')+' project scroller';
+    toggle.setAttribute('aria-label',label);toggle.title=label;toggle.classList.toggle('paused',paused);kick()
+  });
+  // Each icon plays one cycle once it has been fully in view for two seconds, every time it appears.
+  const timers=new Map(),full=new Set();
+  const arm=b=>{clearTimeout(timers.get(b));timers.set(b,setTimeout(()=>{if(full.has(b)&&onScreen&&!document.hidden&&!$('#detail').open&&!motion.matches)players.get(b)?.()},PLAY_AFTER))};
+  const seen=new IntersectionObserver(entries=>{
+    for(const e of entries){
+      if(e.intersectionRatio>=.98){if(!full.has(e.target)){full.add(e.target);arm(e.target)}}
+      else{full.delete(e.target);clearTimeout(timers.get(e.target))}
+    }
+  },{root:row,threshold:[.5,.98]});
+  for(const b of players.keys())seen.observe(b);
+  new IntersectionObserver(([entry])=>{
+    const was=onScreen;onScreen=entry.isIntersecting;
+    if(onScreen&&!was)full.forEach(arm);
+    kick()
+  }).observe(row);
+  new ResizeObserver(fade).observe(row);fade();
+  document.addEventListener('visibilitychange',()=>{last=0;kick()});
+  motion.addEventListener('change',()=>{last=0;kick()});
+  $('#detail').addEventListener('close',()=>{last=0;kick()})
 }
 function bindFeatures(sculpture,open){
-  const cloth=$('[data-project="cloth"]'),ray=$('[data-project="ray"]');
-  wireSpheres($('#ray-icon'),ray);
-  for(const kind of Object.keys(PROJECT_ART))projectArt(kind,$('#'+kind+'-icon'),$('[data-project="'+kind+'"]'),'icon');
-  featureScroller($('.features'));
-  cloth.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')sculpture.impulse(.24)});
-  cloth.addEventListener('focus',()=>{if(cloth.matches(':focus-visible'))sculpture.impulse(.35)});
-  cloth.addEventListener('keydown',e=>{
-    if(e.key.startsWith('Arrow')&&!e.repeat){e.preventDefault();sculpture.impulse(.7)}
-  });
+  const row=$('.features'),players=new Map();
+  // The loop's second set: live copies that open their project but stay out of Tab order and screen readers.
+  for(const b of [...row.children]){
+    const copy=b.cloneNode(true);copy.classList.add('copy');
+    copy.setAttribute('aria-hidden','true');copy.tabIndex=-1;copy.removeAttribute('aria-description');
+    copy.querySelector('canvas').removeAttribute('id');row.append(copy)
+  }
+  for(const button of $$('.feature')){
+    const kind=button.dataset.project,canvas=button.querySelector('canvas'),copy=button.classList.contains('copy');
+    if(kind==='ray')players.set(button,wireSpheres(canvas,button).play);
+    else if(kind==='cloth'){
+      const cloth=copy?saddle(canvas,'icon'):sculpture;
+      button.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')cloth.impulse(.24)});
+      button.addEventListener('focus',()=>{if(button.matches(':focus-visible'))cloth.impulse(.35)});
+      button.addEventListener('keydown',e=>{
+        if(e.key.startsWith('Arrow')&&!e.repeat){e.preventDefault();cloth.impulse(.7)}
+      });
+      players.set(button,()=>cloth.impulse(.55))
+    }else players.set(button,projectArt(kind,canvas,button,'icon').play)
+  }
+  featureScroller(row,$('.features-toggle'),players);
   for(const button of $$('.feature')){
     let origin=null,moved=false;
     button.addEventListener('pointerdown',e=>{
