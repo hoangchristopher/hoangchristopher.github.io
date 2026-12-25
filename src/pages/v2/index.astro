@@ -15,6 +15,7 @@
   <script is:inline src="/portfolio-v3/intro.js" defer></script>
   <script is:inline src="/portfolio-v3/surface.js" defer></script>
   <script is:inline src="/portfolio-v3/studies.js" defer></script>
+  <script is:inline src="/portfolio-v3/projects.js" defer></script>
   <script is:inline src="/portfolio-v3/features.js" defer></script>
   <script is:inline src="/portfolio-v3/keyboards.js" defer></script>
   <script is:inline src="/portfolio-v3/main.js" defer></script>
@@ -76,8 +77,27 @@
             <span>Cloth Simulator</span>
             <small>Simulation · C++</small>
           </button>
+          <button class="feature" data-project="diffusion" aria-haspopup="dialog" aria-description="Hover or focus to denoise the particles into an image. Activate to open the project.">
+            <canvas id="diffusion-icon" aria-hidden="true"></canvas>
+            <span>Diffusion Models</span>
+            <small>Generative models · PyTorch</small>
+          </button>
+          <button class="feature" data-project="nerf" aria-haspopup="dialog" aria-description="Hover or focus to cast rays and build a teapot. Activate to open the project.">
+            <canvas id="nerf-icon" aria-hidden="true"></canvas>
+            <span>Neural Radiance Fields</span>
+            <small>3D reconstruction · PyTorch</small>
+          </button>
+          <button class="feature" data-project="stitching" aria-haspopup="dialog" aria-description="Hover or focus to stitch the two photos together. Activate to open the project.">
+            <canvas id="stitching-icon" aria-hidden="true"></canvas>
+            <span>Photo Mosaics</span>
+            <small>Image stitching · Python</small>
+          </button>
+          <button class="feature" data-project="rgb" aria-haspopup="dialog" aria-description="Hover or focus to align the three color plates. Activate to open the project.">
+            <canvas id="rgb-icon" aria-hidden="true"></canvas>
+            <span>Russian Empire</span>
+            <small>Image alignment · Python</small>
+          </button>
         </div>
-        <a class="scroll-prompt" href="#work">Scroll to explore <i aria-hidden="true"></i></a>
       </div>
     </section>
     <section class="wrap chapter" id="work">

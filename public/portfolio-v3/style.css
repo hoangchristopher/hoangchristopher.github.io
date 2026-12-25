@@ -76,18 +76,21 @@ button:hover,a:hover{color:var(--blue)}
 .wordmark.boeing img{width:81%}
 .wordmark.nasa img{width:65%}
 .features{display:flex;align-items:flex-start;gap:clamp(52px,7.5vw,140px)}
+/* Six icons at full size overflow most screens: the row scrolls sideways, and a fade marks each edge with more. */
+.features{flex:1 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding-inline:14px;scrollbar-width:thin;scrollbar-color:#3a3a3a transparent;padding:10px 14px 14px;margin:-10px -14px -14px;--fade:56px}
+.features.more-right{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - var(--fade)),transparent);mask-image:linear-gradient(to right,#000 calc(100% - var(--fade)),transparent)}
+.features.more-left{-webkit-mask-image:linear-gradient(to right,transparent,#000 var(--fade));mask-image:linear-gradient(to right,transparent,#000 var(--fade))}
+.features.more-left.more-right{-webkit-mask-image:linear-gradient(to right,transparent,#000 var(--fade),#000 calc(100% - var(--fade)),transparent);mask-image:linear-gradient(to right,transparent,#000 var(--fade),#000 calc(100% - var(--fade)),transparent)}
+.feature{flex:none;scroll-snap-align:start}
 .feature{display:flex;align-items:center;flex-direction:column;position:relative;line-height:1.26;letter-spacing:-.03em;font-size:clamp(1rem,1.34vw,1.5rem);font-weight:700;min-width:162px}
 .feature canvas{display:block;flex:none;aspect-ratio:1.42;width:auto;height:clamp(116px,min(12.9vw,18.7svh),238px);margin-bottom:10px;touch-action:none}
+.feature canvas:not(#ray-icon,#cloth-icon){touch-action:pan-x pan-y}
 .feature{user-select:none;-webkit-user-select:none}
 .feature span{position:relative}
 .feature span::after{content:'';display:block;opacity:0;position:absolute;left:100%;top:50%;margin:-.28em 0 0 .5em;width:.46em;height:.46em;border-top:1.5px solid;border-right:1.5px solid;background:linear-gradient(-45deg,transparent 44%,currentColor 45% 54%,transparent 55%);transform:translate(-5px,5px);transition:transform .28s,opacity .28s}
 .feature small{font-size:clamp(.82rem,1vw,1.1rem);color:#aaa;font-weight:400;letter-spacing:-.01em;margin-top:6px}
 .feature:is(:hover,:focus-visible){color:var(--blue)}
 .feature:is(:hover,:focus-visible) span::after{opacity:1;transform:none}
-.scroll-prompt{display:flex;gap:16px;align-items:center;color:#c4c4c4;font-size:.875rem;letter-spacing:-.01em;margin-bottom:1px}
-.scroll-prompt i{position:relative;display:block;width:1px;height:46px;background:#484848;overflow:hidden}
-.scroll-prompt i:after{content:'';position:absolute;left:0;top:0;height:50%;width:1px;background:#fff;animation:travel 2.4s ease-in-out infinite}
-@keyframes travel{0%,8%{transform:translateY(-110%)}80%,100%{transform:translateY(210%)}}
 .chapter{padding-block:clamp(80px,13svh,185px);border-top:1px solid var(--line);scroll-margin-top:68px;min-height:86svh}
 .chapter-head{display:flex;align-items:baseline;justify-content:space-between;gap:18px;margin-bottom:clamp(44px,6vw,104px)}
 h2{font-size:clamp(2.8rem,5.7vw,7.4rem);line-height:1.05;letter-spacing:-.046em;font-weight:700}
@@ -243,7 +246,7 @@ dialog[open]{animation:appear .28s ease}
   .feature{width:48%;min-width:0;font-size:clamp(.84rem,3.85vw,1.1rem)}
   .feature canvas{width:100%;height:clamp(84px,min(30vw,14.2svh),155px);margin-bottom:7px}
   .feature small{font-size:clamp(.69rem,3vw,.86rem);margin-top:4px}
-  .feature span::after,.scroll-prompt{display:none}
+  .feature span::after{display:none}
   .overline{font-size:.75rem;letter-spacing:.11em}
   .chapter{padding-top:62px;padding-bottom:75px}
   .chapter-head{gap:16px}

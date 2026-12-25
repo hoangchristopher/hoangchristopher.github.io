@@ -9,10 +9,42 @@ const items = {
     ]
   },
   cloth:{
-    title:'Cloth Simulator',sub:'Simulation · C++',tag:'Computer graphics',next:'filters',
+    title:'Cloth Simulator',sub:'Simulation · C++',tag:'Computer graphics',next:'diffusion',
     paragraphs:[
       'A sheet of cloth has to bend easily while resisting a pull along its edges. I modeled those forces with a grid of point masses and springs, then handled collisions with other surfaces and the cloth itself.',
       'The small saddle on my homepage is this same cloth. Drag one of the four larger dots here, then press the middle. The anchors give a little and spring back, while the center bends much further.'
+    ]
+  },
+  diffusion:{
+    title:'Fun With Diffusion Models',sub:'Generative models · PyTorch',tag:'Deep learning',next:'nerf',
+    paragraphs:[
+      'How does a model turn pure noise into a picture? I worked through the sampling loop of a pretrained diffusion model one step at a time, from adding noise in the forward process to removing it again with iterative denoising.',
+      'With that loop in place, I used classifier-free guidance, image-to-image translation and inpainting to edit the Campanile and my own drawings. I then trained denoising and flow matching UNets from scratch in PyTorch.',
+      'Hover over the particles, or press Denoise, to watch them settle into an image. Each time you come back, they form a different one.'
+    ]
+  },
+  nerf:{
+    title:'Neural Radiance Fields',sub:'3D reconstruction · PyTorch',tag:'Computer vision',next:'stitching',
+    paragraphs:[
+      'A neural radiance field learns a whole 3D scene from ordinary photographs. Given a position and a viewing direction, the network returns a color and a density, and volume rendering turns those values into new views.',
+      'I calibrated my camera with ArUco tags and photographed a dome of views around my computer mouse. I then built the ray generation, point sampling and volume rendering in PyTorch and trained a NeRF on those photos.',
+      'Hover over the scene, or press Cast rays, to send rays from each camera. Every pulse adds another piece of the teapot.'
+    ]
+  },
+  stitching:{
+    title:'(Auto)Stitching Photo Mosaics',sub:'Image stitching · Python',tag:'Computational photography',next:'rgb',
+    paragraphs:[
+      'Two photos taken from the same spot can be combined into one wider view, as long as you know how one image maps onto the other. That mapping is a homography.',
+      'I recovered homographies from point correspondences, then warped and blended photos of a plaza and a creek into mosaics. Later I automated the matching with Harris corners, feature descriptors and RANSAC.',
+      'Hover over the photos, or press Stitch, to reel them together until their matching features meet.'
+    ]
+  },
+  rgb:{
+    title:'Images of the Russian Empire',sub:'Image alignment · Python',tag:'Computational photography',next:'filters',
+    paragraphs:[
+      'Sergei Prokudin-Gorskii photographed the Russian Empire on glass plates, exposing each scene three times through blue, green and red filters. Stacking the three plates gives a color photograph, but only if they line up.',
+      'I aligned the channels by searching for the shift with the highest normalized cross-correlation, then used an image pyramid to align the large scans from coarse to fine. A few images, such as the Emir and the Cathedral, needed extra care before they lined up.',
+      'Hover over the plates, or press Align, to slide the three channels into one image.'
     ]
   },
   filters:{
@@ -54,7 +86,7 @@ const items = {
     paragraphs:['While at community college, I participated in NASA Community College Aerospace Scholars, a program for community college students interested in STEM and space exploration.']
   }
 };
-const categories={projects:['ray','cloth','filters','photo'],experience:['visa','sky','vive','boeing','nasa']};
+const categories={projects:['ray','cloth','diffusion','nerf','stitching','rgb','filters','photo'],experience:['visa','sky','vive','boeing','nasa']};
 const catFor=key=>categories.projects.includes(key)?'projects':'experience';
 const detail=$('#detail'),inside=$('#inside'),art=$('#art');
 const display=$('.display-name');
@@ -140,6 +172,7 @@ function preview(id){
   if(id==='ray')thumb=spheres(c);
   if(id==='cloth')thumb=saddle(c,'preview');
   if(id==='filters')thumb=edgesOfPhoto(c,120);
+  if(id in PROJECT_ART)thumb=projectArt(id,c,art,'preview');
   if(id==='photo'){c.src='/portfolio-v3/frames/gate.webp';c.alt='Hakone garden preview'}
   element(art,'span','plus-frame').setAttribute('aria-hidden','true')
 }
@@ -308,6 +341,16 @@ function makeStudy(id){
     setRange(ctrl,'Restoring force',25,200,100,v=>v+'%',v=>{study.spring=v/100});
     const nudge=element(ctrl,'button','switch');nudge.textContent='Ripple';nudge.onclick=()=>study.impulse();
     if(motion.matches){nudge.hidden=true;ctrl.hidden=true}
+  }else if(id in PROJECT_ART){
+    const [label,action]={
+      diffusion:['Particles that denoise into an image','Denoise'],
+      nerf:['Cameras casting rays into a cube that builds a teapot','Cast rays'],
+      stitching:['Two photos joined by matching features','Stitch'],
+      rgb:['Three color plates of a church photograph','Align']}[id];
+    canvas.setAttribute('aria-label',label);
+    study=projectArt(id,canvas,canvas,'study');
+    const btn=element(ctrl,'button','switch');btn.textContent=action;btn.setAttribute('aria-pressed','false');
+    btn.onclick=()=>{const v=btn.getAttribute('aria-pressed')!=='true';btn.setAttribute('aria-pressed',String(v));study.set(v)}
   }else if(id==='filters'){
     canvas.setAttribute('aria-label','Edges of a garden photograph');
     study=edgesOfPhoto(canvas,120);

@@ -163,15 +163,34 @@ function wireSpheres(canvas,button){
     ctx.setTransform(d,0,0,d,0,0);draw()
   }).observe(canvas)
 }
+// The hero row scrolls sideways when the icons overflow; a fade marks each edge that has more.
+function featureScroller(row){
+  const fade=()=>{
+    const max=row.scrollWidth-row.clientWidth;
+    row.classList.toggle('more-left',row.scrollLeft>2);
+    row.classList.toggle('more-right',row.scrollLeft<max-2)
+  };
+  row.addEventListener('scroll',fade,{passive:true});
+  // Keep a focused icon clear of the faded edges (browsers leave half-visible ones where they are).
+  row.addEventListener('focusin',e=>{
+    const b=e.target.closest('.feature');if(!b)return;
+    const r=b.getBoundingClientRect(),p=row.getBoundingClientRect(),pad=56,behavior=motion.matches?'instant':'smooth';
+    if(r.right>p.right-pad)row.scrollBy({left:r.right-p.right+pad,behavior});
+    else if(r.left<p.left+pad)row.scrollBy({left:r.left-p.left-pad,behavior})
+  });
+  new ResizeObserver(fade).observe(row);fade()
+}
 function bindFeatures(sculpture,open){
   const cloth=$('[data-project="cloth"]'),ray=$('[data-project="ray"]');
   wireSpheres($('#ray-icon'),ray);
+  for(const kind of Object.keys(PROJECT_ART))projectArt(kind,$('#'+kind+'-icon'),$('[data-project="'+kind+'"]'),'icon');
+  featureScroller($('.features'));
   cloth.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')sculpture.impulse(.24)});
   cloth.addEventListener('focus',()=>{if(cloth.matches(':focus-visible'))sculpture.impulse(.35)});
   cloth.addEventListener('keydown',e=>{
     if(e.key.startsWith('Arrow')&&!e.repeat){e.preventDefault();sculpture.impulse(.7)}
   });
-  for(const button of [cloth,ray]){
+  for(const button of $$('.feature')){
     let origin=null,moved=false;
     button.addEventListener('pointerdown',e=>{
       if(!e.isPrimary||e.button!==0)return;
