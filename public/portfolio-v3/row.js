@@ -1,0 +1,122 @@
+'use strict';
+// The sideways project row: Home's hero row and the Projects page's centre stage.
+// Unless motion is reduced it drifts left forever: live copies sit beside the originals and the scroll
+// position wraps by exactly one set's width, so the seam never shows. A mouse resting on a project,
+// keyboard focus, a touch, or any hand scroll pauses it; it resumes HOLD ms later.
+// With stage on, every project is sized and faded by its distance from the centre, the nearest one
+// carries .focus, and onFocus(button) runs whenever that changes.
+
+// Scale and opacity d slots from the centre: 1/1 at 0, .65/.6 at 1, .45/.3 from 2 on, linear between.
+const STAGE_LOOK=[[1,1],[.65,.6],[.45,.3]];
+function stageLook(d){
+  d=Math.min(Math.abs(d),2);
+  const i=Math.min(Math.floor(d),1),t=d-i,a=STAGE_LOOK[i],b=STAGE_LOOK[i+1];
+  return {scale:a[0]+(b[0]-a[0])*t,opacity:a[1]+(b[1]-a[1])*t}
+}
+// Index of the centre closest to mid; the first one wins a tie.
+function nearestIndex(centres,mid){
+  let best=0;
+  for(let i=1;i<centres.length;i++)if(Math.abs(centres[i]-mid)<Math.abs(centres[best]-mid))best=i;
+  return best
+}
+// x moved by whole periods into [lo, lo+period); unchanged when there is no period.
+function wrapLoop(x,lo,period){return period>0?lo+((x-lo)%period+period)%period:x}
+
+function featureScroller(row,toggle,{stage=false,onFocus=null}={}){
+  const SPEED=28,HOLD=4000;
+  let pos=0,set=0,last=0,frame=0,paused=false,mouse=null,focused=false,touching=false,holdUntil=0,onScreen=false;
+  let placed=false,pending=null,current=null;
+  const fade=()=>{
+    const max=row.scrollWidth-row.clientWidth;
+    row.classList.toggle('more-left',row.scrollLeft>2);
+    row.classList.toggle('more-right',row.scrollLeft<max-2)
+  };
+  const items=()=>[...row.querySelectorAll('.feature')];
+  const originals=()=>[...row.querySelectorAll('.feature:not(.copy)')];
+  // One set's width: from the first item to the item one set later. 0 while the copies are hidden (reduced motion).
+  const period=()=>{const all=items(),b=all[originals().length];return b&&b.offsetParent?b.offsetLeft-all[0].offsetLeft:0};
+  // Home wraps at the end of the first set. The stage keeps its centre inside the originals' set,
+  // so a centred original (Tab focus, ?select) never wraps away.
+  function wrap(x,P){
+    if(!stage)return P>0&&x>=P?x-P:x;
+    const o=originals()[0];if(!o||P<=0)return x;
+    const slot=P/originals().length;
+    return wrapLoop(x,o.offsetLeft+o.offsetWidth/2-slot/2-row.clientWidth/2,P)
+  }
+  function paintStage(){
+    if(!stage)return;
+    const shown=items().filter(b=>b.offsetParent);if(!shown.length)return;
+    const slot=shown[1]?shown[1].offsetLeft-shown[0].offsetLeft:shown[0].offsetWidth;
+    const mid=row.scrollLeft+row.clientWidth/2,centres=shown.map(b=>b.offsetLeft+b.offsetWidth/2);
+    shown.forEach((b,i)=>{
+      const {scale,opacity}=stageLook((centres[i]-mid)/slot);
+      b.style.setProperty('--stage-scale',scale.toFixed(3));b.style.setProperty('--stage-opacity',opacity.toFixed(3))
+    });
+    const near=shown[nearestIndex(centres,mid)];
+    if(near!==current){current?.classList.remove('focus');near.classList.add('focus');current=near;onFocus?.(near)}
+  }
+  function centre(b,behavior='instant'){
+    if(!row.clientWidth){pending=b;return}
+    const left=b.offsetLeft+b.offsetWidth/2-row.clientWidth/2;
+    row.scrollTo({left,behavior});pos=set=behavior==='instant'?row.scrollLeft:left;paintStage()
+  }
+  const running=()=>!paused&&!motion.matches&&onScreen&&!document.hidden&&!$('#detail').open;
+  // Only a mouse resting on a project pauses the row, not one in the gaps. Checked every frame, since the row slides under a still mouse.
+  const onProject=()=>!!mouse&&items().some(b=>{const r=b.getBoundingClientRect();return mouse[0]>=r.left&&mouse[0]<=r.right&&mouse[1]>=r.top&&mouse[1]<=r.bottom});
+  function tick(t){
+    frame=0;if(!running()){last=0;return}
+    const dt=last?Math.min(50,t-last):16;last=t;
+    const P=period();
+    // Anything else that moved the row (scrollbar, wheel, scrollIntoView) wins; wait before resuming.
+    if(Math.abs(row.scrollLeft-set)>2)hold();
+    if(t>=holdUntil&&!onProject()&&!focused&&!touching){
+      pos=wrap(pos+SPEED*dt/1000,P);row.scrollLeft=pos;set=row.scrollLeft
+    }else{
+      // Someone is scrolling by hand: follow them, and keep the loop endless at the seam.
+      const x=wrap(row.scrollLeft,P);if(x!==row.scrollLeft)row.scrollLeft=x;
+      pos=set=row.scrollLeft
+    }
+    paintStage();
+    frame=requestAnimationFrame(tick)
+  }
+  function kick(){if(!frame&&running())frame=requestAnimationFrame(tick)}
+  const hold=()=>{holdUntil=performance.now()+HOLD;pos=row.scrollLeft};
+  row.addEventListener('scroll',()=>{fade();paintStage()},{passive:true});
+  // On the stage a vertical wheel moves the row sideways instead of the page.
+  if(stage)row.addEventListener('wheel',e=>{
+    const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;if(!d)return;
+    e.preventDefault();row.scrollLeft+=d*(e.deltaMode===1?16:e.deltaMode===2?row.clientWidth:1);hold()
+  },{passive:false});
+  else row.addEventListener('wheel',hold,{passive:true});
+  for(const type of ['pointerenter','pointermove'])row.addEventListener(type,e=>{if(e.pointerType==='mouse')mouse=[e.clientX,e.clientY]});
+  row.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){mouse=null;pos=row.scrollLeft}});
+  row.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')touching=true;hold()});
+  for(const type of ['pointerup','pointercancel'])row.addEventListener(type,()=>{touching=false;hold()});
+  row.addEventListener('focusout',e=>{if(!row.contains(e.relatedTarget)){focused=false;pos=row.scrollLeft}});
+  row.addEventListener('focusin',e=>{
+    focused=true;
+    const b=e.target.closest('.feature');if(!b)return;
+    const behavior=motion.matches?'instant':'smooth';
+    // The stage brings a focused project to the centre; Home keeps it clear of the faded edges.
+    if(stage){centre(b,behavior);return}
+    const r=b.getBoundingClientRect(),p=row.getBoundingClientRect(),pad=56;
+    if(r.right>p.right-pad)row.scrollBy({left:r.right-p.right+pad,behavior});
+    else if(r.left<p.left+pad)row.scrollBy({left:r.left-p.left-pad,behavior})
+  });
+  toggle.addEventListener('click',()=>{
+    paused=!paused;pos=row.scrollLeft;
+    const label=(paused?'Resume':'Pause')+' project scroller';
+    toggle.setAttribute('aria-label',label);toggle.title=label;toggle.classList.toggle('paused',paused);kick()
+  });
+  new IntersectionObserver(([entry])=>{onScreen=entry.isIntersecting;kick()}).observe(row);
+  new ResizeObserver(()=>{
+    fade();
+    // The stage opens with a project centred: the one asked for, or the first.
+    if(stage&&row.clientWidth&&(!placed||pending)){placed=true;const b=pending||originals()[0];pending=null;if(b)centre(b)}
+    paintStage()
+  }).observe(row);fade();
+  document.addEventListener('visibilitychange',()=>{last=0;kick()});
+  motion.addEventListener('change',()=>{last=0;kick()});
+  $('#detail').addEventListener('close',()=>{last=0;kick()});
+  return {centre:b=>{placed=true;centre(b)}}
+}

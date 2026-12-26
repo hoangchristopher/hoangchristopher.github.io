@@ -102,6 +102,6 @@ function affiliationStrip(){
   detail.addEventListener('close',schedule)
 }
 affiliationStrip();
-bindFeatures(clothIcon,showProject);
+bindFeatures($('.features'),$('.features-toggle'),showProject,{cloth:clothIcon});
 panelHooks.push(deactivate);
 addEventListener('scroll',invalidate,{passive:true});addEventListener('resize',invalidate);
