@@ -184,6 +184,16 @@ dialog[open]{animation:appear .28s ease}
 .page{border-top:0;padding-top:calc(var(--bar) + clamp(40px,7svh,110px));min-height:auto}
 .page-title{font-size:clamp(2.6rem,6vw,7rem);font-weight:700;letter-spacing:-.06em;line-height:1}
 .site-foot{padding-bottom:30px}
+.timeline{list-style:none;margin:0;padding:0 0 0 28px;border-left:1px solid var(--line);display:grid;gap:clamp(36px,5vw,72px)}
+.stop{position:relative}
+.stop:before{content:'';position:absolute;left:-34px;top:clamp(26px,2.4vw,40px);width:11px;height:11px;border-radius:50%;background:var(--white)}
+.stop-card{display:grid;grid-template-columns:clamp(110px,14vw,210px) 1fr;gap:clamp(20px,4vw,64px);align-items:start;text-align:left;width:100%}
+.stop-card .wordmark{aspect-ratio:1.6;border:1px solid var(--line);border-radius:12px}
+.stop-card .wordmark .lab-name{font-size:14cqi}
+.stop-title{font-size:clamp(1.38rem,2.25vw,2.75rem);font-weight:400;letter-spacing:-.05em;line-height:1.1;transition:color .22s}
+.stop-role{color:var(--secondary);margin:.35em 0 .6em}
+.stop-copy{color:#c4c4c4;line-height:1.7;max-width:62ch;margin-top:.7em}
+.stop-card:hover .stop-title,.stop-card:focus-visible .stop-title{color:var(--blue)}
 @media(min-aspect-ratio:2/1) and (min-width:1000px){
   :root{--bar:clamp(70px,10svh,110px);--type:min(calc(var(--width)*.082),29svh)}
   #home{gap:3svh;padding-bottom:4.5svh}
@@ -224,6 +234,8 @@ dialog[open]{animation:appear .28s ease}
   .mark{font-size:1rem;gap:8px}
 }
 @media(max-width:700px){
+  .stop-card{grid-template-columns:1fr}
+  .stop-card .wordmark{width:140px}
   :root{--bar:76px;--type:calc(var(--width)*.124);--width:88vw}
   #menuButton{display:flex;gap:6px;height:44px;width:44px;margin-right:-8px;flex-direction:column;align-items:center;justify-content:center}
   #menuButton i{width:26px;height:1.4px;background:var(--white);transition:transform .25s}
@@ -253,6 +265,7 @@ dialog[open]{animation:appear .28s ease}
   .feature span::after{display:none}
   .overline{font-size:.75rem;letter-spacing:.11em}
   .chapter{padding-top:62px;padding-bottom:75px}
+  .page{padding-top:calc(var(--bar) + 28px)}
   .chapter-head{gap:16px}
   h2{font-size:clamp(2rem,9.45vw,3rem)}
   .choices{font-size:.92rem}

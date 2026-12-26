@@ -17,7 +17,7 @@ async function open(url, { width = 1280, height = 900, reduced = false } = {}) {
   await page.goto(base + url, { waitUntil: "networkidle0" }); await sleep(400);
   return { page, errs };
 }
-const PAGES = [["/v2/", "home", "Christopher Hoang · Software Engineer"], ["/v2/projects/", "projects", "Projects · hoang.gg"]];
+const PAGES = [["/v2/", "home", "Christopher Hoang · Software Engineer"], ["/v2/projects/", "projects", "Projects · hoang.gg"], ["/v2/work/", "work", "Work · hoang.gg"]];
 // Shared frame on every page.
 for (const [url, key, title] of PAGES) for (const width of [1280, 390]) {
   const { page, errs } = await open(url, { width });
@@ -77,6 +77,19 @@ for (const [hash, dest] of [["#work", "/v2/projects/"], ["#about", "/v2/about/"]
   const deep = await open("/v2/projects/#nerf"); await sleep(300);
   record("projects: #nerf opens NeRF", await deep.page.$eval("#detail", (d) => d.open));
   await deep.page.close();
+}
+{
+  const { page, errs } = await open("/v2/work/");
+  const order = await page.$$eval("#timeline li", (l) => l.map((x) => x.dataset.id).join());
+  record("work: five entries, newest first", order === "visa,sky,boeing,vive,nasa", order);
+  record("work: dates shown", await page.$eval('#timeline [data-id="sky"] .when', (e) => e.textContent.includes("Nov 2025")));
+  record("work: no dates for Vive or NASA", await page.$$eval('#timeline [data-id="vive"] .when, #timeline [data-id="nasa"] .when', (e) => e.length === 0));
+  await page.click('#timeline [data-id="visa"] button'); await sleep(300);
+  record("work: entry opens its overlay", await page.$eval("#detailTitle", (t) => t.textContent) === "Visa");
+  await page.evaluate(() => [...document.querySelectorAll(".project-foot button")][1].click()); await sleep(300);
+  record("work: Next goes to the following job", await page.$eval("#detailTitle", (t) => t.textContent) === "Sky Computing Lab");
+  record("work: no errors", errs.length === 0, errs.join(" | "));
+  await page.close();
 }
 // @@MORE@@ (later tasks insert sections above this line)
 await browser.close();
