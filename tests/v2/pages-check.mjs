@@ -260,6 +260,31 @@ for (const [url, key] of PAGES) {
   await phone.page.close();
 }
 
+// Sound: hero toys.
+{
+  const { page, errs } = await open("/v2/", { width: 1440, height: 900 });
+  await page.mouse.click(5, 5); await page.click('.features-toggle'); await sleep(100); await clearLog(page);
+  const heard = async (fn, ms = 300) => { await clearLog(page); await sleep(120); await fn(); await sleep(ms); return (await log(page)).filter((s) => s !== "tap"); };
+  let s = await heard(async () => { await page.focus('.feature[data-project="ray"]'); await page.keyboard.press("ArrowRight"); });
+  record("sound: ray tracer arrow ticks", s.includes("tick"), s.join());
+  s = await heard(async () => { await page.focus('.feature[data-project="cloth"]'); await page.keyboard.press("ArrowLeft"); });
+  record("sound: cloth arrow whumps", s.includes("whump"), s.join());
+  s = await heard(async () => { await page.hover('.feature[data-project="diffusion"]'); }, 600);
+  record("sound: diffusion shimmers on hover", s.includes("shimmer"), s.join());
+  s = await heard(async () => { await page.hover('.feature[data-project="stitching"]'); }, 3000);
+  record("sound: stitching locks on hover", s.includes("lock"), s.join());
+  s = await heard(async () => { await page.hover('.feature[data-project="rgb"]'); }, 3000);
+  record("sound: rgb blips on hover", ["blip0", "blip1", "blip2"].every((b) => s.includes(b)), s.join());
+  s = await heard(async () => { await page.hover('.feature[data-project="nerf"]'); }, 9500);
+  record("sound: nerf pings then chimes", s.filter((x) => x === "ping").length >= 5 && s.includes("chime"), s.join());
+  await page.mouse.move(5, 5); await sleep(2200);
+  s = await heard(async () => { await page.focus("#keyboard"); await page.keyboard.press("Enter"); });
+  record("sound: keyboard press thocks", s.includes("thock"), s.join());
+  s = await heard(async () => { await page.focus("#keyboard"); await page.keyboard.press("KeyA"); });
+  record("sound: real typing clicks keys", s.includes("key"), s.join());
+  record("sound: toys, no errors", errs.length === 0, errs.join(" | "));
+  await page.close();
+}
 // @@MORE@@ (later tasks insert sections above this line)
 await browser.close();
 console.log(results.every(Boolean) ? "ALL PASS" : "SOME FAIL");

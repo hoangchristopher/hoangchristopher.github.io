@@ -10,7 +10,7 @@ function harness(reduced=false){
  let observed=[]
  class IntersectionObserver{constructor(cb){this.cb=cb}observe(){observed.push(this)}disconnect(){}}
  class ResizeObserver{constructor(cb){this.cb=cb}observe(){observed.push(this)}disconnect(){}}
- const env=new Function('document','motion','detail','IntersectionObserver','ResizeObserver','clock','setTimeout','clearTimeout',`
+ const env=new Function('document','motion','detail','IntersectionObserver','ResizeObserver','clock','setTimeout','clearTimeout','sfx',`
   const PI=Math.PI,TAU=2*PI,clamp=(v,l=0,h=1)=>Math.min(h,Math.max(l,v)),smooth=v=>clamp(v)**2*(3-2*clamp(v));
   const screenRatio=()=>1,$=()=>detail,performance={now:clock.now};
   const requestAnimationFrame=f=>clock.raf(f),cancelAnimationFrame=()=>{};
@@ -18,13 +18,14 @@ function harness(reduced=false){
   return {projectArt,PROJECT_ART,DIFFUSION_IMAGES};`)
  const clock={now:()=>now,raf:f=>{queue.push(f);return queue.length}}
  const later=(f,ms)=>{timers.push({f,at:now+ms});return timers.length},cancel=id=>{if(timers[id-1])timers[id-1].f=null}
- const api=env(document,motion,detail,IntersectionObserver,ResizeObserver,clock,later,cancel)
+ const played=[],sfx=new Proxy({},{get:(o,n)=>i=>{played.push(n==='blip'?'blip'+i:n);return true}})
+ const api=env(document,motion,detail,IntersectionObserver,ResizeObserver,clock,later,cancel,sfx)
  function makeCanvas(width,height){
   const calls={stroke:0,fill:0,arc:0}
   const ctx=new Proxy({calls},{get(o,n){if(n in o)return o[n];if(n in calls)return()=>calls[n]++;return ()=>{}},set(o,n,v){o[n]=v;return true}})
   return {calls,width:0,height:0,getContext:()=>ctx,getBoundingClientRect:()=>({width,height})}
  }
- return {api,makeCanvas,observed:()=>observed,
+ return {api,played,makeCanvas,observed:()=>observed,
   start(){for(const o of observed.splice(0))o.cb([{isIntersecting:true}])},
   advance(ms){const end=now+ms;while(now<end){now+=16;for(const t of timers)if(t.f&&t.at<=now){const f=t.f;t.f=null;f()}for(const f of queue.splice(0))f(now)}},
   pending:()=>queue.length,trigger:()=>({...listeners(),matches:()=>true})}
@@ -87,4 +88,20 @@ for(const reduced of [false,true]){
  if(!reduced){d.enter();frames(3000,{on:1});frames(8000);check('after a hover')}
 }
 console.log('projects: diffusion rests in a circle')
+// Sounds: each drawing makes its sound as it comes together; reduced motion plays only the last one.
+{
+ const run=(kind,reduced,ms)=>{const h=harness(reduced),c=h.makeCanvas(338,238),t=h.trigger();h.api.projectArt(kind,c,t,'icon');h.start();h.advance(100);h.played.length=0
+  t.fire('pointerenter',{pointerType:'mouse'});h.advance(ms);return h.played.join()}
+ assert.equal(run('diffusion',false,1500),'shimmer')
+ assert.equal(run('diffusion',true,100),'shimmer')
+ const nerf=run('nerf',false,9000).split(',');assert.equal(nerf.length,10,'one sound per teapot piece');assert.ok(nerf.slice(0,9).every(s=>s==='ping'));assert.equal(nerf[9],'chime')
+ assert.equal(run('nerf',true,100),'chime')
+ assert.equal(run('stitching',false,3000),'lock')
+ assert.equal(run('stitching',true,100),'lock')
+ assert.equal(run('rgb',false,3000),'blip0,blip1,blip2')
+ assert.equal(run('rgb',true,100),'blip2')
+ // At rest nothing sounds, however long it breathes.
+ for(const kind of kinds){const h=harness(),c=h.makeCanvas(338,238);h.api.projectArt(kind,c,h.trigger(),'icon');h.start();h.advance(12000);assert.deepEqual(h.played,[],`${kind} is silent at rest`)}
+}
+console.log('projects: sounds ok')
 console.log('projects: 4 kinds × 3 modes × 2 motion settings ok, idle breathing ok')

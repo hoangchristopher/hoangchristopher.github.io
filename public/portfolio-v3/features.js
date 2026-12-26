@@ -124,15 +124,18 @@ function wireSpheres(canvas,button){
     draw();
     if(!motion.matches)request();else previous=0
   }
+  let step='';
   function point(e){
     if(!e.isPrimary||e.pointerType==='touch'&&!e.buttons)return;
     const box=canvas.getBoundingClientRect();
     target[0]=1;target[1]=clamp(2*(e.clientX-box.left)/box.width-1,-1,1);
     target[2]=clamp(2*(e.clientY-box.top)/box.height-1,-1,1);
-    request()
+    const now=Math.round(target[1]/.26)+','+Math.round(target[2]/.26);
+    if(step&&now!==step)sfx.tick();
+    step=now;request()
   }
   function rest(){
-    drag=null;target.fill(0);request()
+    drag=null;target.fill(0);step='';request()
   }
   button.addEventListener('pointerenter',point);
   button.addEventListener('pointermove',point);
@@ -152,7 +155,7 @@ function wireSpheres(canvas,button){
     if(!e.key.startsWith('Arrow'))return;
     e.preventDefault();target[0]=1;
     const horizontal=e.key==='ArrowLeft'||e.key==='ArrowRight',i=horizontal?1:2;
-    target[i]=clamp(target[i]+(e.key==='ArrowLeft'||e.key==='ArrowUp'?-.26:.26),-1,1);request()
+    target[i]=clamp(target[i]+(e.key==='ArrowLeft'||e.key==='ArrowUp'?-.26:.26),-1,1);sfx.tick();request()
   });
   window.addEventListener('blur',rest);
   document.addEventListener('visibilitychange',request);
@@ -170,7 +173,7 @@ function wireSpheres(canvas,button){
 // wraps by exactly one set's width so the seam never shows.
 function featureScroller(row,toggle){
   const SPEED=28,HOLD=4000;
-  let pos=0,set=0,last=0,frame=0,paused=false,mouse=null,focused=false,touching=false,holdUntil=0,onScreen=false;
+  let pos=0,set=0,last=0,frame=0,paused=false,mouse=null,focused=false,touching=false,holdUntil=0,onScreen=false,resting=false;
   const fade=()=>{
     const max=row.scrollWidth-row.clientWidth;
     row.classList.toggle('more-left',row.scrollLeft>2);
@@ -182,6 +185,7 @@ function featureScroller(row,toggle){
   const onProject=()=>!!mouse&&[...row.querySelectorAll('.feature')].some(b=>{const r=b.getBoundingClientRect();return mouse[0]>=r.left&&mouse[0]<=r.right&&mouse[1]>=r.top&&mouse[1]<=r.bottom});
   function tick(t){
     frame=0;if(!running()){last=0;return}
+    const over=onProject();if(over&&!resting)sfx.tick();resting=over;
     const dt=last?Math.min(50,t-last):16;last=t;
     const P=period();
     // Anything else that moved the row (scrollbar, arrow keys, scrollIntoView) wins; wait before resuming.
@@ -239,7 +243,7 @@ function bindFeatures(sculpture,open){
       button.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')cloth.impulse(.24)});
       button.addEventListener('focus',()=>{if(button.matches(':focus-visible'))cloth.impulse(.35)});
       button.addEventListener('keydown',e=>{
-        if(e.key.startsWith('Arrow')&&!e.repeat){e.preventDefault();cloth.impulse(.7)}
+        if(e.key.startsWith('Arrow')&&!e.repeat){e.preventDefault();cloth.impulse(.7);sfx.whump(.7)}
       })
     }else projectArt(kind,canvas,button,'icon')
   }
