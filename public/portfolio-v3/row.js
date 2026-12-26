@@ -2,7 +2,7 @@
 // The sideways project row: Home's hero row and the Projects page's centre stage.
 // Unless motion is reduced it drifts left forever: live copies sit beside the originals and the scroll
 // position wraps by exactly one set's width, so the seam never shows. A mouse resting on a project,
-// keyboard focus, a touch, or any hand scroll pauses it; it resumes HOLD ms later (CLICK_HOLD after a mouse click).
+// keyboard focus, a touch, or any hand scroll pauses it; it resumes HOLD ms later.
 // With stage on, every project is sized and faded by its distance from the centre, the nearest one
 // carries .focus. A mouse resting on a project makes it the focus where it stands (nothing moves); a click
 // on a side project brings it to the centre. Under the stage a compact tick ruler (a long tick per project,
@@ -39,8 +39,7 @@ function rulerTicks(xs){
 }
 
 function featureScroller(row,toggle,{stage=false,ruler=null}={}){
-  // CLICK_HOLD: about a human reaction time, so a click (or the glide it starts) only briefly stops the drift.
-  const SPEED=28,HOLD=4000,CLICK_HOLD=250;
+  const SPEED=28,HOLD=4000;
   let pos=0,set=0,last=0,frame=0,paused=false,mouse=null,focused=false,touching=false,holdUntil=0,onScreen=false;
   let resync=false,placed=false,pending=null,current=null;
   // hand: the row was last moved by hand, so projects passing the centre tick.
@@ -122,8 +121,6 @@ function featureScroller(row,toggle,{stage=false,ruler=null}={}){
     // Back on screen (List -> Row): hiding the row resets its scroll, which isn't a hand scroll, so no hold comes of it.
     if(resync){resync=false;set=pos=row.scrollLeft}
     // Anything else that moved the row (scrollbar, wheel, scrollIntoView) wins; wait before resuming.
-    // A glide to the centre isn't a hand scroll: follow it, and resume CLICK_HOLD after it lands.
-    if(gliding()){pos=set=row.scrollLeft;hold(CLICK_HOLD)}
     if(Math.abs(row.scrollLeft-set)>2)hold();
     if(t>=holdUntil&&!onProject()&&!focused&&!touching){
       hand=false;pos=wrap(pos+SPEED*dt/1000,P);row.scrollLeft=pos;set=row.scrollLeft
@@ -136,7 +133,7 @@ function featureScroller(row,toggle,{stage=false,ruler=null}={}){
     frame=requestAnimationFrame(tick)
   }
   function kick(){if(!frame&&running())frame=requestAnimationFrame(tick)}
-  const hold=(ms=HOLD)=>{holdUntil=performance.now()+ms;pos=row.scrollLeft};
+  const hold=()=>{holdUntil=performance.now()+HOLD;pos=row.scrollLeft};
   row.addEventListener('scroll',()=>{
     // A paused stage row is still endless: wrap here too (a centred original is always inside the range, so centre() isn't fought).
     if(stage&&!gliding()){const x=wrap(row.scrollLeft,period());if(Math.abs(x-row.scrollLeft)>1){row.scrollLeft=x;pos=set=row.scrollLeft}}
@@ -165,7 +162,7 @@ function featureScroller(row,toggle,{stage=false,ruler=null}={}){
     });
     const end=e=>{
       if(!drag||e.pointerId!==drag.id)return;
-      const moved=drag.moved;drag=null;hold(moved?HOLD:CLICK_HOLD);if(moved||e.type!=='pointerup')return;
+      const moved=drag.moved;drag=null;hold();if(moved||e.type!=='pointerup')return;
       // Each project's long tick sits per px on the ruler for every slot it is from the centre; take the one clicked.
       const box=ruler.getBoundingClientRect(),per=RULER_STEP*(RULER_MINOR+1),slot=slotWidth(),mid=row.scrollLeft+row.clientWidth/2;
       const shown=items().filter(b=>b.offsetParent),xs=shown.map(b=>box.left+box.width/2+(b.offsetLeft+b.offsetWidth/2-mid)/slot*per);
@@ -177,12 +174,12 @@ function featureScroller(row,toggle,{stage=false,ruler=null}={}){
   // The stage repaints on every mouse move too, so hover takes the focus even when the row is still (reduced motion, paused).
   for(const type of ['pointerenter','pointermove'])row.addEventListener(type,e=>{if(e.pointerType==='mouse'){mouse=[e.clientX,e.clientY];paintStage()}});
   row.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){mouse=null;pos=row.scrollLeft;paintStage()}});
-  row.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){touching=true;hand=true}hold(e.pointerType==='mouse'?CLICK_HOLD:HOLD)});
-  for(const type of ['pointerup','pointercancel'])row.addEventListener(type,e=>{touching=false;hold(e.pointerType==='mouse'?CLICK_HOLD:HOLD)});
+  row.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){touching=true;hand=true}hold()});
+  for(const type of ['pointerup','pointercancel'])row.addEventListener(type,()=>{touching=false;hold()});
   row.addEventListener('focusout',e=>{if(!row.contains(e.relatedTarget)){focused=false;pos=row.scrollLeft}});
   row.addEventListener('focusin',e=>{
     // Keyboard focus pauses the row until focus leaves; the stage's other focus (a click, the overlay returning it) only holds.
-    if(!stage||e.target.matches(':focus-visible'))focused=true;else hold(CLICK_HOLD);
+    if(!stage||e.target.matches(':focus-visible'))focused=true;else hold();
     const b=e.target.closest('.feature');if(!b)return;
     const behavior=motion.matches?'instant':'smooth';
     // The stage brings a focused project to the centre; Home keeps it clear of the faded edges.
