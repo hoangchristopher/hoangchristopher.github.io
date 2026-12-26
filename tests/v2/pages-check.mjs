@@ -35,6 +35,19 @@ for (const [url, key, title] of PAGES) for (const width of [1280, 390]) {
   record(`${key}@${width}: no errors`, errs.length === 0, errs.join(" | "));
   await page.close();
 }
+// Home fits one screen on desktop and tablet; the other pages keep the full footer.
+for (const [w, hgt] of [[1440, 900], [1280, 800], [1024, 768]]) {
+  const { page } = await open("/v2/", { width: w, height: hgt });
+  const over = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  record(`home@${w}x${hgt}: no scroll`, over <= 0, String(over));
+  await page.close();
+}
+for (const key of ["work", "projects", "cities", "about"]) {
+  const { page } = await open(`/v2/${key}/`);
+  record(`${key}: full footer`, await page.$$eval(".site-foot .connections a", (l) => l.length === 3));
+  record(`${key}: no Replay intro`, !(await page.$("#replay")));
+  await page.close();
+}
 // Home: the hero only.
 {
   const { page, errs } = await open("/v2/");
@@ -46,6 +59,11 @@ for (const [url, key, title] of PAGES) for (const width of [1280, 390]) {
   record("home: only the hero section", h.sections === "home", h.sections);
   record("home: six hero icons", h.icons === 6, String(h.icons));
   record("home: replay intro present", h.replay);
+  const links = await page.$$eval(".bio-links a", (l) => l.map((a) => a.textContent + "=" + a.getAttribute("href")).join());
+  record("home: contact links in the bio line", links === "Email=mailto:hoangchristopher@berkeley.edu,GitHub=https://github.com/hoangchristopher,LinkedIn=https://www.linkedin.com/in/hoangchristopher", links);
+  record("home: no full footer", !(await page.$(".site-foot")));
+  await page.click("#replay"); await sleep(200);
+  record("home: Replay intro plays the intro", await page.$eval("#aperture", (c) => !c.hidden));
   await page.click('.feature[data-project="nerf"]'); await sleep(300);
   record("home: a hero icon opens its overlay", await page.$eval("#detailTitle", (t) => t.textContent) === "Neural Radiance Fields");
   await page.keyboard.press("Escape"); await sleep(150);
