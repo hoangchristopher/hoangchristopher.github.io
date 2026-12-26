@@ -44,7 +44,7 @@ for(const id of categories.projects){
   const line=element(b,'p','line');line.textContent=p.line;line.setAttribute('aria-hidden','true')
 }
 // The centre item only breathes; hovering a project (or Tab to it) plays its drawing.
-const stage=bindFeatures(stageRow,$('#stage .features-toggle'),showProject,{stage:true});
+const stage=bindFeatures(stageRow,$('#stage .features-toggle'),showProject,{stage:true,ruler:$('#stage .ruler')});
 // Moving to a project with the keyboard ticks; hovering stays silent.
 for(const b of stageRow.querySelectorAll('.feature:not(.copy)'))b.addEventListener('focus',()=>{if(b.matches(':focus-visible'))sfx.tick()});
 

@@ -10,7 +10,10 @@ import V2Page from '../../../layouts/V2Page.astro';
       </div>
     </div>
     <div id="stage">
-      <div class="features stage-row" role="group" aria-label="Projects"></div>
+      <div class="stage-track">
+        <div class="features stage-row" role="group" aria-label="Projects"></div>
+        <canvas class="ruler" aria-hidden="true"></canvas>
+      </div>
       <button class="rail-toggle features-toggle" aria-label="Pause project scroller" title="Pause project scroller"><i aria-hidden="true"></i></button>
     </div>
     <div class="archive" id="archive">
