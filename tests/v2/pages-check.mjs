@@ -14,9 +14,19 @@ async function open(url, { width = 1280, height = 900, reduced = false } = {}) {
   await page.setViewport({ width, height });
   if (reduced) await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
   await page.evaluateOnNewDocument(() => { try { sessionStorage.setItem("apertureShown", "1"); } catch {} });
+  await page.evaluateOnNewDocument(() => {
+    window.__sfxLog = [];
+    const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {} });
+    const node = () => ({ connect(n) { return n; }, disconnect() {}, gain: param(), frequency: param(), Q: param(), type: "", buffer: null, start() {}, stop() {} });
+    window.AudioContext = class { constructor() { this.state = "running"; this.currentTime = 0; this.sampleRate = 8000; this.destination = node(); }
+      resume() { return Promise.resolve(); } createOscillator() { return node(); } createGain() { return node(); } createBiquadFilter() { return node(); } createBufferSource() { return node(); }
+      createBuffer(c, n) { return { getChannelData: () => new Float32Array(n) }; } };
+  });
   await page.goto(base + url, { waitUntil: "networkidle0" }); await sleep(400);
   return { page, errs };
 }
+const log = (page) => page.evaluate(() => window.__sfxLog.slice());
+const clearLog = (page) => page.evaluate(() => { window.__sfxLog.length = 0; });
 const PAGES = [["/v2/", "home", "Christopher Hoang · Software Engineer"], ["/v2/projects/", "projects", "Projects · hoang.gg"], ["/v2/work/", "work", "Work · hoang.gg"], ["/v2/cities/", "cities", "Cities · hoang.gg"], ["/v2/about/", "about", "About · hoang.gg"]];
 // Shared frame on every page.
 for (const [url, key, title] of PAGES) for (const width of [1280, 390]) {
@@ -209,6 +219,47 @@ for (const [url, key] of PAGES) {
   record("no-JS phone: nav visible, skip link kept, empty lists hidden", v.nav && v.skip && !v.rows && !v.art && !v.menu, JSON.stringify(v));
   await page.close();
 }
+// Sound: the switch, taps and overlay whooshes.
+{
+  const { page, errs } = await open("/v2/work/");
+  await page.mouse.click(5, 5); await clearLog(page);
+  const sw = await page.$eval("#sound", (b) => [b.getAttribute("aria-pressed"), b.getAttribute("aria-label"), b.title].join());
+  record("sound: switch in the bar, on by default", sw === "true,Sound,Sound on", sw);
+  await page.click('#timeline [data-id="visa"] button'); await sleep(300);
+  record("sound: opening an overlay whooshes up, without a tap", (await log(page)).join() === "open", (await log(page)).join());
+  await clearLog(page); await sleep(200);
+  await page.evaluate(() => [...document.querySelectorAll(".project-foot button")][1].click()); await sleep(200);
+  record("sound: Next taps", (await log(page)).join() === "tap", (await log(page)).join());
+  await clearLog(page); await sleep(200);
+  await page.click("#dismiss"); await sleep(200);
+  record("sound: Close whooshes down, without a tap", (await log(page)).join() === "close", (await log(page)).join());
+  await page.click('#timeline [data-id="visa"] button'); await sleep(300); await clearLog(page); await sleep(200);
+  await page.keyboard.press("Escape"); await sleep(200);
+  record("sound: Escape whooshes down", (await log(page)).join() === "close", (await log(page)).join());
+  await clearLog(page); await sleep(200);
+  await page.click("#sound"); await sleep(100);
+  const off = await page.$eval("#sound", (b) => [b.getAttribute("aria-pressed"), b.title].join());
+  record("sound: switch turns off, silently", off === "false,Sound off" && (await log(page)).length === 0, off + " " + (await log(page)).join());
+  await page.click('#timeline [data-id="visa"] button'); await sleep(300); await page.click("#dismiss"); await sleep(200);
+  record("sound: off means silent", (await log(page)).length === 0, (await log(page)).join());
+  await page.reload({ waitUntil: "networkidle0" }); await sleep(300);
+  record("sound: off holds after a reload", await page.$eval("#sound", (b) => b.getAttribute("aria-pressed")) === "false");
+  await page.goto(base + "/v2/about/", { waitUntil: "networkidle0" }); await sleep(300);
+  record("sound: off holds on another page", await page.$eval("#sound", (b) => b.getAttribute("aria-pressed")) === "false");
+  await page.mouse.click(5, 5); await clearLog(page);
+  await page.click("#sound"); await sleep(100);
+  record("sound: turning on plays one tap", (await log(page)).join() === "tap" && await page.$eval("#sound", (b) => b.getAttribute("aria-pressed")) === "true", (await log(page)).join());
+  await clearLog(page); await sleep(200);
+  await page.click(".site-foot .bottom-row a"); await sleep(100);
+  record("sound: a plain link taps", (await log(page)).join() === "tap", (await log(page)).join());
+  record("sound: no errors", errs.length === 0, errs.join(" | "));
+  await page.close();
+  const phone = await open("/v2/work/", { width: 390, height: 844 });
+  await phone.page.click("#menuButton"); await sleep(200);
+  record("sound: switch in the phone menu", await phone.page.$eval("#sound", (b) => b.getBoundingClientRect().width > 0 && getComputedStyle(b).visibility !== "hidden"));
+  await phone.page.close();
+}
+
 // @@MORE@@ (later tasks insert sections above this line)
 await browser.close();
 console.log(results.every(Boolean) ? "ALL PASS" : "SOME FAIL");

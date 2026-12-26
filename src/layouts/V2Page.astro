@@ -32,7 +32,7 @@ const links = [['work','Work'],['projects','Projects'],['cities','Cities'],['abo
     <div class="wrap bar-inner">
       <a class="mark" href="/v2/" aria-current={current === 'home' ? 'page' : undefined} aria-label="hoang.gg home"><canvas width="144" height="144" aria-hidden="true" class="iris"></canvas><span>hoang.gg</span></a>
       <nav aria-label="Primary">
-        {links.map(([k, label]) => <a href={`/v2/${k}/`} aria-current={k === current ? 'page' : undefined}>{label}</a>)}<button class="resume-link">Résumé</button>
+        {links.map(([k, label]) => <a href={`/v2/${k}/`} aria-current={k === current ? 'page' : undefined}>{label}</a>)}<button id="sound" aria-label="Sound" aria-pressed="true" title="Sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="slash" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg></button><button class="resume-link">Résumé</button>
       </nav>
       <button id="menuButton" aria-label="Menu" aria-expanded="false"><i></i><i></i></button>
     </div>
@@ -74,6 +74,6 @@ const links = [['work','Work'],['projects','Projects'],['cities','Cities'],['abo
       <p>Python, C++, C#, Java, TypeScript, JavaScript, SQL, React, PyTorch, Git, AWS and Docker.</p>
     </article>
   </template>
-  <noscript><style is:inline>.hero-bottom,.affiliations,#sculpture,.resume-link,#replay,#menuButton,#art,#rows,#timeline{display:none}@media(max-width:700px){nav{display:flex!important;position:static;gap:14px;font-size:.9rem}.mark{font-size:1rem;gap:8px}}</style></noscript>
+  <noscript><style is:inline>.hero-bottom,.affiliations,#sculpture,.resume-link,#replay,#sound,#menuButton,#art,#rows,#timeline{display:none}@media(max-width:700px){nav{display:flex!important;position:static;gap:14px;font-size:.9rem}.mark{font-size:1rem;gap:8px}}</style></noscript>
 </body>
 </html>

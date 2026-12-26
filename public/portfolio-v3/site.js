@@ -113,6 +113,12 @@ nav.addEventListener('click',e=>{if(e.target.closest('a, .resume-link'))menu(fal
 document.addEventListener('click',e=>{if(!nav.contains(e.target))menu(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('open')){menu(false);$('#menuButton').focus()}});
 smallScreen.addEventListener('change',()=>menu(false));
+// Sound: the switch, and a soft tap for every other button and link.
+const soundSwitch=$('#sound');
+function paintSound(){soundSwitch.setAttribute('aria-pressed',String(sfx.on));soundSwitch.title=sfx.on?'Sound on':'Sound off'}
+soundSwitch.onclick=()=>{sfx.toggle();paintSound()};paintSound();
+// Runs after the element's own handler, so a click that opened or closed the overlay is already heard (sfx drops the tap).
+document.addEventListener('click',e=>{if(e.target.closest('a[href], button')&&!e.target.closest('#sound'))sfx.tap()});
 let study=null,cleanup=()=>{};
 function stopStudy(){
   study?.destroy();study=null;cleanup();cleanup=()=>{}
@@ -120,11 +126,12 @@ function stopStudy(){
 let lastFocus=null;
 function panel(tag){
   stopStudy();panelHooks.forEach(f=>f());inside.replaceChildren();$('#detailTag').textContent=tag;
-  if(!detail.open){lastFocus=document.activeElement;detail.showModal()}
+  if(!detail.open){lastFocus=document.activeElement;detail.showModal();sfx.open()}
   detail.scrollTop=0;
   $('#dismiss').focus({preventScroll:true})
 }
 function shut(){
+  if(detail.open)sfx.close();
   stopStudy();detail.close();inside.replaceChildren();
   if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});
 }

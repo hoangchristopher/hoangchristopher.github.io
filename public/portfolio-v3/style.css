@@ -26,6 +26,11 @@ nav{display:flex;align-items:center;gap:clamp(26px,3.4vw,64px);font-size:clamp(.
 nav>*{position:relative;padding-block:12px}
 nav>*::after{content:"";position:absolute;left:0;right:0;bottom:5px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:0 50%;transition:transform .24s ease}
 nav>*:hover::after,nav>[aria-current]::after{transform:scaleX(1)}
+#sound{display:flex;align-items:center;color:var(--secondary);transition:color .2s}
+#sound:hover,#sound:focus-visible{color:var(--white)}
+nav>#sound::after{display:none}
+#sound svg{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#sound[aria-pressed="true"] .slash,#sound[aria-pressed="false"] .wave{display:none}
 button:hover,a:hover{color:var(--blue)}
 #menuButton{display:none}
 #home{min-height:100svh;position:relative;display:flex;flex-direction:column;padding-block:var(--bar) clamp(30px,5.7svh,86px);gap:clamp(25px,4svh,60px)}
