@@ -1,10 +1,11 @@
 'use strict';
 // The sideways project row: Home's hero row and the Projects page's centre stage.
 // Unless motion is reduced it drifts left forever: live copies sit beside the originals and the scroll
-// position wraps by exactly one set's width, so the seam never shows. A mouse resting on a project,
-// keyboard focus, a touch, or any hand scroll pauses it; it resumes HOLD ms later.
+// position wraps by exactly one set's width, so the seam never shows. Keyboard focus, a touch, any hand
+// scroll, or (Home's row only) a mouse resting on a project pauses it; it resumes HOLD ms later.
 // With stage on, every project is sized and faded by its distance from the centre, the nearest one
-// carries .focus. A mouse resting on a project makes it the focus where it stands (nothing moves); a click
+// carries .focus. A mouse resting on a project makes it the focus where it stands, and the drift carries on
+// under it, so the focus passes to whatever slides under the mouse next; a click
 // on a side project brings it to the centre. Under the stage a compact tick ruler (a long tick per project,
 // four short ones between, RULER_STEP apart) slides past a still centre mark as the row moves.
 
@@ -128,7 +129,7 @@ function featureScroller(row,toggle,{stage=false,ruler=null}={}){
     if(resync){resync=false;set=pos=row.scrollLeft}
     // Anything else that moved the row (scrollbar, wheel, scrollIntoView) wins; wait before resuming.
     if(Math.abs(row.scrollLeft-set)>2)hold();
-    if(t>=holdUntil&&!onProject()&&!focused&&!touching){
+    if(t>=holdUntil&&(stage||!onProject())&&!focused&&!touching){
       // The drift moving again ends a click's selection: everything is hoverable once more.
       if(selected)select(null);
       hand=false;pos=wrap(pos+SPEED*dt/1000,P);row.scrollLeft=pos;set=row.scrollLeft

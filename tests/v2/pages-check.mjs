@@ -494,7 +494,7 @@ for (const [url, key] of PAGES) {
   await page.close();
 }
 // Hover in place: the centre only breathes; a hovered project becomes the focus where it stands and plays;
-// nothing moves while it is hovered; leaving hands the focus back and the drift carries on. A click on a side
+// the drift carries on while it is hovered, passing the focus on as projects slide under the mouse; leaving hands the focus back and the drift carries on. A click on a side
 // project brings it to the centre; a click on the centre one opens it.
 {
   const { page, errs } = await open("/v2/projects/?select=nerf&view=row"); await sleep(500);
@@ -509,10 +509,15 @@ for (const [url, key] of PAGES) {
   record("hover: the centre project is the focus but only breathes", a.focus && a.on === false, JSON.stringify(a));
   const s0 = await state("stitching"), [bx, by] = await centreOf("stitching"); await page.mouse.move(bx, by); await sleep(350);
   const b = await state("stitching"); a = await state("nerf");
-  record("hover: the hovered project takes the focus where it stands, full size, drawing on", b.focus && b.scale > 0.99 && b.on === true && Math.abs(b.off - s0.off) <= 3, JSON.stringify([s0, b]));
+  record("hover: the hovered project takes the focus where it stands, full size, drawing on", b.focus && b.scale > 0.99 && b.on === true && b.off <= s0.off + 3 && b.off >= s0.off - 20, JSON.stringify([s0, b]));
   record("hover: the old centre drops to side size, its drawing off", !a.focus && a.scale <= 0.651 && a.on === false, JSON.stringify(a));
   const h1 = await L(); await sleep(600); const h2 = await L();
-  record("hover: nothing moves while a project is hovered", Math.abs(h2 - h1) < 1, h1 + " -> " + h2);
+  record("hover: the drift carries on while a project is hovered", Math.abs(h2 - h1) > 8, h1 + " -> " + h2);
+  // Rest just inside the hovered project's right edge: the drift carries it out from under the mouse.
+  const [ex, ey] = await page.$eval(sel("stitching"), (e) => { const q = e.getBoundingClientRect(); return [q.right - 6, q.top + q.height * 0.4]; });
+  await page.mouse.move(ex, ey); await sleep(1300);
+  const pass = await page.evaluate(([x, y]) => { const u = document.elementFromPoint(x, y)?.closest(".feature"); return { stitching: document.querySelector('#stage .feature:not(.copy)[data-project="stitching"]').classList.contains("focus"), under: u?.dataset.project ?? null, underFocus: u ? u.classList.contains("focus") : null }; }, [ex, ey]);
+  record("hover: as a project drifts out from under the mouse, the focus passes on", !pass.stitching && pass.underFocus !== false, JSON.stringify(pass));
   const [cx, cy] = await centreOf("diffusion"); await page.mouse.move(cx, cy); await sleep(60);
   record("hover: moving straight to another project moves the focus with it", (await state("diffusion")).focus && !(await state("stitching")).focus && !(await state("nerf")).focus);
   await page.mouse.move(640, 880); await sleep(350);
@@ -554,7 +559,7 @@ for (const [url, key] of PAGES) {
   record("select: moving over another project doesn't hover it", !r1.focus && r1.on === false, JSON.stringify(r1));
   const c = await pt("stitching"); await page.mouse.move(c[0], c[1]); await sleep(300);
   s1 = await st("stitching"); const a1 = await L(); await sleep(2600); const a2 = await L();
-  record("select: the selected project still hovers, and holds the row", s1.focus && s1.on === true && Math.abs(a2 - a1) < 1, JSON.stringify(s1) + " " + a1 + " -> " + a2);
+  record("select: the selected project still hovers, and the drift resumes 2 s after the click anyway", s1.focus && s1.on === true && Math.abs(a2 - a1) > 10, JSON.stringify(s1) + " " + a1 + " -> " + a2);
   // Hand over: click the next project, which ignores hover but still takes clicks.
   const n = await pt("rgb"); await page.mouse.click(n[0], n[1]); await sleep(1000);
   const r2 = await st("rgb"), s2 = await st("stitching");
