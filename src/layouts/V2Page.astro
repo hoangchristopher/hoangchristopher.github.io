@@ -12,7 +12,9 @@ const links = [['work','Work'],['projects','Projects'],['cities','Cities'],['abo
   <meta name="robots" content="noindex,nofollow">
   <meta name="color-scheme" content="dark">
   <title>{title}</title>
-  <meta name="description" content="Software engineering, computer graphics and photography by Christopher Hoang.">
+  <meta name="description" content="Christopher Hoang is a software engineer and EECS student at UC Berkeley, with internships at Visa and Boeing and research at the Sky Computing Lab. Explore work in software engineering, systems, computer graphics and computer vision.">
+  <meta property="og:title" content={title}>
+  <meta property="og:description" content="Software engineer and EECS student at UC Berkeley. Internships at Visa and Boeing, research at the Sky Computing Lab, and projects in graphics and vision.">
   {current === 'home' && <link rel="preload" href="/portfolio-v3/type/GateDisplay.woff" as="font" type="font/woff" crossorigin>}
   <link rel="preload" href="/portfolio-v3/type/700Bold.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="/portfolio-v3/type/400Regular.woff" as="font" type="font/woff" crossorigin>
