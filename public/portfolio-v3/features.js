@@ -3,8 +3,7 @@
 function wireSpheres(canvas,button){
   const ctx=canvas.getContext('2d'),sin=Math.sin,cos=Math.cos;
   const target=[0,0,0],now=[0,0,0],velocity=[0,0,0];
-  // forced: the stage's say over hover (true on, false off, null: the pointer decides).
-  let width,height,frame=0,previous=0,visible=false,drag=null,forced=null;
+  let width,height,frame=0,previous=0,visible=false,drag=null;
   const count=22;
   // Subdivide each grid line so the silhouette and lighting stay smooth on high-DPI screens.
   function makeGrid(longs,lats){
@@ -126,7 +125,7 @@ function wireSpheres(canvas,button){
     if(!motion.matches)request();else previous=0
   }
   function point(e){
-    if(!e.isPrimary||e.pointerType==='touch'&&!e.buttons||forced===false)return;
+    if(!e.isPrimary||e.pointerType==='touch'&&!e.buttons)return;
     const box=canvas.getBoundingClientRect();
     target[0]=1;target[1]=clamp(2*(e.clientX-box.left)/box.width-1,-1,1);
     target[2]=clamp(2*(e.clientY-box.top)/box.height-1,-1,1);
@@ -137,7 +136,7 @@ function wireSpheres(canvas,button){
   }
   button.addEventListener('pointerenter',point);
   button.addEventListener('pointermove',point);
-  button.addEventListener('pointerleave',()=>{if(drag===null&&forced!==true)rest()});
+  button.addEventListener('pointerleave',()=>{if(drag===null)rest()});
   button.addEventListener('pointerdown',e=>{
     if(!e.isPrimary||e.button!==0)return;
     drag=e.pointerId;button.setPointerCapture(drag);point(e)
@@ -165,16 +164,11 @@ function wireSpheres(canvas,button){
     canvas.width=Math.round(width*d);canvas.height=Math.round(height*d);
     ctx.setTransform(d,0,0,d,0,0);draw()
   }).observe(canvas);
-  return {hold(v){
-    forced=v;
-    if(v===true){target[0]=1;request()}else if(drag===null&&(v===false||!button.matches(':hover')))rest()
-  }}
 }
 // Wires a project row: live copies for the loop (one set after the originals; on the stage, one before
 // and one after), each drawing, click-to-open (a drag is not a click) and the scroller.
 // cloth: the saddle already drawing the original cloth canvas (Home's icon); otherwise each gets its own.
-// On the stage the scroller says which project is hovered (it can slide away from the mouse), so each
-// drawing is held on or off by it, and a click anywhere on the row opens the held project.
+// On the stage a mouse click on a side project brings it to the centre; a click on the centre one opens it.
 function bindFeatures(row,toggle,open,{cloth=null,stage=false,ruler=null}={}){
   const originals=[...row.children];
   // The loop's other sets: live copies that open their project but stay out of Tab order and screen readers.
@@ -188,21 +182,17 @@ function bindFeatures(row,toggle,open,{cloth=null,stage=false,ruler=null}={}){
   const buttons=[...row.querySelectorAll('.feature')],drawings=new Map();
   for(const button of buttons){
     const kind=button.dataset.project,canvas=button.querySelector('canvas'),copy=button.classList.contains('copy');
-    if(kind==='ray')drawings.set(button,wireSpheres(canvas,button));
+    if(kind==='ray')wireSpheres(canvas,button);
     else if(kind==='cloth'){
       const sheet=(!copy&&cloth)||saddle(canvas,'icon');
-      if(stage)drawings.set(button,{hold(v){if(v===true)sheet.impulse(.24)}});
-      else button.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')sheet.impulse(.24)});
+      button.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')sheet.impulse(.24)});
       button.addEventListener('focus',()=>{if(button.matches(':focus-visible'))sheet.impulse(.35)});
       button.addEventListener('keydown',e=>{
         if(e.key.startsWith('Arrow')&&!e.repeat){e.preventDefault();sheet.impulse(.7);sfx.whump(.7)}
       })
     }else drawings.set(button,projectArt(kind,canvas,button,'icon'))
   }
-  // Held: true for the hovered project, false for the rest; null for all once nothing is hovered.
-  const onHover=held=>{for(const [button,art] of drawings)art.hold?.(held?button===held:null)};
-  const scroller=featureScroller(row,toggle,{stage,ruler,onHover:stage?onHover:null});
-  if(stage)row.addEventListener('click',e=>{const held=scroller.held();if(held&&!e.target.closest('.feature'))open(held.dataset.project)});
+  const scroller=featureScroller(row,toggle,{stage,ruler});
   for(const button of buttons){
     let origin=null,moved=false;
     button.addEventListener('pointerdown',e=>{
@@ -221,8 +211,9 @@ function bindFeatures(row,toggle,open,{cloth=null,stage=false,ruler=null}={}){
     button.addEventListener('pointercancel',()=>{origin=null;moved=true});
     button.addEventListener('click',e=>{
       if(e.detail&&moved){e.preventDefault();return}
-      // A mouse click goes to the held project; Enter or Space on a focused one opens that one.
-      open(((e.detail&&scroller.held())||button).dataset.project)
+      // Enter or Space (no detail) always opens: the keyboard has already brought the project to the centre.
+      if(stage&&e.detail&&!scroller.centred(button)){scroller.centre(button,motion.matches?'instant':'smooth');return}
+      open(button.dataset.project)
     })
   }
   return {scroller,drawings}

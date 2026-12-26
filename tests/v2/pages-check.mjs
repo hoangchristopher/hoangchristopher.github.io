@@ -493,49 +493,39 @@ for (const [url, key] of PAGES) {
   record("drift: no errors", errs.length === 0, errs.join(" | "));
   await page.close();
 }
-// Hover takes the focus: the centre only breathes; a hovered side project becomes the focus and slides to the
-// centre; the hover area chases it (the hull of the mouse and the centre slot) until the mouse reaches the
-// centre; a click anywhere in it opens the held project; leaving slides the row back and the drift carries on.
+// Hover in place: the centre only breathes; a hovered project becomes the focus where it stands and plays;
+// nothing moves while it is hovered; leaving hands the focus back and the drift carries on. A click on a side
+// project brings it to the centre; a click on the centre one opens it.
 {
   const { page, errs } = await open("/v2/projects/?select=nerf&view=row"); await sleep(500);
   const sel = (id) => `#stage .feature:not(.copy)[data-project="${id}"]`;
   const state = (id) => page.evaluate((s) => {
     const b = document.querySelector(s), art = [...stage.drawings].find(([x]) => x === b)?.[1], row = b.parentElement, q = b.getBoundingClientRect(), p = row.getBoundingClientRect();
-    return { focus: b.classList.contains("focus"), held: b.classList.contains("hovered"), scale: +getComputedStyle(b).getPropertyValue("--stage-scale"), on: art?.on, off: Math.round(q.left + q.width / 2 - (p.left + row.clientWidth / 2)) };
+    return { focus: b.classList.contains("focus"), scale: +getComputedStyle(b).getPropertyValue("--stage-scale"), on: art?.on, off: Math.round(q.left + q.width / 2 - (p.left + row.clientWidth / 2)) };
   }, sel(id));
-  const geo = () => page.evaluate(() => { const r = document.querySelector("#stage .stage-row"), p = r.getBoundingClientRect(), b = r.querySelector(".feature"); return { mid: p.left + r.clientWidth / 2, slot: b.nextElementSibling.offsetLeft - b.offsetLeft, y: p.top + b.offsetTop + b.offsetHeight * 0.4, left: r.scrollLeft }; });
-  // Synthetic mouse moves on the row run the hover logic at once, so each step is read without waiting on frames.
-  const move = (x, y) => page.evaluate((x, y) => { document.querySelector("#stage .stage-row").dispatchEvent(new PointerEvent("pointermove", { pointerType: "mouse", clientX: x, clientY: y, bubbles: true })); }, x, y);
+  const centreOf = (id) => page.$eval(sel(id), (e) => { const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height * 0.4]; });
+  const L = () => page.$eval("#stage .stage-row", (r) => r.scrollLeft);
   let a = await state("nerf");
   record("hover: the centre project is the focus but only breathes", a.focus && a.on === false, JSON.stringify(a));
-  const g = await geo(), sx = g.mid + g.slot, sy = g.y;
-  await page.mouse.move(sx, sy); await sleep(500);
-  let b = await state("stitching"); a = await state("nerf");
-  record("hover: a side project takes the focus and slides to the centre, drawing on", b.focus && b.held && Math.abs(b.off) <= 2 && b.scale > 0.99 && b.on === true, JSON.stringify(b));
-  record("hover: the old centre loses the focus and its drawing stays off", !a.focus && a.on === false, JSON.stringify(a));
-  await move(g.mid + g.slot * 0.7, sy);
-  record("hover: on the way to the centre the hover holds, over other projects too", (await state("stitching")).held);
-  await move(g.mid + g.slot * 0.7, sy + g.slot);
-  record("hover: outside the chase area the hover ends", !(await state("stitching")).held);
-  await page.mouse.move(640, 880); await sleep(600);
-  a = await state("nerf"); let g2 = await geo();
-  record("hover: leaving slides the row back and the centre project has the focus again", a.focus && Math.abs(g2.left - g.left) <= 20, JSON.stringify(a) + " " + g.left + " -> " + g2.left);
-  const d1 = (await geo()).left; await sleep(1000); const d2 = (await geo()).left;
-  record("hover: the drift resumes right away after the slide back", Math.abs(d2 - d1) > 10, d1 + " -> " + d2);
-  // Reaching the centre drops the chase part: the same off-project spot now ends the hover.
-  const g3 = await geo();
-  await page.mouse.move(g3.mid + g3.slot, g3.y); await sleep(500);
-  await move(g3.mid, g3.y);
-  await move(g3.mid + g3.slot * 0.7, g3.y);
-  record("hover: once the mouse reaches the centre, the chase area is gone", !(await state("stitching")).held);
-  await page.mouse.move(640, 880); await sleep(700);
-  // A click anywhere in the chase area opens the held project.
-  const g4 = await geo();
-  await page.mouse.move(g4.mid + g4.slot, g4.y); await sleep(500);
-  const heldId = await page.evaluate(() => document.querySelector("#stage .feature.hovered")?.dataset.project);
-  await page.mouse.click(g4.mid + g4.slot * 0.7, g4.y); await sleep(400);
-  const title = await page.$eval("#detailTitle", (t) => t.textContent), want = await page.evaluate((id) => items[id].title, heldId);
-  record("hover: a click in the chase area opens the held project", !!heldId && title === want, heldId + " / " + title);
+  const s0 = await state("stitching"), [bx, by] = await centreOf("stitching"); await page.mouse.move(bx, by); await sleep(350);
+  const b = await state("stitching"); a = await state("nerf");
+  record("hover: the hovered project takes the focus where it stands, full size, drawing on", b.focus && b.scale > 0.99 && b.on === true && Math.abs(b.off - s0.off) <= 3, JSON.stringify([s0, b]));
+  record("hover: the old centre drops to side size, its drawing off", !a.focus && a.scale <= 0.651 && a.on === false, JSON.stringify(a));
+  const h1 = await L(); await sleep(600); const h2 = await L();
+  record("hover: nothing moves while a project is hovered", Math.abs(h2 - h1) < 1, h1 + " -> " + h2);
+  const [cx, cy] = await centreOf("diffusion"); await page.mouse.move(cx, cy); await sleep(60);
+  record("hover: moving straight to another project moves the focus with it", (await state("diffusion")).focus && !(await state("stitching")).focus && !(await state("nerf")).focus);
+  await page.mouse.move(640, 880); await sleep(350);
+  a = await state("nerf");
+  record("hover: leaving hands the focus back to the centre project", a.focus && a.on === false, JSON.stringify(a));
+  const d1 = await L(); await sleep(1000); const d2 = await L();
+  record("hover: the drift resumes right away after leaving", Math.abs(d2 - d1) > 10, d1 + " -> " + d2);
+  // Click a side project: it comes to the centre, no overlay. Click it again: it opens.
+  const [kx, ky] = await centreOf("stitching"); await page.mouse.click(kx, ky); await sleep(900);
+  const k = await state("stitching");
+  record("click: a side project comes to the centre instead of opening", Math.abs(k.off) <= 3 && !(await page.$eval("#detail", (d) => d.open)), JSON.stringify(k));
+  const [ox, oy] = await centreOf("stitching"); await page.mouse.click(ox, oy); await sleep(400);
+  record("click: the centre project opens", await page.$eval("#detail", (d) => d.open) && (await page.$eval("#detailTitle", (t) => t.textContent)) === (await page.evaluate(() => items.stitching.title)));
   await page.keyboard.press("Escape"); await sleep(400);
   record("hover: no errors", errs.length === 0, errs.join(" | "));
   await page.close();
@@ -548,31 +538,40 @@ for (const [url, key] of PAGES) {
   record("hover, reduced motion: hovering still moves the focus", f === "cloth", f);
   await page.close();
 }
-// The ruler: a long tick under each project, a still centre mark; clicking a long tick centres its project;
-// dragging moves the row; scrolling by hand ticks as projects pass the mark.
+// The compact ruler: a long tick for each project 50px apart on the ruler, short ones every 10px, a still
+// centre mark; the ticks slide as the row moves; clicking a long tick centres its project; dragging moves
+// the row a slot per 50px; scrolling by hand ticks as projects pass the mark.
 {
   const { page, errs } = await open("/v2/projects/?select=nerf&view=row"); await sleep(400);
-  await page.click("#stage .features-toggle"); await sleep(200);
   const probe = () => page.evaluate(() => {
-    const c = document.querySelector("#stage .ruler"), r = document.querySelector("#stage .stage-row"), cb = c.getBoundingClientRect(), p = r.getBoundingClientRect(), d = c.width / cb.width;
+    const c = document.querySelector("#stage .ruler"), r = document.querySelector("#stage .stage-row"), cb = c.getBoundingClientRect(), d = c.width / cb.width;
     const g = c.getContext("2d"), px = (x, y) => g.getImageData(Math.round(x * d), Math.round(y * d), 1, 1).data[3];
-    const shown = [...r.querySelectorAll(".feature")].filter((b) => b.offsetParent).map((b) => { const q = b.getBoundingClientRect(); return q.left + q.width / 2 - cb.left; }).filter((x) => x > 60 && x < cb.width - 60);
-    const mark = p.left + r.clientWidth / 2 - cb.left;
-    return { ticks: shown.map((x) => px(x, cb.height - 1)), gaps: shown.map((x) => px(x + 7, cb.height - 1)), mark: px(mark, 1), h: cb.height };
+    const shown = [...r.querySelectorAll(".feature")].filter((b) => b.offsetParent), slot = shown[1].offsetLeft - shown[0].offsetLeft, mid = r.scrollLeft + r.clientWidth / 2;
+    const xs = shown.map((b) => cb.width / 2 + (b.offsetLeft + b.offsetWidth / 2 - mid) / slot * 50).filter((x) => x > 50 && x < cb.width - 50 && Math.abs(x - cb.width / 2) > 4);
+    return { w: Math.round(cb.width), h: cb.height, majors: xs.map((x) => px(x, cb.height - 18)), minors: xs.map((x) => px(x + 10, cb.height - 2)), between: xs.filter((x) => Math.abs(x + 5 - cb.width / 2) > 3).map((x) => px(x + 5, cb.height - 2)), minorTop: xs.map((x) => px(x + 10, cb.height - 14)), mark: px(cb.width / 2, 1), xs: xs.map(Math.round) };
   });
-  const r = await probe();
-  record("ruler: a long tick sits under every project on screen", r.ticks.length >= 2 && r.ticks.every((v) => v > 50) && r.gaps.every((v) => v === 0), JSON.stringify(r));
-  record("ruler: the centre mark is drawn", r.mark > 100, JSON.stringify(r));
-  const t = await page.evaluate(() => { const c = document.querySelector("#stage .ruler"), cb = c.getBoundingClientRect(), b = document.querySelector('#stage .feature:not(.copy)[data-project="stitching"]'), q = b.getBoundingClientRect(); return [q.left + q.width / 2, cb.top + cb.height - 3]; });
-  await page.mouse.click(t[0], t[1]); await sleep(900);
-  record("ruler: clicking a long tick centres its project", await page.evaluate(() => document.querySelector("#stage .feature.focus")?.dataset.project === "stitching"));
+  const r1 = await probe();
+  record("ruler: compact, long ticks under each project 50px apart, short ticks every 10px", r1.w <= 560 && r1.majors.length >= 4 && r1.majors.every((v) => v > 80) && r1.minors.every((v) => v > 40) && r1.between.every((v) => v === 0) && r1.minorTop.every((v) => v === 0), JSON.stringify(r1));
+  record("ruler: the centre mark is drawn", r1.mark > 200, JSON.stringify(r1));
+  await sleep(1200); const r2 = await probe();
+  record("ruler: the ticks slide as the row drifts, past the still mark", r2.xs[0] !== r1.xs[0] && r2.mark > 200 && r2.majors.every((v) => v > 80), JSON.stringify([r1.xs, r2.xs]));
+  await page.click("#stage .features-toggle"); await sleep(200);
+  const t = await page.evaluate(() => {
+    const c = document.querySelector("#stage .ruler"), cb = c.getBoundingClientRect(), r = document.querySelector("#stage .stage-row");
+    const shown = [...r.querySelectorAll(".feature")].filter((b) => b.offsetParent), slot = shown[1].offsetLeft - shown[0].offsetLeft, mid = r.scrollLeft + r.clientWidth / 2;
+    const next = shown.find((b) => { const k = (b.offsetLeft + b.offsetWidth / 2 - mid) / slot; return k > 1.5 && k < 2.5; });
+    const k = (next.offsetLeft + next.offsetWidth / 2 - mid) / slot;
+    return { x: cb.left + cb.width / 2 + k * 50, y: cb.top + cb.height - 4, id: next.dataset.project };
+  });
+  await page.mouse.click(t.x, t.y); await sleep(1000);
+  record("ruler: clicking a long tick centres its project", await page.evaluate((id) => document.querySelector("#stage .feature.focus")?.dataset.project === id, t.id), t.id);
   await clearLog(page);
-  const before = await page.$eval("#stage .stage-row", (e) => e.scrollLeft);
-  const c = await page.$eval("#stage .ruler", (e) => { const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; });
-  await page.mouse.move(c[0], c[1]); await page.mouse.down(); await page.mouse.move(c[0] - 250, c[1], { steps: 8 }); await page.mouse.move(c[0] - 500, c[1], { steps: 8 }); await page.mouse.up(); await sleep(200);
+  const before = await page.$eval("#stage .stage-row", (e) => e.scrollLeft), slot = await page.$eval("#stage .stage-row .feature", (b) => b.nextElementSibling.offsetLeft - b.offsetLeft);
+  const c = await page.$eval("#stage .ruler", (e) => { const q = e.getBoundingClientRect(); return [q.left + q.width / 2 + 3, q.top + q.height / 2]; });
+  await page.mouse.move(c[0], c[1]); await page.mouse.down(); await page.mouse.move(c[0] - 50, c[1], { steps: 6 }); await page.mouse.move(c[0] - 100, c[1], { steps: 6 }); await page.mouse.up(); await sleep(200);
   const after = await page.$eval("#stage .stage-row", (e) => e.scrollLeft);
-  record("ruler: dragging it moves the row the same way", Math.abs(after - before - 500) <= 4, before + " -> " + after);
-  record("ruler: projects passing the mark by hand tick", (await log(page)).includes("tick"), (await log(page)).join());
+  record("ruler: dragging 100px moves the row two projects, the same way", Math.abs(after - before - 2 * slot) <= 6, before + " -> " + after + " (slot " + slot + ")");
+  record("ruler: projects passing the mark by hand tick", (await log(page)).filter((x) => x === "tick").length >= 2, (await log(page)).join());
   record("ruler: no errors", errs.length === 0, errs.join(" | "));
   await page.close();
 }
