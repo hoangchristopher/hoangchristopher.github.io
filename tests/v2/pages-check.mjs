@@ -484,6 +484,7 @@ for (const [url, key] of PAGES) {
   const { page, errs } = await open("/v2/projects/?view=list");
   const shown = () => page.evaluate(() => [...document.querySelectorAll("#rows .item")].filter((b) => !b.hidden).map((b) => b.dataset.id).join());
   record("search: everything shows at first", (await shown()) === "ray,cloth,diffusion,nerf,stitching,rgb,filters,photo", await shown());
+  const top0 = await page.$eval("#search", (s) => s.getBoundingClientRect().top);
   await page.type("#search", "PyTorch"); await sleep(150);
   record("search: matches subtitles, case-insensitively", (await shown()) === "diffusion,nerf", await shown());
   await page.evaluate(() => { const s = document.querySelector("#search"); s.value = ""; s.dispatchEvent(new Event("input")); });
@@ -492,6 +493,8 @@ for (const [url, key] of PAGES) {
   record("search: the preview follows the first match", await page.evaluate(() => document.querySelector(".item.active")?.dataset.id === "stitching"));
   await page.evaluate(() => { const s = document.querySelector("#search"); s.value = ""; s.dispatchEvent(new Event("input")); });
   await page.type("#search", "zebra"); await sleep(150);
+  const top1 = await page.$eval("#search", (s) => s.getBoundingClientRect().top);
+  record("search: the box stays put while results change", Math.abs(top1 - top0) <= 1, top0 + " -> " + top1);
   const e = await page.evaluate(() => ({ text: document.querySelector("#empty").hidden ? "" : document.querySelector("#empty").textContent, art: document.querySelector("#art").children.length }));
   record("search: no match says so and empties the preview", (await shown()) === "" && e.text === "No projects match" && e.art === 0, JSON.stringify(e));
   await page.keyboard.press("Escape"); await sleep(150);
