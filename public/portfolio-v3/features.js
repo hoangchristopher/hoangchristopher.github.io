@@ -212,7 +212,7 @@ function bindFeatures(row,toggle,open,{cloth=null,stage=false,ruler=null}={}){
     button.addEventListener('click',e=>{
       if(e.detail&&moved){e.preventDefault();return}
       // Enter or Space (no detail) always opens: the keyboard has already brought the project to the centre.
-      if(stage&&e.detail&&!scroller.centred(button)){scroller.centre(button,motion.matches?'instant':'smooth');return}
+      if(stage&&e.detail&&!scroller.centred(button)){scroller.glide(button,e);return}
       open(button.dataset.project)
     })
   }

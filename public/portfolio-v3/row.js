@@ -39,12 +39,14 @@ function rulerTicks(xs){
 }
 
 function featureScroller(row,toggle,{stage=false,ruler=null}={}){
-  const SPEED=28,HOLD=4000;
+  const SPEED=28,HOLD=2000;
   let pos=0,set=0,last=0,frame=0,paused=false,mouse=null,focused=false,touching=false,holdUntil=0,onScreen=false;
   let resync=false,placed=false,pending=null,current=null;
   // hand: the row was last moved by hand, so projects passing the centre tick.
   // glide: where a smooth centre() is heading; the loop doesn't wrap until it gets there (a copy may lie past the seam).
-  let hand=false,glide=null,glideUntil=0;
+  // still: the mouse position at a click that brought a project to the centre. Until the mouse moves from
+  // it, projects that slid under it don't count as hovered, so the clicked project keeps the focus.
+  let hand=false,glide=null,glideUntil=0,still=null;
   const gliding=()=>{if(glide!==null&&(Math.abs(row.scrollLeft-glide)<1||performance.now()>glideUntil))glide=null;return glide!==null};
   const fade=()=>{
     const max=row.scrollWidth-row.clientWidth;
@@ -69,7 +71,7 @@ function featureScroller(row,toggle,{stage=false,ruler=null}={}){
     const slot=shown[1]?shown[1].offsetLeft-shown[0].offsetLeft:shown[0].offsetWidth;
     const mid=row.scrollLeft+row.clientWidth/2,centres=shown.map(b=>b.offsetLeft+b.offsetWidth/2);
     // A hovered project is the focus, at full size where it stands; every other one is at least side size.
-    const hovered=stage&&under();
+    const hovered=stage&&hoveredNow();
     shown.forEach((b,i)=>{
       const d=(centres[i]-mid)/slot;
       const {scale,opacity}=stageLook(!hovered?d:b===hovered?0:Math.max(Math.abs(d),1));
@@ -110,6 +112,8 @@ function featureScroller(row,toggle,{stage=false,ruler=null}={}){
   const inBox=(r,[x,y])=>x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
   const under=()=>mouse&&items().find(b=>{const r=b.getBoundingClientRect();return r.width&&inBox(r,mouse)});
   const onProject=()=>!!under();
+  const hoveredNow=()=>still?null:under();
+  function settle(){if(still){still=null;row.classList.remove('still')}}
   const slotWidth=()=>{const shown=items().filter(b=>b.offsetParent);return shown[1]?shown[1].offsetLeft-shown[0].offsetLeft:shown[0]?.offsetWidth||1};
   // Whether b is the project nearest the centre (within half a slot of it).
   const centred=b=>Math.abs(b.offsetLeft+b.offsetWidth/2-row.scrollLeft-row.clientWidth/2)<slotWidth()/2;
@@ -172,8 +176,11 @@ function featureScroller(row,toggle,{stage=false,ruler=null}={}){
     ruler.addEventListener('pointerup',end);ruler.addEventListener('pointercancel',end)
   }
   // The stage repaints on every mouse move too, so hover takes the focus even when the row is still (reduced motion, paused).
-  for(const type of ['pointerenter','pointermove'])row.addEventListener(type,e=>{if(e.pointerType==='mouse'){mouse=[e.clientX,e.clientY];paintStage()}});
-  row.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){mouse=null;pos=row.scrollLeft;paintStage()}});
+  // Browsers send a mouse move when content scrolls under a still mouse, so only a real move ends still.
+  for(const type of ['pointerenter','pointermove'])row.addEventListener(type,e=>{if(e.pointerType==='mouse'){
+    mouse=[e.clientX,e.clientY];if(still&&Math.hypot(mouse[0]-still[0],mouse[1]-still[1])>2)settle();paintStage()
+  }});
+  row.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){mouse=null;settle();pos=row.scrollLeft;paintStage()}});
   row.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){touching=true;hand=true}hold()});
   for(const type of ['pointerup','pointercancel'])row.addEventListener(type,()=>{touching=false;hold()});
   row.addEventListener('focusout',e=>{if(!row.contains(e.relatedTarget)){focused=false;pos=row.scrollLeft}});
@@ -208,5 +215,10 @@ function featureScroller(row,toggle,{stage=false,ruler=null}={}){
   motion.addEventListener('change',()=>{last=0;kick()});
   $('#detail').addEventListener('close',()=>{last=0;kick()});
   // centre(b, behavior) brings b to the centre; centred(b) says whether it is the project at the centre.
-  return {centre:(b,behavior)=>{placed=true;hand=false;centre(b,behavior)},centred}
+  // glide(b, e): a click on b brings it to the centre; the projects that slide under the mouse stay unhovered until it moves.
+  function glide_(b,e){
+    if(e&&e.pointerType!=='touch'&&e.clientX!==undefined){still=[e.clientX,e.clientY];row.classList.add('still')}
+    hand=false;centre(b,motion.matches?'instant':'smooth')
+  }
+  return {centre:(b,behavior)=>{placed=true;hand=false;centre(b,behavior)},centred,glide:glide_}
 }

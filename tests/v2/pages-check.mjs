@@ -484,7 +484,7 @@ for (const [url, key] of PAGES) {
   await page.evaluate(() => { document.querySelector('.view-switch [data-view="list"]').click(); }); await sleep(2500);
   await page.evaluate(() => { document.querySelector('.view-switch [data-view="row"]').click(); }); await sleep(800);
   const e1 = await L(); await sleep(1000); const e2 = await L();
-  record("drift: List -> Row resumes after the hold, not 4 s later", Math.abs(e2 - e1) > 10, e1 + " -> " + e2);
+  record("drift: List -> Row resumes after the hold, not 2 s later", Math.abs(e2 - e1) > 10, e1 + " -> " + e2);
   const ctrl = await page.evaluate(() => { const r = document.querySelector("#stage .stage-row"); const ev = new WheelEvent("wheel", { deltaY: 100, ctrlKey: true, cancelable: true, bubbles: true }); r.dispatchEvent(ev); return ev.defaultPrevented; });
   record("wheel: ctrl+wheel (pinch-zoom) is not blocked", ctrl === false);
   await page.click("#stage .features-toggle"); await sleep(200);
@@ -536,6 +536,20 @@ for (const [url, key] of PAGES) {
   await page.mouse.move(q[0], q[1]); await sleep(100);
   const f = await page.evaluate(() => document.querySelector("#stage .feature.focus")?.dataset.project);
   record("hover, reduced motion: hovering still moves the focus", f === "cloth", f);
+  await page.close();
+}
+// After a click brings a side project to the centre, the projects sliding under the still mouse don't take the
+// focus or play; the first real mouse move hovers again.
+{
+  const { page, errs } = await open("/v2/projects/?select=nerf&view=row"); await sleep(500);
+  const st = (id) => page.evaluate((id) => { const b = document.querySelector(`#stage .feature:not(.copy)[data-project="${id}"]`), art = [...stage.drawings].find(([x]) => x === b)?.[1]; return { focus: b.classList.contains("focus"), on: art?.on }; }, id);
+  const q = await page.$eval('#stage .feature:not(.copy)[data-project="stitching"]', (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.4]; });
+  await page.mouse.click(q[0], q[1]); await sleep(1000);
+  const s1 = await st("stitching"), r1 = await st("rgb");
+  record("click: the clicked project keeps the focus while others slide under the still mouse", s1.focus && !r1.focus && r1.on === false, JSON.stringify([s1, r1]));
+  await page.mouse.move(q[0] + 12, q[1]); await sleep(200);
+  record("click: moving the mouse again hovers what is under it", (await st("rgb")).focus && (await st("rgb")).on === true, JSON.stringify(await st("rgb")));
+  record("click still: no errors", errs.length === 0, errs.join(" | "));
   await page.close();
 }
 // The compact ruler: a long tick for each project 50px apart on the ruler, short ones every 10px, a still
