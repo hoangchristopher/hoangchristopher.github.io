@@ -1,0 +1,12 @@
+---
+import V2Page from '../../../layouts/V2Page.astro';
+---
+<V2Page title="Projects · hoang.gg" current="projects" scripts={['surface.js','studies.js','projects.js']} page={['list.js']}>
+  <section class="wrap chapter page" id="projects">
+    <div class="chapter-head"><h1 class="page-title">Projects</h1></div>
+    <div class="archive">
+      <div class="index" id="rows"></div>
+      <button id="art" aria-label="Open project"></button>
+    </div>
+  </section>
+</V2Page>

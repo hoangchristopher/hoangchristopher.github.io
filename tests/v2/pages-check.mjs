@@ -17,7 +17,7 @@ async function open(url, { width = 1280, height = 900, reduced = false } = {}) {
   await page.goto(base + url, { waitUntil: "networkidle0" }); await sleep(400);
   return { page, errs };
 }
-const PAGES = [["/v2/", "home", "Christopher Hoang · Software Engineer"]];
+const PAGES = [["/v2/", "home", "Christopher Hoang · Software Engineer"], ["/v2/projects/", "projects", "Projects · hoang.gg"]];
 // Shared frame on every page.
 for (const [url, key, title] of PAGES) for (const width of [1280, 390]) {
   const { page, errs } = await open(url, { width });
@@ -60,6 +60,23 @@ for (const [hash, dest] of [["#work", "/v2/projects/"], ["#about", "/v2/about/"]
   await page.goto(base + "/v2/" + hash, { waitUntil: "networkidle0" });
   record(`old link /v2/${hash} → ${dest}`, new URL(page.url()).pathname === dest, page.url());
   await page.close();
+}
+{
+  const { page, errs } = await open("/v2/projects/");
+  const rows = await page.$$eval("#rows .item", (r) => r.map((x) => x.dataset.id).join());
+  record("projects: eight rows in order", rows === "ray,cloth,diffusion,nerf,stitching,rgb,filters,photo", rows);
+  record("projects: no category toggle", !(await page.$("[data-category]")));
+  await page.hover('#rows .item[data-id="rgb"]'); await sleep(400);
+  record("projects: preview draws", await page.$eval("#art canvas", (c) => c.width > 0));
+  await page.click('#rows .item[data-id="cloth"]'); await sleep(300);
+  record("projects: a row opens its overlay", await page.$eval("#detail", (d) => d.open));
+  await page.evaluate(() => [...document.querySelectorAll(".project-foot button")][0].click()); await sleep(200);
+  record("projects: All projects closes and selects the row", await page.evaluate(() => !document.querySelector("#detail").open && document.querySelector(".item.active")?.dataset.id === "cloth"));
+  record("projects: no errors", errs.length === 0, errs.join(" | "));
+  await page.close();
+  const deep = await open("/v2/projects/#nerf"); await sleep(300);
+  record("projects: #nerf opens NeRF", await deep.page.$eval("#detail", (d) => d.open));
+  await deep.page.close();
 }
 // @@MORE@@ (later tasks insert sections above this line)
 await browser.close();
