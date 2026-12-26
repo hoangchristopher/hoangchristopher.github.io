@@ -11,18 +11,21 @@ function harness({audio=true,stored=null,storageThrows=false}={}){
  const localStorage={getItem(k){if(storageThrows)throw new Error('no');return k==='v2-sound'?store.v:null},setItem(k,v){if(storageThrows)throw new Error('no');store.v=v}}
  const param=()=>({value:0,setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){},setTargetAtTime(){}})
  const node=()=>({connect(n){return n},disconnect(){},gain:param(),frequency:param(),Q:param(),detune:param(),type:'',buffer:null,start(){started++},stop(){}})
- class FakeContext{constructor(){made++;this.state='suspended';this.currentTime=0;this.destination=node();this.sampleRate=8000}
+ let lastCtx=null
+ class FakeContext{constructor(){made++;lastCtx=this;this.state='suspended';this.currentTime=0;this.destination=node();this.sampleRate=8000}
   resume(){this.state='running';return Promise.resolve()}
   createOscillator(){return node()} createGain(){return node()} createBiquadFilter(){return node()} createBufferSource(){return node()}
   createBuffer(c,n){return {getChannelData:()=>new Float32Array(n)}}}
  const window={__sfxLog:[]}
  if(audio)window.AudioContext=FakeContext
  const document={hidden:false}
+ const navigator={audioSession:{type:'auto'}}
+ if(!audio)window.__noaudio=1
  const addEventListener=(t,f)=>{(listeners[t]??=[]).push(f)}
  const performance={now:()=>now}
  const setTimeout=(f,ms)=>{timers.push({f,at:now+ms})}
- const sfx=new Function('window','document','localStorage','addEventListener','performance','setTimeout',`${src}\nreturn sfx;`)(window,document,localStorage,addEventListener,performance,setTimeout)
- return {sfx,window,document,store,
+ const sfx=new Function('window','document','localStorage','addEventListener','performance','setTimeout','navigator',`${src}\nreturn sfx;`)(window,document,localStorage,addEventListener,performance,setTimeout,navigator)
+ return {sfx,window,document,store,navigator,setState(v){lastCtx&&(lastCtx.state=v)},ctx:()=>lastCtx,
   gesture(t='pointerdown'){for(const f of listeners[t]||[])f({})},
   advance(ms){now+=ms;for(const t of timers)if(t.f&&t.at<=now){const f=t.f;t.f=null;f()}},
   made:()=>made,started:()=>started}
@@ -68,6 +71,25 @@ for(const name of NAMES){
 {
  const h=harness();h.gesture()
  assert.equal(h.sfx.close(),true);h.advance(10);assert.equal(h.sfx.tap(),false);h.advance(100);assert.equal(h.sfx.tap(),true)
+}
+// A tap right after any other sound is dropped.
+{
+ const h=harness();h.gesture()
+ assert.equal(h.sfx.lock(),true);h.advance(10);assert.equal(h.sfx.tap(),false,'tap after lock');h.advance(100);assert.equal(h.sfx.tap(),true)
+}
+// The three blips keep separate gaps; a bad index is blip0.
+{
+ const h=harness();h.gesture()
+ assert.equal(h.sfx.blip(0),true);h.advance(70);assert.equal(h.sfx.blip(1),true);h.advance(70);assert.equal(h.sfx.blip(2),true)
+ h.advance(500);assert.equal(h.sfx.blip(5),true)
+ assert.deepEqual(h.window.__sfxLog,['blip0','blip1','blip2','blip0'])
+ h.advance(10);assert.equal(h.sfx.blip(0),false,'blip0 repeats inside 80 ms')
+}
+// iOS: ambient audio session, and an interrupted context is resumed.
+{
+ const h=harness();h.gesture()
+ assert.equal(h.navigator.audioSession.type,'ambient')
+ h.setState('interrupted');h.gesture();assert.equal(h.ctx().state,'running','interrupted context resumed')
 }
 // At most six voices; one frees when it ends.
 {

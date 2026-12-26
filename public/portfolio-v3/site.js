@@ -118,7 +118,7 @@ const soundSwitch=$('#sound');
 function paintSound(){soundSwitch.setAttribute('aria-pressed',String(sfx.on));soundSwitch.title=sfx.on?'Sound on':'Sound off'}
 soundSwitch.onclick=()=>{sfx.toggle();paintSound()};paintSound();
 // Runs after the element's own handler, so a click that opened or closed the overlay is already heard (sfx drops the tap).
-document.addEventListener('click',e=>{if(e.target.closest('a[href], button')&&!e.target.closest('#sound'))sfx.tap()});
+document.addEventListener('click',e=>{if(e.defaultPrevented)return;if(e.target.closest('a[href], button')&&!e.target.closest('#sound'))sfx.tap()});
 let study=null,cleanup=()=>{};
 function stopStudy(){
   study?.destroy();study=null;cleanup();cleanup=()=>{}
@@ -175,7 +175,8 @@ function makeStudy(id){
   if(id==='ray'){
     canvas.setAttribute('aria-label','Three spheres reflecting a movable studio light');
     study=spheres(canvas);
-    const input=setRange(ctrl,'Light angle',-135,180,38,v=>v+'°',v=>study.set(v));
+    let lightStep=Math.round(38/15);
+    const input=setRange(ctrl,'Light angle',-135,180,38,v=>v+'°',v=>{study.set(v);const k=Math.round(v/15);if(k!==lightStep){lightStep=k;sfx.tick()}});
     const moveLight=e=>{
       const box=canvas.getBoundingClientRect();input.value=-135+315*clamp((e.clientX-box.left)/box.width);
       input.oninput()
@@ -186,7 +187,7 @@ function makeStudy(id){
     canvas.setAttribute('aria-label','A saddle mesh with four spring-mounted anchors');
     study=saddle(canvas,'demo');
     setRange(ctrl,'Restoring force',25,200,100,v=>v+'%',v=>{study.spring=v/100});
-    const nudge=element(ctrl,'button','switch');nudge.textContent='Ripple';nudge.onclick=()=>study.impulse();
+    const nudge=element(ctrl,'button','switch');nudge.textContent='Ripple';nudge.onclick=()=>{study.impulse();sfx.whump(.7)};
     if(motion.matches){nudge.hidden=true;ctrl.hidden=true}
   }else if(id in PROJECT_ART){
     const [label,action]={

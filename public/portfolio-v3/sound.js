@@ -10,6 +10,7 @@ const sfx=(()=>{
   function unlock(){
     if(!Ctx)return;
     if(!ctx){
+      try{if(typeof navigator!=='undefined'&&navigator.audioSession)navigator.audioSession.type='ambient'}catch{}
       try{
         ctx=new Ctx();out=ctx.createGain();out.gain.value=.55;
         const soft=ctx.createBiquadFilter();soft.type='lowpass';soft.frequency.value=7000;
@@ -18,7 +19,7 @@ const sfx=(()=>{
         const d=noiseBuffer.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1
       }catch{ctx=null;return}
     }
-    if(ctx.state==='suspended')ctx.resume().catch(()=>{})
+    if(ctx.state!=='running')ctx.resume().catch(()=>{})
   }
   // Capture phase, so the gesture's own sound (a cloth grab, a tap) already has a context.
   for(const type of ['pointerdown','keydown','touchend'])addEventListener(type,unlock,{capture:true,passive:true});
@@ -56,11 +57,12 @@ const sfx=(()=>{
   };
   function play(name,arg){
     if(!on||!ctx||document.hidden)return false;
-    const now=performance.now(),id=name==='blip'?'blip'+(arg|0):name;
-    if(now-(last[name]??-1e9)<(GAP[name]??80))return false;
+    if(name==='blip')arg=[0,1,2].includes(arg|0)?arg|0:0;
+    const now=performance.now(),id=name==='blip'?'blip'+arg:name;
+    if(now-(last[id]??-1e9)<(GAP[name]??80))return false;
     if(name==='tap'&&now-loud<60)return false;
     if(voices>=MAX_VOICES)return false;
-    last[name]=now;if(name==='open'||name==='close')loud=now;
+    last[id]=now;if(name!=='tap')loud=now;
     const [length,fn]=SOUNDS[name];
     voices++;setTimeout(()=>voices--,length*1000+40);
     const go=()=>{try{fn(ctx.currentTime+.005,arg)}catch{}};

@@ -233,7 +233,7 @@ function keyboards(canvas,caption){
     e.preventDefault();sfx.tick();knobTarget+=Math.sign(e.deltaY)*.35
   },{passive:false});
   // While the pointer rests on the board, typing on a real keyboard presses the matching keys.
-  addEventListener('keydown',e=>{if(mouse||document.activeElement===canvas){down.add(e.code);if(!e.repeat)sfx.key()}});
+  addEventListener('keydown',e=>{if(mouse||document.activeElement===canvas){down.add(e.code);if(!e.repeat&&!$('#detail').open&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!(document.activeElement===canvas&&(e.key==='Enter'||e.key===' ')))sfx.key()}});
   addEventListener('keyup',e=>down.delete(e.code));
   addEventListener('blur',()=>down.clear());
 

@@ -21,6 +21,7 @@ Simple, satisfying sounds on interaction across the v2 site, in the spirit of al
 - Guards on every named sound:
   - nothing plays when `sfx.on` is false or `document.hidden` is true;
   - each sound has a minimum gap between plays (`tick` and `key` 40 ms; the rest 80 ms, `open`/`close` 150 ms); a call inside the gap is dropped;
+  - a `tap` within 60 ms after any other sound is dropped (the same click already made a sound);
   - at most 6 sounds sound at once; extra calls are dropped until one ends.
 - Volume tiers: `tap`, `tick`, `ping`, `blip`, `key` quietest; `open`, `close`, `thock`, `whump`, `shimmer`, `chime`, `lock` a little louder. Nothing louder than a quiet click.
 - The setting is saved in `localStorage` under `v2-sound` as `on` or `off`. Missing or unreadable storage means on. Storage errors are caught.
@@ -50,7 +51,7 @@ Simple, satisfying sounds on interaction across the v2 site, in the spirit of al
 
 The same sounds play wherever a drawing appears: the Home icons, the Projects page preview and the overlay studies.
 
-- Ray Tracer (Home icon and its study): `tick` each time the light target crosses a step as the pointer moves (steps of 0.26 on each axis, matching the arrow-key step); one `tick` per arrow-key press.
+- Ray Tracer (Home icon and its study): `tick` each time the light target crosses a step as the pointer moves (steps of 0.26 on each axis, matching the arrow-key step); one `tick` per arrow-key press. In the overlay study the light slider and canvas drag `tick` whenever the angle crosses a 15 degree step (about 0.26 rad).
 - Cloth: `whump(strength)` on a drag and on an arrow-key ripple, scaled by the impulse; a bigger ripple is a little louder and deeper.
 - Keyboard: `thock` when a click or Enter/Space shows the next board; `key` for each real key press while the pointer rests on the board or it has focus, with slight random pitch; `tick` per knob wheel step.
 - Diffusion: `shimmer` when it turns on (hover, focus, touch hold, study toggle).

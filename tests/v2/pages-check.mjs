@@ -279,9 +279,16 @@ for (const [url, key] of PAGES) {
   record("sound: nerf pings then chimes", s.filter((x) => x === "ping").length >= 5 && s.includes("chime"), s.join());
   await page.mouse.move(5, 5); await sleep(2200);
   s = await heard(async () => { await page.focus("#keyboard"); await page.keyboard.press("Enter"); });
-  record("sound: keyboard press thocks", s.includes("thock"), s.join());
+  record("sound: keyboard press thocks, without a key click", s.includes("thock") && !s.includes("key"), s.join());
   s = await heard(async () => { await page.focus("#keyboard"); await page.keyboard.press("KeyA"); });
   record("sound: real typing clicks keys", s.includes("key"), s.join());
+  {
+    await page.mouse.move(5, 5); await sleep(2200); await clearLog(page);
+    const c = await page.$eval('.feature[data-project="cloth"]', (b) => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    await page.mouse.move(...c); await page.mouse.down(); await page.mouse.move(c[0] + 30, c[1] + 10, { steps: 5 }); await page.mouse.up(); await sleep(300);
+    const d = await log(page);
+    record("sound: dragging a hero icon does not tap", !d.includes("tap"), d.join());
+  }
   record("sound: toys, no errors", errs.length === 0, errs.join(" | "));
   await page.close();
 }
@@ -297,6 +304,7 @@ for (const [url, key] of PAGES) {
   await work.page.mouse.click(5, 5); await clearLog(work.page);
   for (let i = 0; i < 12; i++) { await work.page.mouse.wheel({ deltaY: 120 }); await sleep(120); }
   record("sound: Work ticks as entries pass the middle", (await log(work.page)).filter((s) => s === "tick").length >= 2, (await log(work.page)).join());
+  record("sound: work, no errors", work.errs.length === 0, work.errs.join(" | "));
   await work.page.close();
   const home = await open("/v2/", { width: 1440, height: 900 });
   await home.page.mouse.click(5, 5); await clearLog(home.page);
@@ -312,6 +320,7 @@ for (const [url, key] of PAGES) {
   await home.page.click('.feature[data-project="nerf"]'); await sleep(300); await home.page.keyboard.press("Escape"); await sleep(300);
   record("sound: everything is silent with sound off", (await log(home.page)).length === 0, (await log(home.page)).join());
   await home.page.click("#sound");
+  record("sound: home silence, no errors", home.errs.length === 0, home.errs.join(" | "));
   await home.page.close();
 }
 // @@MORE@@ (later tasks insert sections above this line)
