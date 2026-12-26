@@ -118,7 +118,9 @@ body[data-view="row"] #projects{padding-top:calc(var(--bar) + clamp(12px,2svh,60
 body[data-view="row"] .page-title{font-size:clamp(2.6rem,4.6vw,5.2rem)}
 #stage{flex:1;display:flex;align-items:center;min-height:0}
 .stage-row{position:relative;--stage-w:clamp(275px,31.25vw,540px);gap:0;align-items:center;padding-block:clamp(4px,1svh,20px)}
-.stage-row .feature{width:var(--stage-w);min-width:0;transform:scale(var(--stage-scale,1));opacity:var(--stage-opacity,1);transform-origin:50% 40%;will-change:transform,opacity;transition:transform .15s ease-out,opacity .15s ease-out}
+.stage-row .feature{width:var(--stage-w);min-width:0;transform:scale(var(--stage-scale,.45));opacity:var(--stage-opacity,.3);transform-origin:50% 40%;will-change:transform,opacity}
+/* Sizes snap into place on load; only after that do changes animate. */
+.stage-row.ready .feature{transition:transform .15s ease-out,opacity .15s ease-out}
 .stage-row .feature canvas{height:clamp(175px,min(18.75vw,29svh),350px)}
 .stage-row .feature .line{margin:10px auto 0;max-width:24ch;min-height:2.6em;font-size:clamp(.82rem,.95vw,1rem);font-weight:400;letter-spacing:-.01em;color:var(--secondary);text-align:center;opacity:0;transition:opacity .15s ease}
 .stage-row .feature.focus .line{opacity:1}

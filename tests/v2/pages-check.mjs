@@ -531,6 +531,31 @@ for (const [url, key] of PAGES) {
   record("hover, reduced motion: hovering still moves the focus", f === "cloth", f);
   await page.close();
 }
+// Load: the stage's sizes snap into place; no side project shows full size, even for a frame. Same after List -> Row.
+{
+  const page = await browser.newPage(); await page.setViewport({ width: 1280, height: 900 });
+  await page.evaluateOnNewDocument(() => {
+    try { sessionStorage.setItem("apertureShown", "1"); } catch {}
+    window.__maxSide = 0;
+    const sample = () => {
+      for (const b of document.querySelectorAll("#stage .feature")) {
+        if (!b.offsetParent || b.classList.contains("focus")) continue;
+        const m = getComputedStyle(b).transform, a = m.startsWith("matrix(") ? +m.slice(7).split(",")[0] : 1;
+        window.__maxSide = Math.max(window.__maxSide, a);
+      }
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  });
+  await page.goto(base + "/v2/projects/", { waitUntil: "networkidle0" }); await sleep(600);
+  let m = await page.evaluate(() => window.__maxSide);
+  record("load: no side project shows enlarged while the row settles", m > 0 && m <= 0.651, String(m));
+  await page.evaluate(() => document.querySelector('.view-switch [data-view="list"]').click()); await sleep(300);
+  await page.evaluate(() => { window.__maxSide = 0; document.querySelector('.view-switch [data-view="row"]').click(); }); await sleep(600);
+  m = await page.evaluate(() => window.__maxSide);
+  record("List -> Row: no side project shows enlarged", m > 0 && m <= 0.651, String(m));
+  await page.close();
+}
 // Reduced motion: the row stands still but still centres and sizes.
 {
   const { page, errs } = await open("/v2/projects/", { reduced: true });

@@ -127,9 +127,13 @@ function featureScroller(row,toggle,{stage=false}={}){
   new IntersectionObserver(([entry])=>{onScreen=entry.isIntersecting;if(onScreen){set=pos=row.scrollLeft;last=0;holdUntil=0;resync=true}kick()}).observe(row);
   new ResizeObserver(()=>{
     fade();
+    // Hidden (List mode): snap again when it comes back.
+    if(stage&&!row.clientWidth)row.classList.remove('ready');
     // The stage opens with a project centred: the one asked for, or the first.
     if(stage&&row.clientWidth&&(!placed||pending)){placed=true;const b=pending||originals()[0];pending=null;if(b)centre(b)}
-    paintStage()
+    paintStage();
+    // The first sizes are in place: from the next frame on, changes animate.
+    if(stage&&row.clientWidth&&!row.classList.contains('ready'))requestAnimationFrame(()=>requestAnimationFrame(()=>row.classList.add('ready')))
   }).observe(row);fade();
   document.addEventListener('visibilitychange',()=>{last=0;kick()});
   motion.addEventListener('change',()=>{last=0;kick()});
