@@ -48,6 +48,30 @@ for (const key of ["work", "projects", "cities", "about"]) {
   record(`${key}: no Replay intro`, !(await page.$("#replay")));
   await page.close();
 }
+// The project row pauses only when the mouse is on a project, not in the gaps between them.
+{
+  const { page } = await open("/v2/", { width: 1440, height: 900 });
+  await page.mouse.move(5, 5); await sleep(800);
+  const L = () => page.$eval(".features", (r) => r.scrollLeft);
+  const moved = async () => { const a = await L(); await sleep(1000); return (await L()) - a; };
+  // A point in the row that is inside no project button, then a point at the middle of one.
+  const gap = await page.evaluate(() => {
+    const row = document.querySelector(".features").getBoundingClientRect();
+    const boxes = [...document.querySelectorAll(".feature")].map((b) => b.getBoundingClientRect());
+    const y = row.top + row.height / 2;
+    for (let x = row.left + 60; x < row.right - 60; x += 4)
+      if (boxes.every((r) => x < r.left - 30 || x > r.right + 30)) return [x, y];
+    return null;
+  });
+  if (gap) { await page.mouse.move(...gap); await sleep(200); }
+  const inGap = gap ? await moved() : 0;
+  record("home: the row keeps moving with the mouse in a gap", !!gap && inGap > 15, gap ? `${inGap.toFixed(1)}px` : "no gap found");
+  const on = await page.$eval('.feature[data-project="cloth"]', (b) => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  await page.mouse.move(...on); await sleep(200);
+  const onProject = await moved();
+  record("home: the row stops with the mouse on a project", Math.abs(onProject) < 2, `${onProject.toFixed(1)}px`);
+  await page.close();
+}
 // Home: the hero only.
 {
   const { page, errs } = await open("/v2/");
