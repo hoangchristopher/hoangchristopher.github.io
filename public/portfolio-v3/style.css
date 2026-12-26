@@ -50,6 +50,10 @@ button:hover,a:hover{color:var(--blue)}
 .bio-line span+span{color:var(--secondary);display:flex;align-items:center;gap:.96em}
 .bio-line span+span:before{content:'';height:.9em;width:1px;background:#535353}
 .hero-bottom{display:flex;align-items:flex-end;justify-content:space-between}
+/* Home has no footer: the contact links sit in the bio line and a thin line holds © and Replay intro. */
+.bio-links a{font-size:.78em;transition:color .2s}
+.bio-links a:hover,.bio-links a:focus-visible{color:var(--white)}
+.home-foot{position:absolute;left:0;right:0;bottom:clamp(10px,1.6svh,24px);display:flex;align-items:center;justify-content:space-between;color:#aaa;font-size:.8rem}
 .overline{font-size:.75rem;font-weight:400;letter-spacing:.145em;color:#aaa;text-transform:uppercase;line-height:1.5}
 .affiliations{display:flex;width:min(100%,max(595px,calc(var(--width)*.663)));align-items:center;margin-top:clamp(19px,3.1svh,46px);gap:clamp(4px,.6vw,14px)}
 .affiliations .overline{font-size:clamp(.68rem,.8vw,.86rem);letter-spacing:.15em;color:#aaa}
@@ -230,6 +234,9 @@ dialog[open]{animation:appear .28s ease}
   .display-name{line-height:.98;-webkit-text-stroke-width:clamp(1px,.29vw,1.8px)}
   .bio-line{order:2;gap:.7em;margin:0;font-size:clamp(.875rem,3.6vw,1.15rem)}
   .bio-line span+span{gap:.7em}
+  .bio-links{flex-basis:100%}
+  .bio-links a{font-size:.9em}
+  .bio-links:before{display:none}
   .affiliations{order:3;margin:0;width:100%;gap:0}
   .affiliations .overline{font-size:clamp(.56rem,2.3vw,.7rem);letter-spacing:.09em}
   .rail-toggle{width:30px;margin-right:-8px;margin-left:0}
