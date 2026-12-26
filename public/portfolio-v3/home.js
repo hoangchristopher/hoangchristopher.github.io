@@ -1,0 +1,107 @@
+'use strict';
+const display=$('.display-name');
+const colored=display.cloneNode(true);colored.classList.add('colored');colored.setAttribute('aria-hidden','true');colored.removeAttribute('aria-label');
+display.after(colored);
+let position=null,pending=0;
+function mask(el,px,py){
+  const b=el.getBoundingClientRect();
+  const sx=el.offsetWidth/(b.width||1),sy=el.offsetHeight/(b.height||1);
+  const r=clamp(innerWidth*.066,60,95);
+  const close=position&&px>b.left-r&&px<b.right+r&&py>b.top-r&&py<b.bottom+r;
+  const value=close?'ellipse('+r*sx+'px '+r*sy+'px at '+(px-b.left)*sx+'px '+(py-b.top)*sy+'px)':'circle(0px at 0 0)';
+  if(el.style.clipPath!==value)el.style.clipPath=value
+}
+function updateMasks(){
+  pending=0;
+  const [x,y]=position||[-1000,-1000];
+  mask(colored,x,y)
+}
+function invalidate(){if(!pending)pending=requestAnimationFrame(updateMasks)}
+function deactivate(){position=null;invalidate()}
+function move(e){
+  if(detail.open||e.pointerType==='touch'&&e.type==='pointermove'&&!e.buttons)return;
+  position=[e.clientX,e.clientY];invalidate()
+}
+window.addEventListener('pointermove',move,{passive:true});
+window.addEventListener('pointerdown',move,{passive:true});
+window.addEventListener('pointerup',e=>{if(e.pointerType==='touch')setTimeout(deactivate,500)},{passive:true});
+window.addEventListener('blur',deactivate);
+document.addEventListener('pointerleave',deactivate);
+const clothIcon=saddle($('#cloth-icon'),'icon');
+keyboards($('#keyboard'),$('.kb-caption'));
+// Slide one full wordmark at a time, then leave the entire row legible at rest.
+function affiliationStrip(){
+  const rail=$('.affiliations'),view=$('.orgs'),track=$('.org-track'),toggle=$('.rail-toggle');
+  let timer=0,animation=null,visible=false,paused=false,hovered=false,start=null,swiped=false;
+  function schedule(){
+    clearTimeout(timer);
+    if(paused||motion.matches||animation||!visible||document.hidden||detail.open||hovered||
+        start||track.querySelector(':focus-visible'))return;
+    timer=setTimeout(()=>advance(1),5200)
+  }
+  function advance(direction){
+    if(animation||motion.matches)return;
+    view.scrollLeft=0;
+    const forward=direction>0;
+    const move=forward?track.firstElementChild:track.lastElementChild;
+    // Keep each affiliation in the keyboard order just once, including during transitions.
+    const extra=move.cloneNode(true);
+    extra.setAttribute('aria-hidden','true');extra.tabIndex=-1;
+    const step=move.getBoundingClientRect().width;
+    if(forward)track.append(extra);else track.prepend(extra);
+    const frames=[{transform:'none'},{transform:'translateX(-'+step+'px)'}];
+    view.classList.add('moving');
+    animation=track.animate(forward?frames:frames.reverse(),{
+      duration:swiped?400:1340,easing:'cubic-bezier(.55,0,.24,1)'
+    });
+    animation.onfinish=()=>{
+      extra.remove();
+      if(forward)track.append(move);else track.prepend(move);
+      view.classList.remove('moving');animation=null;schedule()
+    }
+  }
+  toggle.onclick=()=>{
+    paused=!paused;
+    const label=(paused?'Resume':'Pause')+' affiliation scroller';
+    toggle.setAttribute('aria-label',label);toggle.title=label;
+    toggle.classList.toggle('paused',paused);schedule()
+  };
+  rail.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){hovered=true;schedule()}});
+  rail.addEventListener('pointerleave',()=>{hovered=false;schedule()});
+  track.addEventListener('focusin',e=>{
+    if(!e.target.matches(':focus-visible'))return;
+    animation?.finish();clearTimeout(timer);
+    const b=e.target.getBoundingClientRect(),v=view.getBoundingClientRect();
+    if(b.right>v.right+.5)view.scrollLeft+=b.right-v.right;
+    if(b.left<v.left-.5)view.scrollLeft-=v.left-b.left
+  });
+  track.addEventListener('focusout',()=>requestAnimationFrame(()=>{
+    if(!track.contains(document.activeElement))view.scrollLeft=0;
+    schedule()
+  }));
+  track.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0)return;
+    swiped=false;start={x:e.clientX,y:e.clientY};schedule()
+  });
+  window.addEventListener('pointerup',e=>{
+    if(!start)return;
+    const dx=e.clientX-start.x,dy=e.clientY-start.y;
+    start=null;swiped=Math.abs(dx)>25&&Math.abs(dx)>Math.abs(dy);
+    if(swiped)advance(dx<0?1:-1);
+    schedule()
+  });
+  window.addEventListener('pointercancel',()=>{start=null;schedule()});
+  track.addEventListener('click',e=>{
+    const org=e.target.closest('[data-org]')?.dataset.org;
+    if(!org||(swiped&&e.detail))return;
+    clearTimeout(timer);showProject(org)
+  });
+  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;schedule()}).observe(rail);
+  document.addEventListener('visibilitychange',schedule);
+  motion.addEventListener('change',()=>{animation?.finish();view.scrollLeft=0;schedule()});
+  detail.addEventListener('close',schedule)
+}
+affiliationStrip();
+bindFeatures(clothIcon,showProject);
+panelHooks.push(deactivate);
+addEventListener('scroll',invalidate,{passive:true});addEventListener('resize',invalidate);
