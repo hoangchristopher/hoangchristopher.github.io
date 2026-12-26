@@ -102,6 +102,12 @@ for (const [hash, dest] of [["#work", "/v2/projects/"], ["#about", "/v2/about/"]
   record("cities: coming-soon line", await c.page.$eval("main", (m) => m.textContent.includes("coming soon")));
   await c.page.close();
 }
+// Reduced motion: every page loads without errors.
+for (const [url, key] of PAGES) {
+  const { page, errs } = await open(url, { reduced: true });
+  record(`${key}: reduced motion, no errors`, errs.length === 0, errs.join(" | "));
+  await page.close();
+}
 // @@MORE@@ (later tasks insert sections above this line)
 await browser.close();
 console.log(results.every(Boolean) ? "ALL PASS" : "SOME FAIL");

@@ -1,6 +1,6 @@
 # v2 pages: Home, Work, Projects, Cities, About
 
-Date: 2026-12-25. Status: design approved in conversation; spec awaiting review.
+Date: 2026-12-25. Status: implemented.
 
 ## Goal
 
