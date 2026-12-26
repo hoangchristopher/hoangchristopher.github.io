@@ -493,6 +493,44 @@ for (const [url, key] of PAGES) {
   record("drift: no errors", errs.length === 0, errs.join(" | "));
   await page.close();
 }
+// Hover takes the focus: the centre only breathes, a hovered project becomes the focus and plays,
+// moving straight to the next one follows, and leaving hands the focus back and the drift resumes.
+{
+  const { page, errs } = await open("/v2/projects/?select=nerf&view=row"); await sleep(500);
+  const sel = (id) => `#stage .feature:not(.copy)[data-project="${id}"]`;
+  const state = (id) => page.evaluate((s) => {
+    const b = document.querySelector(s), art = [...stage.drawings].find(([x]) => x === b)?.[1];
+    return { focus: b.classList.contains("focus"), scale: +getComputedStyle(b).getPropertyValue("--stage-scale"), line: +getComputedStyle(b.querySelector(".line")).opacity, on: art?.on };
+  }, sel(id));
+  const centreOf = (id) => page.$eval(sel(id), (e) => { const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; });
+  const L = () => page.$eval("#stage .stage-row", (r) => r.scrollLeft);
+  let a = await state("nerf");
+  record("hover: the centre project is the focus but only breathes", a.focus && a.on === false, JSON.stringify(a));
+  const [bx, by] = await centreOf("stitching"); await page.mouse.move(bx, by); await sleep(350);
+  const b = await state("stitching"); a = await state("nerf");
+  record("hover: the hovered project takes the focus, full size, line shown, drawing on", b.focus && b.scale > 0.99 && b.line > 0.9 && b.on === true, JSON.stringify(b));
+  record("hover: the old centre drops to side size and loses its line", !a.focus && a.scale <= 0.651 && a.line < 0.1, JSON.stringify(a));
+  const h1 = await L(); await sleep(600); const h2 = await L();
+  record("hover: the row holds still while a project is hovered", Math.abs(h2 - h1) < 1, h1 + " -> " + h2);
+  const [cx, cy] = await centreOf("diffusion"); await page.mouse.move(cx, cy); await sleep(60);
+  const c = await state("diffusion");
+  record("hover: moving straight to the next project moves the focus with it", c.focus && !(await state("nerf")).focus && !(await state("stitching")).focus, JSON.stringify(c));
+  await page.mouse.move(640, 880); await sleep(350);
+  a = await state("nerf");
+  record("hover: leaving hands the focus back to the centre project", a.focus && a.on === false && !(await state("diffusion")).focus, JSON.stringify(a));
+  const d1 = await L(); await sleep(1000); const d2 = await L();
+  record("hover: the drift resumes right away after leaving", Math.abs(d2 - d1) > 10, d1 + " -> " + d2);
+  record("hover: no errors", errs.length === 0, errs.join(" | "));
+  await page.close();
+}
+{
+  const { page } = await open("/v2/projects/", { reduced: true }); await sleep(300);
+  const q = await page.$eval('#stage .feature:not(.copy)[data-project="cloth"]', (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  await page.mouse.move(q[0], q[1]); await sleep(100);
+  const f = await page.evaluate(() => document.querySelector("#stage .feature.focus")?.dataset.project);
+  record("hover, reduced motion: hovering still moves the focus", f === "cloth", f);
+  await page.close();
+}
 // Reduced motion: the row stands still but still centres and sizes.
 {
   const { page, errs } = await open("/v2/projects/", { reduced: true });

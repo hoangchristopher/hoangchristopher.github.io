@@ -43,12 +43,8 @@ for(const id of categories.projects){
   element(b,'small').textContent=p.sub;
   const line=element(b,'p','line');line.textContent=p.line;line.setAttribute('aria-hidden','true')
 }
-// The centre item turns its drawing on, silently; the Ray Tracer and cloth keep their hover behaviour.
-let stageDrawings=new Map();
-const stage=bindFeatures(stageRow,$('#stage .features-toggle'),showProject,{stage:true,onFocus:b=>{
-  for(const [button,art] of stageDrawings)art.focus?.(button===b)
-}});
-stageDrawings=stage.drawings;
+// The centre item only breathes; hovering a project (or Tab to it) plays its drawing.
+const stage=bindFeatures(stageRow,$('#stage .features-toggle'),showProject,{stage:true});
 // Moving to a project with the keyboard ticks; hovering stays silent.
 for(const b of stageRow.querySelectorAll('.feature:not(.copy)'))b.addEventListener('focus',()=>{if(b.matches(':focus-visible'))sfx.tick()});
 

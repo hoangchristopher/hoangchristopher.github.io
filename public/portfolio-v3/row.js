@@ -4,13 +4,16 @@
 // position wraps by exactly one set's width, so the seam never shows. A mouse resting on a project,
 // keyboard focus, a touch, or any hand scroll pauses it; it resumes HOLD ms later.
 // With stage on, every project is sized and faded by its distance from the centre, the nearest one
-// carries .focus, and onFocus(button) runs whenever that changes.
+// carries .focus. A mouse resting on a project takes the
+// focus from the centre while it stays there.
 
-// Scale and opacity d slots from the centre: 1/1 at 0, .65/.6 at 1, .45/.3 from 2 on, linear between.
-const STAGE_LOOK=[[1,1],[.65,.6],[.45,.3]];
+// Scale and opacity d slots from the centre: 1/1 at 0, .65/.6 at 1, .45/.3 from 2 on. Between two of
+// those steps the look holds, then changes over the middle STAGE_EASE of the slot on an ease curve.
+const STAGE_LOOK=[[1,1],[.65,.6],[.45,.3]],STAGE_EASE=.4;
 function stageLook(d){
   d=Math.min(Math.abs(d),2);
-  const i=Math.min(Math.floor(d),1),t=d-i,a=STAGE_LOOK[i],b=STAGE_LOOK[i+1];
+  const i=Math.min(Math.floor(d),1),a=STAGE_LOOK[i],b=STAGE_LOOK[i+1];
+  const u=Math.min(Math.max((d-i-(1-STAGE_EASE)/2)/STAGE_EASE,0),1),t=u*u*(3-2*u);
   return {scale:a[0]+(b[0]-a[0])*t,opacity:a[1]+(b[1]-a[1])*t}
 }
 // Index of the centre closest to mid; the first one wins a tie.
@@ -22,7 +25,7 @@ function nearestIndex(centres,mid){
 // x moved by whole periods into [lo, lo+period); unchanged when there is no period.
 function wrapLoop(x,lo,period){return period>0?lo+((x-lo)%period+period)%period:x}
 
-function featureScroller(row,toggle,{stage=false,onFocus=null}={}){
+function featureScroller(row,toggle,{stage=false}={}){
   const SPEED=28,HOLD=4000;
   let pos=0,set=0,last=0,frame=0,paused=false,mouse=null,focused=false,touching=false,holdUntil=0,onScreen=false;
   let resync=false,placed=false,pending=null,current=null;
@@ -48,12 +51,15 @@ function featureScroller(row,toggle,{stage=false,onFocus=null}={}){
     const shown=items().filter(b=>b.offsetParent);if(!shown.length)return;
     const slot=shown[1]?shown[1].offsetLeft-shown[0].offsetLeft:shown[0].offsetWidth;
     const mid=row.scrollLeft+row.clientWidth/2,centres=shown.map(b=>b.offsetLeft+b.offsetWidth/2);
+    // A hovered project is the focus, at full size where it stands; every other one is at least side size.
+    const hovered=hoveredProject();
     shown.forEach((b,i)=>{
-      const {scale,opacity}=stageLook((centres[i]-mid)/slot);
+      const d=(centres[i]-mid)/slot;
+      const {scale,opacity}=stageLook(!hovered?d:b===hovered?0:Math.max(Math.abs(d),1));
       b.style.setProperty('--stage-scale',scale.toFixed(3));b.style.setProperty('--stage-opacity',opacity.toFixed(3))
     });
-    const near=shown[nearestIndex(centres,mid)];
-    if(near!==current){current?.classList.remove('focus');near.classList.add('focus');current=near;onFocus?.(near)}
+    const near=hovered||shown[nearestIndex(centres,mid)];
+    if(near!==current){current?.classList.remove('focus');near.classList.add('focus');current=near}
   }
   function centre(b,behavior='instant'){
     if(!row.clientWidth){pending=b;return}
@@ -62,7 +68,8 @@ function featureScroller(row,toggle,{stage=false,onFocus=null}={}){
   }
   const running=()=>!paused&&!motion.matches&&onScreen&&!document.hidden&&!$('#detail').open;
   // Only a mouse resting on a project pauses the row, not one in the gaps. Checked every frame, since the row slides under a still mouse.
-  const onProject=()=>!!mouse&&items().some(b=>{const r=b.getBoundingClientRect();return mouse[0]>=r.left&&mouse[0]<=r.right&&mouse[1]>=r.top&&mouse[1]<=r.bottom});
+  const hoveredProject=()=>mouse&&items().find(b=>{const r=b.getBoundingClientRect();return r.width&&mouse[0]>=r.left&&mouse[0]<=r.right&&mouse[1]>=r.top&&mouse[1]<=r.bottom});
+  const onProject=()=>!!hoveredProject();
   function tick(t){
     frame=0;if(!running()){last=0;return}
     const dt=last?Math.min(50,t-last):16;last=t;
@@ -95,8 +102,9 @@ function featureScroller(row,toggle,{stage=false,onFocus=null}={}){
     e.preventDefault();row.scrollLeft+=d*(e.deltaMode===1?16:e.deltaMode===2?row.clientWidth:1);hold()
   },{passive:false});
   else row.addEventListener('wheel',hold,{passive:true});
-  for(const type of ['pointerenter','pointermove'])row.addEventListener(type,e=>{if(e.pointerType==='mouse')mouse=[e.clientX,e.clientY]});
-  row.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){mouse=null;pos=row.scrollLeft}});
+  // The stage repaints on every mouse move too, so hover takes the focus even when the row is still (reduced motion, paused).
+  for(const type of ['pointerenter','pointermove'])row.addEventListener(type,e=>{if(e.pointerType==='mouse'){mouse=[e.clientX,e.clientY];paintStage()}});
+  row.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){mouse=null;pos=row.scrollLeft;paintStage()}});
   row.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')touching=true;hold()});
   for(const type of ['pointerup','pointercancel'])row.addEventListener(type,()=>{touching=false;hold()});
   row.addEventListener('focusout',e=>{if(!row.contains(e.relatedTarget)){focused=false;pos=row.scrollLeft}});

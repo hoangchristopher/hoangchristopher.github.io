@@ -326,10 +326,10 @@ function projectArt(kind,canvas,trigger,mode='icon'){
   const art=(PROJECT_ART[kind]||ROW_ART[kind])(),g=canvas.getContext('2d'),study=mode==='study';
   const st={on:false,since:0,hover:0,rm:motion.matches,study,k:1};
   const removals=[];
-  let w=0,h=0,d=1,frame=0,visible=false,dead=false,hovering=false,focused=false,held=false,pinned=false,centred=false;
+  let w=0,h=0,d=1,frame=0,visible=false,dead=false,hovering=false,focused=false,held=false,pinned=false;
   function on(target,type,fn,opts){target.addEventListener(type,fn,opts);removals.push(()=>target.removeEventListener(type,fn,opts))}
   function update(){
-    const next=hovering||focused||held||pinned||centred;
+    const next=hovering||focused||held||pinned;
     if(next===st.on)return;
     st.on=next;st.since=performance.now();
     // Only a click (the overlay demo's button) makes the drawing sound; hover, focus and touch holds stay silent.
@@ -383,8 +383,6 @@ function projectArt(kind,canvas,trigger,mode='icon'){
   return {
     get on(){return st.on},
     set(v){pinned=!!v;update()},
-    // The stage's centre item: on like a hover, and just as silent.
-    focus(v){centred=!!v;update()},
     destroy(){dead=true;cancelAnimationFrame(frame);removals.forEach(fn=>fn())}
   }
 }

@@ -101,18 +101,17 @@ for(const reduced of [false,true])for(const kind of ['filters','photo']){
  assert.ok(c.calls.stroke>0,`${kind} draws at rest`)
  t.fire('pointerenter',{pointerType:'mouse'});assert.equal(art.on,true);h.advance(2500)
  t.fire('pointerleave',{pointerType:'mouse'});assert.equal(art.on,false);h.advance(1500)
- // focus() (the stage's centre item) turns it on without sound; it goes off again with focus(false).
- art.focus(true);assert.equal(art.on,true);h.advance(1500);art.focus(false);assert.equal(art.on,false)
  assert.deepEqual(h.played,[],`${kind}: silent in the row`)
  if(reduced){h.advance(100);assert.equal(h.pending(),0,`${kind}: reduced motion settles`)}
  else{h.advance(12000);assert.ok(h.pending()>0,`${kind} keeps breathing at rest`)}
  art.destroy()
 }
-// focus() keeps every drawing silent, including the ones that sound when the overlay's button pins them.
+// Hovering a row drawing keeps it silent, including the ones that sound when the overlay's button pins them.
 for(const kind of kinds){
- const h=harness(),c=h.makeCanvas(338,238),art=h.api.projectArt(kind,c,h.trigger(),'icon');h.start()
- art.focus(true);h.advance(3000);art.focus(false);h.advance(500)
- assert.deepEqual(h.played,[],`${kind}: centre focus is silent`)
+ const h=harness(),c=h.makeCanvas(338,238),t=h.trigger(),art=h.api.projectArt(kind,c,t,'icon');h.start()
+ t.fire('pointerenter',{pointerType:'mouse'});h.advance(3000);t.fire('pointerleave',{pointerType:'mouse'});h.advance(500)
+ assert.deepEqual(h.played,[],`${kind}: hover in the row is silent`)
+ assert.equal(art.on,false);art.destroy()
 }
 // Sounds: a drawing sounds only when a click turns it on (the overlay demo's button), never on hover.
 // Reduced motion jumps to the end, so only the last sound plays.

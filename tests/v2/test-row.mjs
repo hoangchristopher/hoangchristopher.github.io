@@ -6,10 +6,16 @@ const {stageLook,nearestIndex,wrapLoop}=new Function(`${src}\nreturn {stageLook,
 const near=(a,b)=>Math.abs(a-b)<1e-9
 const look=(d,s,o)=>{const r=stageLook(d);assert.ok(near(r.scale,s)&&near(r.opacity,o),`stageLook(${d}) = ${r.scale}/${r.opacity}, want ${s}/${o}`)}
 look(0,1,1)
+look(.3,1,1)
 look(.5,.825,.8)
+look(.7,.65,.6)
 look(1,.65,.6)
+look(1.2,.65,.6)
 look(1.5,.55,.45)
+look(1.8,.45,.3)
 look(2,.45,.3)
+// Eased, not linear: a quarter of the way into the change it has moved less than a quarter.
+assert.ok(stageLook(.4).scale>1-.35/4,'eased curve')
 look(3,.45,.3)
 look(-1,.65,.6)
 look(-7,.45,.3)

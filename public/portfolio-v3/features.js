@@ -168,7 +168,7 @@ function wireSpheres(canvas,button){
 // Wires a project row: live copies for the loop (one set after the originals; on the stage, one before
 // and one after), each drawing, click-to-open (a drag is not a click) and the scroller.
 // cloth: the saddle already drawing the original cloth canvas (Home's icon); otherwise each gets its own.
-function bindFeatures(row,toggle,open,{cloth=null,stage=false,onFocus=null}={}){
+function bindFeatures(row,toggle,open,{cloth=null,stage=false}={}){
   const originals=[...row.children];
   // The loop's other sets: live copies that open their project but stay out of Tab order and screen readers.
   const copies=()=>originals.map(b=>{
@@ -191,7 +191,7 @@ function bindFeatures(row,toggle,open,{cloth=null,stage=false,onFocus=null}={}){
       })
     }else drawings.set(button,projectArt(kind,canvas,button,'icon'))
   }
-  const scroller=featureScroller(row,toggle,{stage,onFocus});
+  const scroller=featureScroller(row,toggle,{stage});
   for(const button of buttons){
     let origin=null,moved=false;
     button.addEventListener('pointerdown',e=>{
