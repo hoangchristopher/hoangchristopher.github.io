@@ -223,6 +223,60 @@ dialog[open]{animation:appear .28s ease}
 .stop-open::after{content:'';position:absolute;inset:0}
 .stop:has(.stop-open:is(:hover,:focus-visible)) .stop-title{color:var(--blue)}
 .soon{color:var(--quiet);font-size:clamp(1rem,1.18vw,1.4rem);margin-top:1.2em}
+/* Home's Now: the featured project, job and school; the middle one bigger (draft trio=lift|stage|even). */
+.trio{flex:1;display:grid;grid-template-columns:1fr 1.3fr 1fr;align-items:end;gap:clamp(24px,4vw,90px)}
+.pick{display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.26;letter-spacing:-.03em;font-size:clamp(1rem,1.34vw,1.5rem);font-weight:700;user-select:none;-webkit-user-select:none;transition:opacity .2s,transform .2s}
+.pick canvas{display:block;width:100%;height:clamp(110px,min(11.6vw,17svh),220px);margin-bottom:10px;touch-action:pan-x pan-y}
+.pick[data-pick="ray"] canvas{touch-action:none}
+.pick.main{font-size:clamp(1.15rem,1.6vw,1.8rem)}
+.pick.main canvas{height:clamp(140px,min(15vw,22svh),286px)}
+.pick .overline{font-size:clamp(.62rem,.72vw,.8rem);color:#8a8a8a;margin-bottom:.35em}
+.pick-title{position:relative}
+.pick-title::after{content:'';display:block;opacity:0;position:absolute;left:100%;top:50%;margin:-.28em 0 0 .5em;width:.46em;height:.46em;border-top:1.5px solid;border-right:1.5px solid;background:linear-gradient(-45deg,transparent 44%,currentColor 45% 54%,transparent 55%);transform:translate(-5px,5px);transition:transform .28s,opacity .28s}
+.pick small{font-size:clamp(.82rem,1vw,1.1rem);color:#aaa;font-weight:400;letter-spacing:-.01em;margin-top:6px}
+.pick:is(:hover,:focus-visible) .pick-title{color:var(--blue)}
+.pick:is(:hover,:focus-visible) .pick-title::after{opacity:1;transform:none}
+body[data-opt-trio="stage"] .pick:not(.main){opacity:.5;transform:scale(.88);transform-origin:50% 100%}
+body[data-opt-trio="stage"] .pick:is(:hover,:focus-visible){opacity:1;transform:none}
+body[data-opt-trio="even"] .trio{grid-template-columns:1fr 1fr 1fr}
+body[data-opt-trio="even"] .pick.main{font-size:clamp(1rem,1.34vw,1.5rem)}
+body[data-opt-trio="even"] .pick.main canvas{height:clamp(110px,min(11.6vw,17svh),220px)}
+body[data-opt-strip="off"] .affiliations{display:none}
+/* School: the school's drawing and summary, then Standing, Classes and Activities. */
+.school-top{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(28px,5vw,96px);align-items:center}
+.school-art canvas{display:block;width:100%;height:clamp(260px,32vw,470px)}
+.school .stop-title{font-size:clamp(2rem,3.6vw,4.4rem)}
+.school-cols{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,2.6fr) minmax(0,.8fr);gap:clamp(28px,4vw,72px);margin-top:clamp(44px,6vw,96px);padding-top:clamp(28px,3vw,44px);border-top:1px solid var(--line);text-align:left}
+.school-col h3{margin-bottom:1.2em}
+.plain{list-style:none;margin:0;padding:0}
+.school-col .plain li{color:#c4c4c4;line-height:1.5;margin-bottom:.8em}
+.gpa{font-size:clamp(2.4rem,4vw,4.6rem);font-weight:700;letter-spacing:-.05em;line-height:1;margin-bottom:.4em}
+.gpa span{font-size:.3em;font-weight:400;letter-spacing:.12em;color:#aaa;vertical-align:.4em;margin-left:.2em}
+.class-groups{columns:2 260px;column-gap:clamp(24px,3vw,56px)}
+.class-group{break-inside:avoid;margin-bottom:1.8em}
+.class-group h4{font-size:.95rem;font-weight:700;letter-spacing:-.01em;margin-bottom:.7em;color:var(--white)}
+.class-group ul{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:1em;row-gap:.55em;font-size:.95rem}
+.class-group li{display:contents}
+.class-group .class-title{color:#c4c4c4;line-height:1.5}
+.class-group .code{line-height:1.5;color:var(--secondary);font-variant-numeric:tabular-nums;white-space:nowrap}
+.class-projects{grid-column:2;font-size:.85rem;margin-top:-.25em;color:var(--quiet);line-height:1.6}
+.class-projects .text-link{display:inline;font-size:inherit;padding-bottom:0;text-align:left;color:var(--secondary)}
+.class-projects .text-link:is(:hover,:focus-visible),.act:is(:hover,:focus-visible){color:var(--blue)}
+.act{display:block;font-size:1.05rem;color:var(--white);text-align:left;transition:color .2s}
+.act-what{display:block;font-size:.88rem;color:var(--quiet);margin-top:.15em}
+.school-stop .school-mark{border:0;aspect-ratio:1.5;display:block}
+.school-stop .school-mark canvas{display:block;width:100%;height:100%}
+.school-detail{min-height:0}
+#inside>.school-cols{margin-top:0}
+/* Draft options panel (draft.js): remove once the draft's choices are final. */
+#draft{position:fixed;right:14px;top:calc(var(--bar) + 6px);z-index:20;background:#0d0d0d;border:1px solid #333;border-radius:10px;font-size:.78rem;max-width:min(360px,calc(100vw - 28px))}
+#draft .draft-head{padding:8px 12px;color:var(--blue);letter-spacing:.06em;text-transform:uppercase;font-size:.7rem}
+#draft .draft-body{padding:0 12px 12px;display:grid;gap:10px}
+#draft .draft-row{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+#draft .draft-row span{width:100%;color:#aaa}
+#draft .draft-row button,#draft .draft-reset{border:1px solid #3a3a3a;border-radius:6px;padding:3px 8px;color:#ddd}
+#draft .draft-row button[aria-pressed="true"]{border-color:var(--blue);color:var(--blue)}
+#draft .draft-reset{justify-self:start;color:#aaa}
 @media(min-aspect-ratio:2/1) and (min-width:1000px){
   :root{--bar:clamp(70px,10svh,110px);--type:min(calc(var(--width)*.082),29svh)}
   #home{gap:3svh;padding-bottom:4.5svh}
@@ -230,6 +284,8 @@ dialog[open]{animation:appear .28s ease}
   .affiliations,.bio-line{margin-top:2svh}
   .affiliations{width:min(66%,108svh)}
   .feature canvas{height:17svh}
+  .pick canvas{height:15svh}
+  .pick.main canvas{height:20svh}
 }
 @media(max-width:1000px){
   :root{--width:88vw}
@@ -238,6 +294,10 @@ dialog[open]{animation:appear .28s ease}
   .archive,.detail-body{gap:5%}
   .chapter{min-height:auto}
   .item{padding:20px 0}
+}
+@media(max-width:1000px){
+  .school-cols{grid-template-columns:1fr 1fr}
+  .school-cols .classes{grid-column:1/-1;order:3}
 }
 @media(max-width:790px){
   .chapter-head{flex-direction:column;margin-bottom:32px}
@@ -290,6 +350,18 @@ dialog[open]{animation:appear .28s ease}
   .feature canvas{width:100%;height:clamp(84px,min(30vw,14.2svh),155px);margin-bottom:7px}
   .feature small{font-size:clamp(.69rem,3vw,.86rem);margin-top:4px}
   .feature span::after{display:none}
+  .trio{gap:3%;width:100%}
+  body[data-page="home"] #home{padding-bottom:clamp(40px,6.5svh,64px)}
+  .pick{font-size:clamp(.8rem,3.6vw,1.05rem)}
+  .pick.main{font-size:clamp(.9rem,4vw,1.15rem)}
+  .pick canvas{height:clamp(64px,min(22vw,11svh),120px);margin-bottom:6px}
+  .pick.main canvas{height:clamp(84px,min(30vw,14.5svh),160px)}
+  .pick small{font-size:clamp(.62rem,2.7vw,.8rem)}
+  .pick .overline{font-size:.6rem}
+  .pick-title::after{display:none}
+  .school-top,.school-cols{grid-template-columns:1fr}
+  .class-groups{columns:1}
+  .school-art canvas{height:clamp(220px,64vw,340px)}
   .stage-row{width:auto;justify-content:flex-start;gap:0;--stage-w:62vw}
   .stage-row .feature{width:var(--stage-w)}
   .stage-row .feature canvas{height:clamp(110px,34vw,170px)}

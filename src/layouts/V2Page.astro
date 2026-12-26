@@ -1,7 +1,7 @@
 ---
-interface Props { title: string; current: 'home'|'work'|'projects'|'cities'|'about'; scripts?: string[]; page?: string[] }
+interface Props { title: string; current: 'home'|'work'|'school'|'projects'|'cities'|'about'; scripts?: string[]; page?: string[] }
 const { title, current, scripts = [], page = [] } = Astro.props;
-const links = [['work','Work'],['projects','Projects'],['cities','Cities'],['about','About']];
+const links = [['work','Work'],['school','School'],['projects','Projects'],['cities','Cities'],['about','About']];
 ---
 <!doctype html>
 <html lang="en">
@@ -20,6 +20,7 @@ const links = [['work','Work'],['projects','Projects'],['cities','Cities'],['abo
   <link rel="preload" href="/portfolio-v3/type/400Regular.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/portfolio-v3/style.css">
   <script is:inline src="/portfolio-v3/intro.js" defer></script>
+  <script is:inline src="/portfolio-v3/draft.js" defer></script>
   <script is:inline src="/portfolio-v3/sound.js" defer></script>
   {scripts.map(s => <script is:inline src={`/portfolio-v3/${s}`} defer></script>)}
   <script is:inline src="/portfolio-v3/site.js" defer></script>
@@ -74,6 +75,6 @@ const links = [['work','Work'],['projects','Projects'],['cities','Cities'],['abo
       <p>Python, C++, C#, Java, TypeScript, JavaScript, SQL, React, PyTorch, Git, AWS and Docker.</p>
     </article>
   </template>
-  <noscript><style is:inline>.hero-bottom,.affiliations,#sculpture,.resume-link,#replay,#sound,#menuButton,#art,#rows,#search,#timeline,#stage,.view-switch{display:none}@media(max-width:700px){nav{display:flex!important;position:static;gap:14px;font-size:.9rem}.mark{font-size:1rem;gap:8px}}</style></noscript>
+  <noscript><style is:inline>.hero-bottom,.affiliations,#sculpture,.resume-link,#replay,#sound,#menuButton,#art,#rows,#search,#timeline,#stage,.view-switch,#draft,.trio canvas{display:none}@media(max-width:700px){nav{display:flex!important;position:static;gap:11px;font-size:.8rem}.mark{font-size:1rem;gap:8px}}</style></noscript>
 </body>
 </html>

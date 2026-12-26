@@ -2,7 +2,7 @@
 import V2Page from '../../layouts/V2Page.astro';
 ---
 <V2Page title="Christopher Hoang · Software Engineer" current="home"
-  scripts={['surface.js','studies.js','projects.js','keyboards.js','row.js','features.js']} page={['home.js']}>
+  scripts={['surface.js','studies.js','projects.js','places.js','keyboards.js','features.js']} page={['home.js']}>
   <section id="home" class="wrap">
       <div class="intro">
         <div class="hero-lockup">
@@ -36,39 +36,26 @@ import V2Page from '../../layouts/V2Page.astro';
         <p><a href="/projects/">Projects</a> · <a href="/reports/">Reports</a> · <a href="/timeline/">Experience</a></p>
       </noscript>
       <div class="hero-bottom">
-        <div class="features" role="group" aria-label="Try a project">
-          <button class="feature" data-project="ray" aria-haspopup="dialog" aria-description="Move across the spheres or use the arrow keys to change the light. Activate to open the ray tracer.">
-            <canvas id="ray-icon" aria-hidden="true"></canvas>
-            <span>Ray Tracer</span>
+        <div class="trio" role="group" aria-label="Now">
+          <a class="pick" data-pick="ray" data-open="ray" href="/v2/projects/?select=ray" draggable="false" aria-description="Move across the spheres or use the arrow keys to change the light.">
+            <canvas aria-hidden="true"></canvas>
+            <span class="overline">Project</span>
+            <span class="pick-title">Ray Tracer</span>
             <small>Rendering · C++</small>
-          </button>
-          <button class="feature" data-project="cloth" aria-haspopup="dialog" aria-description="Drag the cloth or use an arrow key to send a ripple through it. Activate to open the simulator.">
-            <canvas id="cloth-icon" aria-hidden="true"></canvas>
-            <span>Cloth Simulator</span>
-            <small>Simulation · C++</small>
-          </button>
-          <button class="feature" data-project="diffusion" aria-haspopup="dialog" aria-description="Hover or focus to denoise the particles into an image. Activate to open the project.">
-            <canvas id="diffusion-icon" aria-hidden="true"></canvas>
-            <span>Diffusion Models</span>
-            <small>Generative models · PyTorch</small>
-          </button>
-          <button class="feature" data-project="nerf" aria-haspopup="dialog" aria-description="Hover or focus to cast rays and build a teapot. Activate to open the project.">
-            <canvas id="nerf-icon" aria-hidden="true"></canvas>
-            <span>Neural Radiance Fields</span>
-            <small>3D reconstruction · PyTorch</small>
-          </button>
-          <button class="feature" data-project="stitching" aria-haspopup="dialog" aria-description="Hover or focus to stitch the two photos together. Activate to open the project.">
-            <canvas id="stitching-icon" aria-hidden="true"></canvas>
-            <span>Photo Mosaics</span>
-            <small>Image stitching · Python</small>
-          </button>
-          <button class="feature" data-project="rgb" aria-haspopup="dialog" aria-description="Hover or focus to align the three color plates. Activate to open the project.">
-            <canvas id="rgb-icon" aria-hidden="true"></canvas>
-            <span>Russian Empire</span>
-            <small>Image alignment · Python</small>
-          </button>
+          </a>
+          <a class="pick main" data-pick="visa" data-open="visa" href="/v2/work/?select=visa" draggable="false">
+            <canvas aria-hidden="true"></canvas>
+            <span class="overline">Work</span>
+            <span class="pick-title">Visa</span>
+            <small>Software Engineer Intern · 2026</small>
+          </a>
+          <a class="pick" data-pick="berkeley" href="/v2/school/?select=berkeley" draggable="false">
+            <canvas aria-hidden="true"></canvas>
+            <span class="overline">School</span>
+            <span class="pick-title">UC Berkeley</span>
+            <small>EECS · 2024 – 2027</small>
+          </a>
         </div>
-        <button class="rail-toggle features-toggle" aria-label="Pause project scroller" title="Pause project scroller"><i aria-hidden="true"></i></button>
       </div>
       <div class="home-foot"><span>© Christopher Hoang</span><button id="replay"><canvas width="144" height="144" class="iris" aria-hidden="true"></canvas>Replay intro</button></div>
   </section>

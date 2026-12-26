@@ -1,7 +1,8 @@
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 // Runs the four project drawings against a recording canvas, driving hover, focus, touch and time by hand.
-const src=fs.readFileSync(new URL('../../public/portfolio-v3/projects.js',import.meta.url),'utf8')
+// places.js (Home's Visa and UC Berkeley drawings) joins ROW_ART, so it runs in the same harness.
+const src=fs.readFileSync(new URL('../../public/portfolio-v3/projects.js',import.meta.url),'utf8')+'\n'+fs.readFileSync(new URL('../../public/portfolio-v3/places.js',import.meta.url),'utf8').replace("'use strict';",'')
 
 function harness(reduced=false){
  let now=0,queue=[],timers=[]
@@ -92,10 +93,10 @@ console.log('projects: diffusion rests in a circle')
 // PROJECT_ART so the list preview and the overlays keep their own content.
 {
  const h=harness()
- assert.deepEqual(Object.keys(h.api.ROW_ART),['filters','photo'])
+ assert.deepEqual(Object.keys(h.api.ROW_ART),['filters','photo','card','catalog','campanile'])
  assert.ok(!('filters' in h.api.PROJECT_ART)&&!('photo' in h.api.PROJECT_ART))
 }
-for(const reduced of [false,true])for(const kind of ['filters','photo']){
+for(const reduced of [false,true])for(const kind of ['filters','photo','card','catalog','campanile']){
  const h=harness(reduced),c=h.makeCanvas(338,238),t=h.trigger()
  const art=h.api.projectArt(kind,c,t,'icon');h.start();h.advance(200)
  assert.ok(c.calls.stroke>0,`${kind} draws at rest`)

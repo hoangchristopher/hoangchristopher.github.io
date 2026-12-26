@@ -27,7 +27,6 @@ window.addEventListener('pointerdown',move,{passive:true});
 window.addEventListener('pointerup',e=>{if(e.pointerType==='touch')setTimeout(deactivate,500)},{passive:true});
 window.addEventListener('blur',deactivate);
 document.addEventListener('pointerleave',deactivate);
-const clothIcon=saddle($('#cloth-icon'),'icon');
 keyboards($('#keyboard'),$('.kb-caption'));
 // Slide one full wordmark at a time, then leave the entire row legible at rest.
 function affiliationStrip(){
@@ -102,6 +101,23 @@ function affiliationStrip(){
   detail.addEventListener('close',schedule)
 }
 affiliationStrip();
-bindFeatures($('.features'),$('.features-toggle'),showProject,{cloth:clothIcon});
+// Now: the featured project, job and school. Each draws live and plays on hover; a click goes to its page
+// with it highlighted (or, with the draft's click=overlay, opens the project or job in place).
+const picks=$$('.trio .pick');
+for(const pick of picks){
+  const kind=pick.dataset.pick,canvas=pick.querySelector('canvas');
+  if(kind==='ray')wireSpheres(canvas,pick);
+  else projectArt(kind==='visa'?opt('visa'):'campanile',canvas,pick,'icon');
+  // A drag (moving the Ray Tracer's light, a swipe) is not a click: it shouldn't follow the link.
+  let origin=null,moved=false;
+  pick.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.button===0){moved=false;origin={x:e.clientX,y:e.clientY,time:e.timeStamp}}});
+  pick.addEventListener('pointermove',e=>{if(origin&&e.isPrimary&&Math.hypot(e.clientX-origin.x,e.clientY-origin.y)>5)moved=true});
+  pick.addEventListener('pointerup',e=>{if(origin&&e.timeStamp-origin.time>480)moved=true;origin=null});
+  pick.addEventListener('pointercancel',()=>{origin=null;moved=true});
+  pick.addEventListener('click',e=>{
+    if(e.detail&&moved){e.preventDefault();moved=false;return}
+    if(opt('click')==='overlay'&&pick.dataset.open&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();showProject(pick.dataset.open)}
+  })
+}
 panelHooks.push(deactivate);
 addEventListener('scroll',invalidate,{passive:true});addEventListener('resize',invalidate);
