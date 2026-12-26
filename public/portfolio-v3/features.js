@@ -193,6 +193,18 @@ function bindFeatures(row,toggle,open,{cloth=null,stage=false,ruler=null}={}){
     }else drawings.set(button,projectArt(kind,canvas,button,'icon'))
   }
   const scroller=featureScroller(row,toggle,{stage,ruler});
+  // While a click's selection lasts, the other projects ignore the mouse (no hover), so their clicks land on
+  // the row: route them to the project under the pointer, which takes the selection. A drag is not a click.
+  if(stage){
+    let down=null;
+    row.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+    row.addEventListener('click',e=>{
+      if(!scroller.selected()||e.target.closest('.feature'))return;
+      if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
+      const b=scroller.at(e.clientX,e.clientY);
+      if(b)scroller.centred(b)?open(b.dataset.project):scroller.glide(b)
+    })
+  }
   for(const button of buttons){
     let origin=null,moved=false;
     button.addEventListener('pointerdown',e=>{
@@ -212,7 +224,7 @@ function bindFeatures(row,toggle,open,{cloth=null,stage=false,ruler=null}={}){
     button.addEventListener('click',e=>{
       if(e.detail&&moved){e.preventDefault();return}
       // Enter or Space (no detail) always opens: the keyboard has already brought the project to the centre.
-      if(stage&&e.detail&&!scroller.centred(button)){scroller.glide(button,e);return}
+      if(stage&&e.detail&&!scroller.centred(button)){scroller.glide(button);return}
       open(button.dataset.project)
     })
   }

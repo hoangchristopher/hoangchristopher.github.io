@@ -44,9 +44,9 @@ function featureScroller(row,toggle,{stage=false,ruler=null}={}){
   let resync=false,placed=false,pending=null,current=null;
   // hand: the row was last moved by hand, so projects passing the centre tick.
   // glide: where a smooth centre() is heading; the loop doesn't wrap until it gets there (a copy may lie past the seam).
-  // still: the mouse position at a click that brought a project to the centre. Until the mouse moves from
-  // it, projects that slid under it don't count as hovered, so the clicked project keeps the focus.
-  let hand=false,glide=null,glideUntil=0,still=null;
+  // selected: the project a click brought to the centre. Until the drift moves again only it can be hovered
+  // (or pause the row); a click on another project hands the selection over.
+  let hand=false,glide=null,glideUntil=0,selected=null;
   const gliding=()=>{if(glide!==null&&(Math.abs(row.scrollLeft-glide)<1||performance.now()>glideUntil))glide=null;return glide!==null};
   const fade=()=>{
     const max=row.scrollWidth-row.clientWidth;
@@ -111,9 +111,11 @@ function featureScroller(row,toggle,{stage=false,ruler=null}={}){
   // Only a mouse resting on a project pauses the row, not one in the gaps. Checked every frame, since the row slides under a still mouse.
   const inBox=(r,[x,y])=>x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
   const under=()=>mouse&&items().find(b=>{const r=b.getBoundingClientRect();return r.width&&inBox(r,mouse)});
-  const onProject=()=>!!under();
-  const hoveredNow=()=>still?null:under();
-  function settle(){if(still){still=null;row.classList.remove('still')}}
+  const hoveredNow=()=>{const u=under();return selected&&u!==selected?null:u};
+  const onProject=()=>!!hoveredNow();
+  function select(b){
+    selected?.classList.remove('selected');selected=b;b?.classList.add('selected');row.classList.toggle('locked',!!b)
+  }
   const slotWidth=()=>{const shown=items().filter(b=>b.offsetParent);return shown[1]?shown[1].offsetLeft-shown[0].offsetLeft:shown[0]?.offsetWidth||1};
   // Whether b is the project nearest the centre (within half a slot of it).
   const centred=b=>Math.abs(b.offsetLeft+b.offsetWidth/2-row.scrollLeft-row.clientWidth/2)<slotWidth()/2;
@@ -127,6 +129,8 @@ function featureScroller(row,toggle,{stage=false,ruler=null}={}){
     // Anything else that moved the row (scrollbar, wheel, scrollIntoView) wins; wait before resuming.
     if(Math.abs(row.scrollLeft-set)>2)hold();
     if(t>=holdUntil&&!onProject()&&!focused&&!touching){
+      // The drift moving again ends a click's selection: everything is hoverable once more.
+      if(selected)select(null);
       hand=false;pos=wrap(pos+SPEED*dt/1000,P);row.scrollLeft=pos;set=row.scrollLeft
     }else{
       // Someone is scrolling by hand: follow them, and keep the loop endless at the seam.
@@ -176,11 +180,9 @@ function featureScroller(row,toggle,{stage=false,ruler=null}={}){
     ruler.addEventListener('pointerup',end);ruler.addEventListener('pointercancel',end)
   }
   // The stage repaints on every mouse move too, so hover takes the focus even when the row is still (reduced motion, paused).
-  // Browsers send a mouse move when content scrolls under a still mouse, so only a real move ends still.
-  for(const type of ['pointerenter','pointermove'])row.addEventListener(type,e=>{if(e.pointerType==='mouse'){
-    mouse=[e.clientX,e.clientY];if(still&&Math.hypot(mouse[0]-still[0],mouse[1]-still[1])>2)settle();paintStage()
-  }});
-  row.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){mouse=null;settle();pos=row.scrollLeft;paintStage()}});
+  for(const type of ['pointerenter','pointermove'])row.addEventListener(type,e=>{if(e.pointerType==='mouse'){mouse=[e.clientX,e.clientY];paintStage()}});
+  // With the drift off (paused, reduced motion) it never moves again, so leaving the row ends a selection instead.
+  row.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){mouse=null;if(selected&&(paused||motion.matches))select(null);pos=row.scrollLeft;paintStage()}});
   row.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){touching=true;hand=true}hold()});
   for(const type of ['pointerup','pointercancel'])row.addEventListener(type,()=>{touching=false;hold()});
   row.addEventListener('focusout',e=>{if(!row.contains(e.relatedTarget)){focused=false;pos=row.scrollLeft}});
@@ -215,10 +217,9 @@ function featureScroller(row,toggle,{stage=false,ruler=null}={}){
   motion.addEventListener('change',()=>{last=0;kick()});
   $('#detail').addEventListener('close',()=>{last=0;kick()});
   // centre(b, behavior) brings b to the centre; centred(b) says whether it is the project at the centre.
-  // glide(b, e): a click on b brings it to the centre; the projects that slide under the mouse stay unhovered until it moves.
-  function glide_(b,e){
-    if(e&&e.pointerType!=='touch'&&e.clientX!==undefined){still=[e.clientX,e.clientY];row.classList.add('still')}
-    hand=false;centre(b,motion.matches?'instant':'smooth')
-  }
-  return {centre:(b,behavior)=>{placed=true;hand=false;centre(b,behavior)},centred,glide:glide_}
+  // glide(b): a click on b brings it to the centre and selects it. selected(): that project, or null.
+  // at(x, y): the project under a screen point (the others ignore the mouse while one is selected).
+  function glide_(b){select(b);hand=false;centre(b,motion.matches?'instant':'smooth')}
+  const at=(x,y)=>items().find(b=>{const r=b.getBoundingClientRect();return r.width&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom});
+  return {centre:(b,behavior)=>{placed=true;hand=false;centre(b,behavior)},centred,glide:glide_,selected:()=>selected,at}
 }

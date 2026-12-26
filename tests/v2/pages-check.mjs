@@ -538,18 +538,34 @@ for (const [url, key] of PAGES) {
   record("hover, reduced motion: hovering still moves the focus", f === "cloth", f);
   await page.close();
 }
-// After a click brings a side project to the centre, the projects sliding under the still mouse don't take the
-// focus or play; the first real mouse move hovers again.
+// After a click selects a project (bringing it to the centre), only it can be hovered until the drift moves
+// again; a click on another project hands the selection over; once the drift resumes everything hovers again.
 {
   const { page, errs } = await open("/v2/projects/?select=nerf&view=row"); await sleep(500);
-  const st = (id) => page.evaluate((id) => { const b = document.querySelector(`#stage .feature:not(.copy)[data-project="${id}"]`), art = [...stage.drawings].find(([x]) => x === b)?.[1]; return { focus: b.classList.contains("focus"), on: art?.on }; }, id);
-  const q = await page.$eval('#stage .feature:not(.copy)[data-project="stitching"]', (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.4]; });
+  const st = (id) => page.evaluate((id) => { const b = document.querySelector(`#stage .feature:not(.copy)[data-project="${id}"]`), art = [...stage.drawings].find(([x]) => x === b)?.[1], r = b.parentElement, q = b.getBoundingClientRect(), p = r.getBoundingClientRect(); return { focus: b.classList.contains("focus"), on: art?.on, off: Math.round(q.left + q.width / 2 - p.left - r.clientWidth / 2) }; }, id);
+  const pt = (id) => page.$eval(`#stage .feature:not(.copy)[data-project="${id}"]`, (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.4]; });
+  const L = () => page.$eval("#stage .stage-row", (r) => r.scrollLeft);
+  const q = await pt("stitching");
   await page.mouse.click(q[0], q[1]); await sleep(1000);
-  const s1 = await st("stitching"), r1 = await st("rgb");
-  record("click: the clicked project keeps the focus while others slide under the still mouse", s1.focus && !r1.focus && r1.on === false, JSON.stringify([s1, r1]));
-  await page.mouse.move(q[0] + 12, q[1]); await sleep(200);
-  record("click: moving the mouse again hovers what is under it", (await st("rgb")).focus && (await st("rgb")).on === true, JSON.stringify(await st("rgb")));
-  record("click still: no errors", errs.length === 0, errs.join(" | "));
+  let s1 = await st("stitching"), r1 = await st("rgb");
+  record("select: the clicked project keeps the focus while others slide under the mouse", s1.focus && Math.abs(s1.off) <= 3 && !r1.focus && r1.on === false, JSON.stringify([s1, r1]));
+  await page.mouse.move(q[0] + 12, q[1]); await sleep(80); await page.mouse.move(q[0] + 30, q[1] + 10); await sleep(200);
+  r1 = await st("rgb");
+  record("select: moving over another project doesn't hover it", !r1.focus && r1.on === false, JSON.stringify(r1));
+  const c = await pt("stitching"); await page.mouse.move(c[0], c[1]); await sleep(300);
+  s1 = await st("stitching"); const a1 = await L(); await sleep(2600); const a2 = await L();
+  record("select: the selected project still hovers, and holds the row", s1.focus && s1.on === true && Math.abs(a2 - a1) < 1, JSON.stringify(s1) + " " + a1 + " -> " + a2);
+  // Hand over: click the next project, which ignores hover but still takes clicks.
+  const n = await pt("rgb"); await page.mouse.click(n[0], n[1]); await sleep(1000);
+  const r2 = await st("rgb"), s2 = await st("stitching");
+  record("select: a click on another project hands the selection over and centres it", r2.focus && Math.abs(r2.off) <= 3 && !s2.focus && !(await page.$eval("#detail", (d) => d.open)), JSON.stringify([r2, s2]));
+  // Release: rest over a non-selected project; after the 2 s hold the drift moves, and hover works again.
+  const f = await pt("filters"); await page.mouse.move(f[0], f[1]); await sleep(300);
+  record("select: during the selection a resting mouse elsewhere doesn't hold the row", !(await st("filters")).focus);
+  await sleep(2600);
+  const f2 = await st("filters");
+  record("select: once the drift moves again, hover is back", f2.focus && f2.on === true, JSON.stringify(f2));
+  record("select: no errors", errs.length === 0, errs.join(" | "));
   await page.close();
 }
 // The compact ruler: a long tick for each project 50px apart on the ruler, short ones every 10px, a still
