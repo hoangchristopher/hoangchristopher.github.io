@@ -83,7 +83,8 @@ for (const key of ["work", "projects", "cities", "about"]) {
   record("home: only the hero section", h.sections === "home", h.sections);
   record("home: six hero icons", h.icons === 6, String(h.icons));
   record("home: replay intro present", h.replay);
-  const links = await page.$$eval(".bio-links a", (l) => l.map((a) => a.textContent + "=" + a.getAttribute("href")).join());
+  const links = await page.$$eval(".bio-links a", (l) => l.map((a) => a.getAttribute("aria-label") + "=" + a.getAttribute("href")).join());
+  record("home: contact links are icons", await page.$$eval(".bio-links a", (l) => l.every((a) => a.querySelector("svg") && !a.textContent.trim())));
   record("home: contact links in the bio line", links === "Email=mailto:hoangchristopher@berkeley.edu,GitHub=https://github.com/hoangchristopher,LinkedIn=https://www.linkedin.com/in/hoangchristopher", links);
   record("home: no full footer", !(await page.$(".site-foot")));
   await page.click("#replay"); await sleep(200);
