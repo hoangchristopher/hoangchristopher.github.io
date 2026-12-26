@@ -72,4 +72,19 @@ for(const kind of kinds){
  const r=harness(true),rc=r.makeCanvas(338,238);r.api.projectArt(kind,rc,r.trigger(),'icon');r.start();r.advance(500)
  assert.equal(r.pending(),0,`${kind}: no breathing with reduced motion`)
 }
+// Diffusion at rest: the noise fills a round cloud centred on the canvas, and returns to it after a hover.
+for(const reduced of [false,true]){
+ const h=harness(reduced),d=h.api.PROJECT_ART.diffusion();let pts=[]
+ const g=new Proxy({},{get:(o,n)=>n==='arc'?(x,y)=>pts.push([x,y]):n in o?o[n]:()=>{},set:(o,n,v)=>(o[n]=v,true)})
+ const frames=(ms,st)=>{for(let t=0;t<ms;t+=16){pts=[];d.paint(g,t,{on:0,since:0,rm:reduced,breath:0,hover:0,k:1,...st})}}
+ const check=when=>{
+  const r=pts.map(([x,y])=>Math.hypot(x-300,y-200)),far=Math.max(...r)
+  assert.ok(far<=176,`diffusion ${when}: every particle inside the circle (farthest ${far.toFixed(1)})`)
+  assert.ok(far>=150,`diffusion ${when}: the cloud fills the circle (farthest ${far.toFixed(1)})`)
+  for(const [sx,sy] of [[1,1],[1,-1],[-1,1],[-1,-1]])assert.ok(pts.filter(([x,y])=>(x-300)*sx>0&&(y-200)*sy>0).length>60,`diffusion ${when}: every quadrant filled`)
+ }
+ frames(20000);check('at rest')
+ if(!reduced){d.enter();frames(3000,{on:1});frames(8000);check('after a hover')}
+}
+console.log('projects: diffusion rests in a circle')
 console.log('projects: 4 kinds × 3 modes × 2 motion settings ok, idle breathing ok')

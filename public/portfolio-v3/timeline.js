@@ -1,11 +1,11 @@
 'use strict';
-// Newest first. Vive and NASA have no dates yet, so they sit at the end without one.
+// Newest first; the overlays' Next follows the same order.
 const TIMELINE=[
   ['visa','Software Engineer Intern','Summer 2026','Bellevue, WA'],
   ['sky','Undergraduate Researcher','Nov 2025 – Jan 2026','UC Berkeley'],
   ['boeing','Software Engineer Intern','Summer 2025','Seattle, WA'],
-  ['vive','Enhanced reality','','UC Berkeley'],
-  ['nasa','Community College Aerospace Scholars','','NASA']
+  ['vive','Enhanced reality','2024 – 2025','UC Berkeley'],
+  ['nasa','Community College Aerospace Scholars','2024','NASA']
 ];
 for(const [id,role,when,where] of TIMELINE){
   const li=element($('#timeline'),'li','stop');li.dataset.id=id;

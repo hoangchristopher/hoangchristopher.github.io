@@ -83,11 +83,20 @@ for (const [hash, dest] of [["#work", "/v2/projects/"], ["#about", "/v2/about/"]
   const order = await page.$$eval("#timeline li", (l) => l.map((x) => x.dataset.id).join());
   record("work: five entries, newest first", order === "visa,sky,boeing,vive,nasa", order);
   record("work: dates shown", await page.$eval('#timeline [data-id="sky"] .when', (e) => e.textContent.includes("Nov 2025")));
-  record("work: no dates for Vive or NASA", await page.$$eval('#timeline [data-id="vive"] .when, #timeline [data-id="nasa"] .when', (e) => e.length === 0));
+  record("work: Vive and NASA dated", await page.$$eval('#timeline [data-id="vive"] .when, #timeline [data-id="nasa"] .when', (e) => e.map((x) => x.textContent).join() === "2024 – 2025,2024"));
+  record("work: no NCAS", !(await page.$eval("body", (b) => b.textContent.includes("NCAS"))));
   await page.click('#timeline [data-id="visa"] button'); await sleep(300);
   record("work: entry opens its overlay", await page.$eval("#detailTitle", (t) => t.textContent) === "Visa");
   await page.evaluate(() => [...document.querySelectorAll(".project-foot button")][1].click()); await sleep(300);
   record("work: Next goes to the following job", await page.$eval("#detailTitle", (t) => t.textContent) === "Sky Computing Lab");
+  const chain = ["Sky Computing Lab"];
+  for (let i = 0; i < 4; i++) {
+    await page.evaluate(() => [...document.querySelectorAll(".project-foot button")][1].click()); await sleep(300);
+    chain.push(await page.$eval("#detailTitle", (t) => t.textContent));
+  }
+  record("work: Next follows the timeline", chain.join() === "Sky Computing Lab,Boeing,FHL Vive Center,NASA,Visa", chain.join());
+  record("work: description is the professional one", await page.$eval('meta[name="description"]', (m) => m.content.includes("Sky Computing Lab") && !m.content.includes("photography")));
+  record("work: og tags", await page.$eval('meta[property="og:title"]', (m) => m.content === document.title) && !!(await page.$('meta[property="og:description"]')));
   record("work: no errors", errs.length === 0, errs.join(" | "));
   await page.close();
 }

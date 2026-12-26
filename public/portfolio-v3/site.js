@@ -68,21 +68,21 @@ const items = {
     'I built features for product options, bulk imports and catalog updates across the storefront using React, TypeScript and C#.']
   },
   sky:{
-    title:'Sky Computing Lab',sub:'Undergraduate Researcher · 2025–26',tag:'UC Berkeley · 2025–26',next:'vive',
+    title:'Sky Computing Lab',sub:'Undergraduate Researcher · 2025–26',tag:'UC Berkeley · 2025–26',next:'boeing',
     paragraphs:['I helped move machine learning code into a shared framework. Each pipeline needed to produce comparable results after the migration.',
     'I worked on automated checks and a standardized scoring system for running models across different tasks.']
   },
   vive:{
-    title:'FHL Vive Center',sub:'Enhanced reality · UC Berkeley',tag:'UC Berkeley · Previous affiliation',next:'boeing',
+    title:'FHL Vive Center',sub:'Enhanced reality · 2024–25',tag:'UC Berkeley · 2024–25',next:'nasa',
     paragraphs:['I was part of the FHL Vive Center for Enhanced Reality at UC Berkeley. The center supports research in virtual reality, augmented reality and artificial intelligence.']
   },
   boeing:{
-    title:'Boeing',sub:'Software Engineer Intern · 2025',tag:'Seattle, WA · Summer 2025',next:'nasa',
+    title:'Boeing',sub:'Software Engineer Intern · 2025',tag:'Seattle, WA · Summer 2025',next:'vive',
     paragraphs:['At Boeing I worked on the tools engineers depend on to build and ship software. I integrated unit testing and automatic documentation into the delivery pipeline.',
     'I also set up a cloud development environment in AWS for more than 50 developers.']
   },
   nasa:{
-    title:'NASA NCAS',sub:'Community College Aerospace Scholars',tag:'NASA · Scholar program',next:'visa',
+    title:'NASA',sub:'Community College Aerospace Scholars · 2024',tag:'NASA · Scholar program',next:'visa',
     paragraphs:['While at community college, I participated in NASA Community College Aerospace Scholars, a program for community college students interested in STEM and space exploration.']
   }
 };

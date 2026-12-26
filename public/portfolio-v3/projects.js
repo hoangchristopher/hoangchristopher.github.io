@@ -45,7 +45,8 @@ const DIFFUSION_IMAGES=[
 
 function diffusionArt(){
   const N=420,targets=DIFFUSION_IMAGES.map(p=>artSample(p.paths,N));
-  const parts=[...Array(N).keys()].map(()=>{const x=Math.random()*600,y=Math.random()*400;return {x,y,x0:x,y0:y,vx:0,vy:0,ph:Math.random()*TAU,k:Math.random()}});
+  // At rest the noise fills a disc of radius R around the canvas centre, evenly.
+  const R=170,parts=[...Array(N).keys()].map(()=>{const a=Math.random()*TAU,r=R*Math.sqrt(Math.random()),x=300+r*Math.cos(a),y=200+r*Math.sin(a);return {x,y,x0:x,y0:y,vx:0,vy:0,ph:Math.random()*TAU,k:Math.random()}});
   let which=-1;
   return {
     enter(){which=(which+1)%3},
@@ -62,8 +63,10 @@ function diffusionArt(){
           p.vx+=(Math.random()-.5)*.35+Math.cos(now*.0004+p.ph)*.02;p.vy+=(Math.random()-.5)*.35+Math.sin(now*.0005+p.ph)*.02;
           p.vx*=.94;p.vy*=.94;
           if(pull>0){p.vx+=(tx-p.x)*.045*pull;p.vy+=(ty-p.y)*.045*pull;p.vx*=1-.32*pull;p.vy*=1-.32*pull}
-          p.x+=p.vx;p.y+=p.vy;
-          if(p.x<0)p.x+=600;if(p.x>600)p.x-=600;if(p.y<0)p.y+=400;if(p.y>400)p.y-=400
+          // Outside the disc, a spring pulls the particle back and its outward speed is dropped; a hover lifts the fence.
+          const dx=p.x-300,dy=p.y-200,d=Math.hypot(dx,dy),fence=1-pull;
+          if(d>R&&fence>0){const ux=dx/d,uy=dy/d,out=Math.max(0,p.vx*ux+p.vy*uy),f=fence*((d-R)*.05+out);p.vx-=ux*f;p.vy-=uy*f}
+          p.x+=p.vx;p.y+=p.vy
         }
         g.globalAlpha=.45+.55*(pull>.5?1:p.k);
         g.beginPath();g.arc(p.x+(tx-p.x)*(hint=smooth((.45*st.breath-p.k)/.1)),p.y+(ty-p.y)*hint,(1.5+pull*.4)*artLW,0,TAU);g.fill()
