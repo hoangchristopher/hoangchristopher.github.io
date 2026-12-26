@@ -17,7 +17,7 @@ async function open(url, { width = 1280, height = 900, reduced = false } = {}) {
   await page.goto(base + url, { waitUntil: "networkidle0" }); await sleep(400);
   return { page, errs };
 }
-const PAGES = [["/v2/", "home", "Christopher Hoang · Software Engineer"], ["/v2/projects/", "projects", "Projects · hoang.gg"], ["/v2/work/", "work", "Work · hoang.gg"]];
+const PAGES = [["/v2/", "home", "Christopher Hoang · Software Engineer"], ["/v2/projects/", "projects", "Projects · hoang.gg"], ["/v2/work/", "work", "Work · hoang.gg"], ["/v2/cities/", "cities", "Cities · hoang.gg"], ["/v2/about/", "about", "About · hoang.gg"]];
 // Shared frame on every page.
 for (const [url, key, title] of PAGES) for (const width of [1280, 390]) {
   const { page, errs } = await open(url, { width });
@@ -90,6 +90,17 @@ for (const [hash, dest] of [["#work", "/v2/projects/"], ["#about", "/v2/about/"]
   record("work: Next goes to the following job", await page.$eval("#detailTitle", (t) => t.textContent) === "Sky Computing Lab");
   record("work: no errors", errs.length === 0, errs.join(" | "));
   await page.close();
+}
+{
+  const a = await open("/v2/about/");
+  record("about: bio present", await a.page.$eval("main", (m) => m.textContent.includes("pixel art in Minecraft")));
+  record("about: no photography", !(await a.page.$(".lens")));
+  await a.page.evaluate(() => document.querySelector("main .resume-link").click()); await sleep(200);
+  record("about: View résumé opens", await a.page.$eval("#detail", (d) => d.open));
+  await a.page.close();
+  const c = await open("/v2/cities/");
+  record("cities: coming-soon line", await c.page.$eval("main", (m) => m.textContent.includes("coming soon")));
+  await c.page.close();
 }
 // @@MORE@@ (later tasks insert sections above this line)
 await browser.close();

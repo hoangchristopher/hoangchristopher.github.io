@@ -194,6 +194,7 @@ dialog[open]{animation:appear .28s ease}
 .stop-role{color:var(--secondary);margin:.35em 0 .6em}
 .stop-copy{color:#c4c4c4;line-height:1.7;max-width:62ch;margin-top:.7em}
 .stop-card:hover .stop-title,.stop-card:focus-visible .stop-title{color:var(--blue)}
+.soon{color:var(--quiet);font-size:clamp(1rem,1.18vw,1.4rem);margin-top:1.2em}
 @media(min-aspect-ratio:2/1) and (min-width:1000px){
   :root{--bar:clamp(70px,10svh,110px);--type:min(calc(var(--width)*.082),29svh)}
   #home{gap:3svh;padding-bottom:4.5svh}
