@@ -29,7 +29,7 @@ for (const [url, key, title] of PAGES) for (const width of [1280, 390]) {
   }));
   record(`${key}@${width}: title`, info.title === title, info.title);
   record(`${key}@${width}: nav links`, info.links === "/v2/work/ /v2/projects/ /v2/cities/ /v2/about/", info.links);
-  record(`${key}@${width}: current link`, key === "home" ? info.current.length === 0 : info.current.join() === `/v2/${key}/`, info.current.join());
+  record(`${key}@${width}: current link`, key === "home" ? info.current.join() === "/v2/" : info.current.join() === `/v2/${key}/`, info.current.join());
   await page.evaluate(() => document.querySelector("#bar .resume-link").click()); await sleep(200);
   record(`${key}@${width}: résumé opens`, await page.$eval("#detail", (d) => d.open && !!d.querySelector(".cv")));
   record(`${key}@${width}: no errors`, errs.length === 0, errs.join(" | "));
@@ -106,6 +106,55 @@ for (const [hash, dest] of [["#work", "/v2/projects/"], ["#about", "/v2/about/"]
 for (const [url, key] of PAGES) {
   const { page, errs } = await open(url, { reduced: true });
   record(`${key}: reduced motion, no errors`, errs.length === 0, errs.join(" | "));
+  await page.close();
+}
+// Cross-page "All projects" / "All experience" lands on the list without reopening the overlay.
+{
+  const { page } = await open("/v2/");
+  await page.click('.feature[data-project="nerf"]'); await sleep(300);
+  await Promise.all([page.waitForNavigation({ waitUntil: "networkidle0" }), page.evaluate(() => document.querySelector(".project-foot button").click())]);
+  await sleep(500);
+  const r = await page.evaluate(() => ({ path: location.pathname, open: document.querySelector("#detail").open, active: document.querySelector(".item.active")?.dataset.id }));
+  record("home → All projects: lands on /v2/projects/ with NeRF selected, overlay closed", r.path === "/v2/projects/" && !r.open && r.active === "nerf", JSON.stringify(r));
+  await page.close();
+  const w = await open("/v2/");
+  await w.page.evaluate(() => document.querySelector('[data-org="boeing"]').click()); await sleep(300);
+  await Promise.all([w.page.waitForNavigation({ waitUntil: "networkidle0" }), w.page.evaluate(() => document.querySelector(".project-foot button").click())]);
+  await sleep(500);
+  const q = await w.page.evaluate(() => ({ path: location.pathname, open: document.querySelector("#detail").open, focus: document.activeElement?.closest("[data-id]")?.dataset.id }));
+  record("home → All experience: lands on /v2/work/ with Boeing focused, overlay closed", q.path === "/v2/work/" && !q.open && q.focus === "boeing", JSON.stringify(q));
+  await w.page.close();
+}
+// Work entries: valid markup (no headings inside buttons), one title button each.
+{
+  const { page } = await open("/v2/work/");
+  const m = await page.evaluate(() => ({
+    bad: document.querySelectorAll("#timeline button h2, #timeline button p").length,
+    titles: document.querySelectorAll("#timeline h2 > button").length,
+    name: document.querySelector('#timeline [data-id="boeing"] button').textContent,
+  }));
+  record("work: no headings or paragraphs inside buttons", m.bad === 0 && m.titles === 5 && m.name === "Boeing", JSON.stringify(m));
+  await page.close();
+}
+// Bad hashes do not break the page.
+{
+  const { page, errs } = await open("/v2/projects/#%E0%A4%A");
+  record("projects: malformed hash is ignored", errs.length === 0 && !(await page.$eval("#detail", (d) => d.open)), errs.join(" | "));
+  await page.close();
+  const p2 = await open("/v2/projects/#constructor");
+  record("projects: #constructor is ignored", p2.errs.length === 0 && !(await p2.page.$eval("#detail", (d) => d.open)), p2.errs.join(" | "));
+  await p2.page.close();
+}
+// No JavaScript: nav and skip link stay, empty containers hidden.
+{
+  const page = await browser.newPage(); await page.setJavaScriptEnabled(false); await page.setViewport({ width: 390, height: 800 });
+  await page.goto(base + "/v2/projects/", { waitUntil: "networkidle0" });
+  const v = await page.evaluate(() => {
+    const vis = (e) => e && getComputedStyle(e).display !== "none";
+    const links = [...document.querySelectorAll("#bar nav a")];
+    return { nav: links.length === 4 && links.every((a) => a.getBoundingClientRect().width > 0 && a.getBoundingClientRect().right <= innerWidth), skip: vis(document.querySelector(".skip")), rows: vis(document.querySelector("#rows")), art: vis(document.querySelector("#art")), menu: vis(document.querySelector("#menuButton")) };
+  });
+  record("no-JS phone: nav visible, skip link kept, empty lists hidden", v.nav && v.skip && !v.rows && !v.art && !v.menu, JSON.stringify(v));
   await page.close();
 }
 // @@MORE@@ (later tasks insert sections above this line)

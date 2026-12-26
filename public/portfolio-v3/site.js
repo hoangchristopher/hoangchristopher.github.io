@@ -216,7 +216,7 @@ function showProject(id){
   }
   const home=isWork?'work':'projects';
   pager(isWork?'All experience':'All projects',()=>{
-    if(PAGE===home){shut();window.onItemList?.(id)}else location.href='/v2/'+home+'/#'+id
+    if(PAGE===home){shut();window.onItemList?.(id)}else location.href='/v2/'+home+'/?select='+id
   },'Next · '+items[p.next].title,()=>showProject(p.next));
   makeStudy(id)
 }
@@ -227,7 +227,11 @@ $$('.resume-link').forEach(b=>b.addEventListener('click',showResume));
 
 // Old one-page links forward to their pages; an item id opens its overlay where it can be drawn.
 const OLD={work:'projects',photography:'about',about:'about'};
-const hashId=decodeURIComponent(location.hash.slice(1));
-if(PAGE==='home'&&OLD[hashId])location.replace('/v2/'+OLD[hashId]+'/');
-else if(items[hashId]&&(catFor(hashId)==='experience'||typeof projectArt==='function'))
+let hashId='';
+try{hashId=decodeURIComponent(location.hash.slice(1))}catch{}
+if(PAGE==='home'&&Object.hasOwn(OLD,hashId))location.replace('/v2/'+OLD[hashId]+'/');
+else if(Object.hasOwn(items,hashId)&&(catFor(hashId)==='experience'||typeof projectArt==='function'))
   addEventListener('load',()=>showProject(hashId),{once:true});
+// Arriving from another page's "All ..." button: highlight the entry without opening it.
+const selectId=new URLSearchParams(location.search).get('select');
+if(selectId&&Object.hasOwn(items,selectId))addEventListener('load',()=>window.onItemList?.(selectId),{once:true});
