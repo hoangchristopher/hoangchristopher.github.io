@@ -20,9 +20,10 @@ Simple, satisfying sounds on interaction across the v2 site, in the spirit of al
   - Named sounds (each takes an optional `strength` 0..1 where noted): `tap()`, `open()`, `close()`, `tick()`, `thock()`, `key()`, `whump(strength)`, `shimmer()`, `ping()`, `chime()`, `lock()`, `blip(i)` with `i` 0, 1, 2 rising and 2 also ending on the shared note.
 - Guards on every named sound:
   - nothing plays when `sfx.on` is false or `document.hidden` is true;
-  - each sound has a minimum gap between plays (`tick` and `key` 40 ms; the rest 80 ms, `open`/`close` 150 ms); a call inside the gap is dropped;
+  - every play is its own one-shot voice, so quick repeats overlap; the only floor is 25 ms between plays of the same sound (each blip separately), and a call inside it is dropped (revised after listening; was 40/80/150 ms)
   - a `tap` within 60 ms after any other sound is dropped (the same click already made a sound);
-  - at most 6 sounds sound at once; extra calls are dropped until one ends.
+  - at most 10 sounds sound at once; extra calls are dropped until one ends;
+  - every play varies a little: all of a sound's frequencies shift together by a random ±4% (±1% for `blip` and `chime`, so the notes stay in tune), and its volume is scaled by a random 85–100% (never louder than the base level).
 - Volume tiers: `tap`, `tick`, `ping`, `open`, `close`, `blip`, `key` quietest; `thock`, `whump`, `shimmer`, `chime`, `lock` a little louder. Nothing louder than a quiet click.
 - The setting is saved in `localStorage` under `v2-sound` as `on` or `off`. Missing or unreadable storage means on. Storage errors are caught.
 
@@ -75,7 +76,8 @@ Only deliberate actions make sound: clicks, taps, presses and key presses. Hover
   - each named sound schedules tones once unlocked;
   - silent with sound off;
   - the setting is saved and read back;
-  - the minimum gap drops rapid repeats;
+  - the 25 ms floor drops machine-gun repeats while repeats 25 ms apart overlap;
+  - pitch and volume vary per play within their ranges;
   - the cap of 6 voices holds;
   - silent while `document.hidden`;
   - with no Web Audio, every call is silent and nothing throws.

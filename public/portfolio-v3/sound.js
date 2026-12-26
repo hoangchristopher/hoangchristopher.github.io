@@ -3,9 +3,12 @@
 // Browsers allow audio only after a gesture, so the context is made on the first press or key.
 const sfx=(()=>{
   const KEY='v2-sound',Ctx=window.AudioContext||window.webkitAudioContext;
-  const GAP={tick:40,key:40,open:150,close:150},MAX_VOICES=6;
+  // Each play is its own one-shot voice, so quick repeats overlap; a 25 ms floor only stops machine-gun bursts.
+  const GAP=25,MAX_VOICES=10;
+  // Per-play variation: pitch ±4% (±1% for the musical blips and chime, to stay in tune), volume 85–100%.
+  const DRIFT={blip:.01,chime:.01},PITCH=.04;
   let on=true;try{on=localStorage.getItem(KEY)!=='off'}catch{}
-  let ctx=null,out=null,noiseBuffer=null,voices=0,loud=-1e9,overlay=-1e9;
+  let ctx=null,out=null,noiseBuffer=null,voices=0,loud=-1e9,overlay=-1e9,pitch=1,level=1;
   const last={};
   function unlock(){
     if(!Ctx)return;
@@ -26,15 +29,15 @@ const sfx=(()=>{
   // One enveloped oscillator: fast attack, exponential decay, optional glide to f2.
   function tone(t,f,dur,vol,type='sine',f2=0){
     const o=ctx.createOscillator(),g=ctx.createGain();
-    o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
-    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.type=type;o.frequency.setValueAtTime(f*pitch,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2*pitch,t+dur);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol*level,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
     o.connect(g).connect(out);o.start(t);o.stop(t+dur+.03)
   }
   // A burst of filtered noise, its filter swept from f to f2.
   function noise(t,dur,vol,filter,f,f2=0,q=1){
     const s=ctx.createBufferSource(),b=ctx.createBiquadFilter(),g=ctx.createGain();
-    s.buffer=noiseBuffer;b.type=filter;b.Q.value=q;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+dur);
-    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    s.buffer=noiseBuffer;b.type=filter;b.Q.value=q;b.frequency.setValueAtTime(f*pitch,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2*pitch,t+dur);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol*level,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
     s.connect(b).connect(g).connect(out);s.start(t);s.stop(t+dur+.03)
   }
   const TICK=t=>tone(t,3100,.02,.018,'triangle');
@@ -62,14 +65,15 @@ const sfx=(()=>{
     if(!on||!ctx||document.hidden)return false;
     if(name==='blip')arg=[0,1,2].includes(arg|0)?arg|0:0;
     const now=performance.now(),id=name==='blip'?'blip'+arg:name;
-    if(now-(last[id]??-1e9)<(GAP[name]??80))return false;
+    if(now-(last[id]??-1e9)<GAP)return false;
     // One action, one sound: a tap right after any other sound, or a tick right after the overlay opens or closes, is dropped.
     if(name==='tap'&&now-loud<60||name==='tick'&&now-overlay<60)return false;
     if(voices>=MAX_VOICES)return false;
     last[id]=now;if(name!=='tap')loud=now;if(name==='open'||name==='close')overlay=now;
     const [length,fn]=SOUNDS[name];
     voices++;setTimeout(()=>voices--,length*1000+40);
-    const go=()=>{try{fn(ctx.currentTime+.005,arg)}catch{}};
+    const drift=DRIFT[name]??PITCH,p=1+(Math.random()*2-1)*drift,v=.85+Math.random()*.15;
+    const go=()=>{pitch=p;level=v;try{fn(ctx.currentTime+.005,arg)}catch{}pitch=level=1};
     if(ctx.state==='running')go();else ctx.resume().then(go,()=>{});
     if(Array.isArray(window.__sfxLog))window.__sfxLog.push(id);
     return true

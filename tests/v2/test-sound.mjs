@@ -9,12 +9,14 @@ function harness({audio=true,stored=null,storageThrows=false}={}){
  const listeners={}
  const store={v:stored}
  const localStorage={getItem(k){if(storageThrows)throw new Error('no');return k==='v2-sound'?store.v:null},setItem(k,v){if(storageThrows)throw new Error('no');store.v=v}}
- const param=()=>({value:0,setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){},setTargetAtTime(){}})
+ // Params record what they are set to, so tests can read each voice's pitch and peak volume.
+ const param=()=>({value:0,set:[],ramp:[],setValueAtTime(v){this.set.push(v)},linearRampToValueAtTime(){},exponentialRampToValueAtTime(v){this.ramp.push(v)},setTargetAtTime(){}})
+ const oscs=[],gains=[]
  const node=()=>({connect(n){return n},disconnect(){},gain:param(),frequency:param(),Q:param(),detune:param(),type:'',buffer:null,start(){started++},stop(){}})
  let lastCtx=null
  class FakeContext{constructor(){made++;lastCtx=this;this.state='suspended';this.currentTime=0;this.destination=node();this.sampleRate=8000}
   resume(){this.state='running';return Promise.resolve()}
-  createOscillator(){return node()} createGain(){return node()} createBiquadFilter(){return node()} createBufferSource(){return node()}
+  createOscillator(){const n=node();oscs.push(n);return n} createGain(){const n=node();gains.push(n);return n} createBiquadFilter(){return node()} createBufferSource(){return node()}
   createBuffer(c,n){return {getChannelData:()=>new Float32Array(n)}}}
  const window={__sfxLog:[]}
  if(audio)window.AudioContext=FakeContext
@@ -28,7 +30,7 @@ function harness({audio=true,stored=null,storageThrows=false}={}){
  return {sfx,window,document,store,navigator,setState(v){lastCtx&&(lastCtx.state=v)},ctx:()=>lastCtx,
   gesture(t='pointerdown'){for(const f of listeners[t]||[])f({})},
   advance(ms){now+=ms;for(const t of timers)if(t.f&&t.at<=now){const f=t.f;t.f=null;f()}},
-  made:()=>made,started:()=>started}
+  made:()=>made,started:()=>started,oscs,gains}
 }
 const flush=()=>new Promise(r=>setImmediate(r))
 
@@ -63,9 +65,10 @@ for(const name of NAMES){
 // Minimum gaps.
 {
  const h=harness();h.gesture()
- assert.equal(h.sfx.tick(),true);h.advance(20);assert.equal(h.sfx.tick(),false,'tick inside 40 ms');h.advance(25);assert.equal(h.sfx.tick(),true)
- assert.equal(h.sfx.open(),true);h.advance(100);assert.equal(h.sfx.open(),false,'open inside 150 ms');h.advance(60);assert.equal(h.sfx.open(),true)
- h.advance(500);assert.equal(h.sfx.ping(),true);h.advance(50);assert.equal(h.sfx.ping(),false,'ping inside 80 ms');h.advance(40);assert.equal(h.sfx.ping(),true)
+ // Every sound shares one 25 ms floor, so quick repeats overlap instead of being dropped.
+ assert.equal(h.sfx.tick(),true);h.advance(20);assert.equal(h.sfx.tick(),false,'tick inside 25 ms');h.advance(5);assert.equal(h.sfx.tick(),true,'tick 25 ms later overlaps the first')
+ h.advance(500);assert.equal(h.sfx.open(),true);h.advance(20);assert.equal(h.sfx.open(),false,'open inside 25 ms');h.advance(10);assert.equal(h.sfx.open(),true)
+ h.advance(500);assert.equal(h.sfx.ping(),true);h.advance(30);assert.equal(h.sfx.ping(),true,'pings 30 ms apart both play')
 }
 // A tick right after the overlay opens or closes is dropped (focus moving back to the opener is not a new action).
 {
@@ -89,7 +92,7 @@ for(const name of NAMES){
  assert.equal(h.sfx.blip(0),true);h.advance(70);assert.equal(h.sfx.blip(1),true);h.advance(70);assert.equal(h.sfx.blip(2),true)
  h.advance(500);assert.equal(h.sfx.blip(5),true)
  assert.deepEqual(h.window.__sfxLog,['blip0','blip1','blip2','blip0'])
- h.advance(10);assert.equal(h.sfx.blip(0),false,'blip0 repeats inside 80 ms')
+ h.advance(10);assert.equal(h.sfx.blip(0),false,'blip0 repeats inside 25 ms')
 }
 // iOS: ambient audio session, and an interrupted context is resumed.
 {
@@ -97,12 +100,12 @@ for(const name of NAMES){
  assert.equal(h.navigator.audioSession.type,'ambient')
  h.setState('interrupted');h.gesture();assert.equal(h.ctx().state,'running','interrupted context resumed')
 }
-// At most six voices; one frees when it ends.
+// At most ten voices; one frees when it ends.
 {
  const h=harness();h.gesture()
- const order=['tap','tick','ping','thock','key','lock']
+ const order=['tap','tick','ping','thock','key','lock','whump','shimmer','blip','open']
  for(const n of order)assert.equal(h.sfx[n](),true,`${n} fits`)
- assert.equal(h.sfx.chime(),false,'seventh voice dropped')
+ assert.equal(h.sfx.chime(),false,'eleventh voice dropped')
  h.advance(2000);assert.equal(h.sfx.chime(),true,'free again after the voices end')
 }
 // Hidden tab: silent.
@@ -114,5 +117,21 @@ for(const name of NAMES){
  const h=harness({audio:false});h.gesture()
  for(const name of NAMES)assert.equal(h.sfx[name](1),false)
  assert.equal(h.sfx.toggle(),false);assert.equal(h.sfx.toggle(),true)
+}
+// Every play varies a little: pitch by up to ±4% (±1% for the musical blips and chime), volume between 85% and 100%.
+{
+ const spread=(name,base,peak,cents)=>{
+  const h=harness();h.gesture();const f=[],v=[]
+  for(let i=0;i<60;i++){const o=h.oscs.length,g=h.gains.length;assert.equal(h.sfx[name](0),true);h.advance(2000)
+   f.push(h.oscs[o].frequency.set[0]);v.push(h.gains[g].gain.ramp[0])}
+  const lo=Math.min(...f)/base,hi=Math.max(...f)/base,vlo=Math.min(...v)/peak,vhi=Math.max(...v)/peak
+  assert.ok(lo>=1-cents-1e-9&&hi<=1+cents+1e-9,`${name} pitch within ±${cents*100}%: ${lo.toFixed(3)}–${hi.toFixed(3)}`)
+  assert.ok(hi-lo>cents*.6,`${name} pitch actually varies: ${lo.toFixed(3)}–${hi.toFixed(3)}`)
+  assert.ok(vlo>=.85-1e-9&&vhi<=1+1e-9&&vhi-vlo>.05,`${name} volume 85–100% and varies: ${vlo.toFixed(3)}–${vhi.toFixed(3)}`)
+ }
+ spread('tick',3100,.018,.04)
+ spread('ping',2093,.02,.04)
+ spread('blip',784,.022,.01)
+ spread('chime',1047,.03,.01)
 }
 console.log('sound: engine guards, setting and every named sound ok')
