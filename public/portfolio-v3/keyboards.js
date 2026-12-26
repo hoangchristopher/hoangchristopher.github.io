@@ -111,6 +111,7 @@ function keyboards(canvas,caption){
   function next(){
     const now=performance.now();
     if(leaving||now-start<assembled)return;
+    sfx.thock();
     if(motion.matches){load((bi+1)%boards.length,now);kick();return}
     leaving=now;caption.classList.add('out');kick()
   }
@@ -232,7 +233,7 @@ function keyboards(canvas,caption){
     e.preventDefault();knobTarget+=Math.sign(e.deltaY)*.35
   },{passive:false});
   // While the pointer rests on the board, typing on a real keyboard presses the matching keys.
-  addEventListener('keydown',e=>{if(mouse||document.activeElement===canvas)down.add(e.code)});
+  addEventListener('keydown',e=>{if(mouse||document.activeElement===canvas){down.add(e.code);if(!e.repeat&&!$('#detail').open&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!(document.activeElement===canvas&&(e.key==='Enter'||e.key===' ')))sfx.key()}});
   addEventListener('keyup',e=>down.delete(e.code));
   addEventListener('blur',()=>down.clear());
 

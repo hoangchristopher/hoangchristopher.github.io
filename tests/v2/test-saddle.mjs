@@ -11,6 +11,7 @@ const document={addEventListener(){}},window=document, motion=document, previous
 const requestAnimationFrame=()=>1,matchMedia=()=>({matches:false});
 const smallScreen={matches:false}, $=()=>({...document,getBoundingClientRect:()=>({height:190})});
 class IntersectionObserver{observe(){}}
+const sfx=new Proxy({},{get:()=>()=>true});
 const ResizeObserver=IntersectionObserver;
 ${src}
 return saddle(main,context,little);`)

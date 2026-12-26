@@ -113,6 +113,23 @@ nav.addEventListener('click',e=>{if(e.target.closest('a, .resume-link'))menu(fal
 document.addEventListener('click',e=>{if(!nav.contains(e.target))menu(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('open')){menu(false);$('#menuButton').focus()}});
 smallScreen.addEventListener('change',()=>menu(false));
+// Sound: the switch, and a soft tap for every other button and link.
+const soundSwitch=$('#sound');
+function paintSound(){soundSwitch.setAttribute('aria-pressed',String(sfx.on));soundSwitch.title=sfx.on?'Sound on':'Sound off'}
+soundSwitch.onclick=()=>{sfx.toggle();paintSound()};paintSound();
+// Runs after the element's own handler, so a click that opened or closed the overlay is already heard (sfx drops the tap).
+document.addEventListener('click',e=>{
+  if(e.defaultPrevented)return;
+  const hit=e.target.closest('a[href], button');if(!hit||hit.id==='sound')return;
+  // A link to another page on this site waits a moment so its tap is heard before the page unloads.
+  if(hit.matches('a[href]')&&sfx.tap()&&isPageLink(hit,e)){e.preventDefault();setTimeout(()=>{location.href=hit.href},90)}
+  else if(!hit.matches('a[href]'))sfx.tap()
+});
+function isPageLink(a,e){
+  if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target&&a.target!=='_self'||a.hasAttribute('download'))return false;
+  const url=new URL(a.href,location.href);
+  return url.origin===location.origin&&(url.pathname!==location.pathname||url.search!==location.search)
+}
 let study=null,cleanup=()=>{};
 function stopStudy(){
   study?.destroy();study=null;cleanup();cleanup=()=>{}
@@ -120,11 +137,12 @@ function stopStudy(){
 let lastFocus=null;
 function panel(tag){
   stopStudy();panelHooks.forEach(f=>f());inside.replaceChildren();$('#detailTag').textContent=tag;
-  if(!detail.open){lastFocus=document.activeElement;detail.showModal()}
+  if(!detail.open){lastFocus=document.activeElement;detail.showModal();sfx.open()}
   detail.scrollTop=0;
   $('#dismiss').focus({preventScroll:true})
 }
 function shut(){
+  if(detail.open)sfx.close();
   stopStudy();detail.close();inside.replaceChildren();
   if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});
 }
@@ -168,7 +186,8 @@ function makeStudy(id){
   if(id==='ray'){
     canvas.setAttribute('aria-label','Three spheres reflecting a movable studio light');
     study=spheres(canvas);
-    const input=setRange(ctrl,'Light angle',-135,180,38,v=>v+'°',v=>study.set(v));
+    let lightStep=Math.round(38/15);
+    const input=setRange(ctrl,'Light angle',-135,180,38,v=>v+'°',v=>{study.set(v);const k=Math.round(v/15);if(k!==lightStep){lightStep=k;sfx.tick()}});
     const moveLight=e=>{
       const box=canvas.getBoundingClientRect();input.value=-135+315*clamp((e.clientX-box.left)/box.width);
       input.oninput()
@@ -179,7 +198,7 @@ function makeStudy(id){
     canvas.setAttribute('aria-label','A saddle mesh with four spring-mounted anchors');
     study=saddle(canvas,'demo');
     setRange(ctrl,'Restoring force',25,200,100,v=>v+'%',v=>{study.spring=v/100});
-    const nudge=element(ctrl,'button','switch');nudge.textContent='Ripple';nudge.onclick=()=>study.impulse();
+    const nudge=element(ctrl,'button','switch');nudge.textContent='Ripple';nudge.onclick=()=>{study.impulse();sfx.whump(.7)};
     if(motion.matches){nudge.hidden=true;ctrl.hidden=true}
   }else if(id in PROJECT_ART){
     const [label,action]={
@@ -216,7 +235,7 @@ function showProject(id){
   }
   const home=isWork?'work':'projects';
   pager(isWork?'All experience':'All projects',()=>{
-    if(PAGE===home){shut();window.onItemList?.(id)}else location.href='/v2/'+home+'/?select='+id
+    if(PAGE===home){shut();window.onItemList?.(id)}else{sfx.close();setTimeout(()=>{location.href='/v2/'+home+'/?select='+id},90)}
   },'Next · '+items[p.next].title,()=>showProject(p.next));
   makeStudy(id)
 }

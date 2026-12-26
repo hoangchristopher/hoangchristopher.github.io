@@ -14,9 +14,19 @@ async function open(url, { width = 1280, height = 900, reduced = false } = {}) {
   await page.setViewport({ width, height });
   if (reduced) await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
   await page.evaluateOnNewDocument(() => { try { sessionStorage.setItem("apertureShown", "1"); } catch {} });
+  await page.evaluateOnNewDocument(() => {
+    window.__sfxLog = [];
+    const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {} });
+    const node = () => ({ connect(n) { return n; }, disconnect() {}, gain: param(), frequency: param(), Q: param(), type: "", buffer: null, start() {}, stop() {} });
+    window.AudioContext = class { constructor() { this.state = "running"; this.currentTime = 0; this.sampleRate = 8000; this.destination = node(); }
+      resume() { return Promise.resolve(); } createOscillator() { return node(); } createGain() { return node(); } createBiquadFilter() { return node(); } createBufferSource() { return node(); }
+      createBuffer(c, n) { return { getChannelData: () => new Float32Array(n) }; } };
+  });
   await page.goto(base + url, { waitUntil: "networkidle0" }); await sleep(400);
   return { page, errs };
 }
+const log = (page) => page.evaluate(() => window.__sfxLog.slice());
+const clearLog = (page) => page.evaluate(() => { window.__sfxLog.length = 0; });
 const PAGES = [["/v2/", "home", "Christopher Hoang · Software Engineer"], ["/v2/projects/", "projects", "Projects · hoang.gg"], ["/v2/work/", "work", "Work · hoang.gg"], ["/v2/cities/", "cities", "Cities · hoang.gg"], ["/v2/about/", "about", "About · hoang.gg"]];
 // Shared frame on every page.
 for (const [url, key, title] of PAGES) for (const width of [1280, 390]) {
@@ -208,6 +218,173 @@ for (const [url, key] of PAGES) {
   });
   record("no-JS phone: nav visible, skip link kept, empty lists hidden", v.nav && v.skip && !v.rows && !v.art && !v.menu, JSON.stringify(v));
   await page.close();
+}
+// Sound: the switch, taps and overlay open and close.
+{
+  const { page, errs } = await open("/v2/work/");
+  await page.mouse.click(5, 5); await clearLog(page);
+  const sw = await page.$eval("#sound", (b) => [b.getAttribute("aria-pressed"), b.getAttribute("aria-label"), b.title].join());
+  record("sound: switch in the bar, on by default", sw === "true,Sound,Sound on", sw);
+  await page.click('#timeline [data-id="visa"] button'); await sleep(300);
+  record("sound: opening an overlay plays open, without a tap", (await log(page)).join() === "open", (await log(page)).join());
+  await clearLog(page); await sleep(200);
+  await page.evaluate(() => [...document.querySelectorAll(".project-foot button")][1].click()); await sleep(200);
+  record("sound: Next taps", (await log(page)).join() === "tap", (await log(page)).join());
+  await clearLog(page); await sleep(200);
+  await page.click("#dismiss"); await sleep(200);
+  record("sound: Close plays close, without a tap", (await log(page)).join() === "close", (await log(page)).join());
+  await page.click('#timeline [data-id="visa"] button'); await sleep(300); await clearLog(page); await sleep(200);
+  await page.keyboard.press("Escape"); await sleep(200);
+  record("sound: Escape plays close", (await log(page)).join() === "close", (await log(page)).join());
+  await clearLog(page); await sleep(200);
+  await page.click("#sound"); await sleep(100);
+  const off = await page.$eval("#sound", (b) => [b.getAttribute("aria-pressed"), b.title].join());
+  record("sound: switch turns off, silently", off === "false,Sound off" && (await log(page)).length === 0, off + " " + (await log(page)).join());
+  await page.click('#timeline [data-id="visa"] button'); await sleep(300); await page.click("#dismiss"); await sleep(200);
+  record("sound: off means silent", (await log(page)).length === 0, (await log(page)).join());
+  await page.reload({ waitUntil: "networkidle0" }); await sleep(300);
+  record("sound: off holds after a reload", await page.$eval("#sound", (b) => b.getAttribute("aria-pressed")) === "false");
+  await page.goto(base + "/v2/about/", { waitUntil: "networkidle0" }); await sleep(300);
+  record("sound: off holds on another page", await page.$eval("#sound", (b) => b.getAttribute("aria-pressed")) === "false");
+  await page.mouse.click(5, 5); await clearLog(page);
+  await page.click("#sound"); await sleep(100);
+  record("sound: turning on plays one tap", (await log(page)).join() === "tap" && await page.$eval("#sound", (b) => b.getAttribute("aria-pressed")) === "true", (await log(page)).join());
+  await clearLog(page); await sleep(200);
+  await page.click(".site-foot .bottom-row a"); await sleep(100);
+  record("sound: a plain link taps", (await log(page)).join() === "tap", (await log(page)).join());
+  record("sound: no errors", errs.length === 0, errs.join(" | "));
+  await page.close();
+  const phone = await open("/v2/work/", { width: 390, height: 844 });
+  await phone.page.click("#menuButton"); await sleep(200);
+  record("sound: switch in the phone menu", await phone.page.$eval("#sound", (b) => b.getBoundingClientRect().width > 0 && getComputedStyle(b).visibility !== "hidden"));
+  await phone.page.close();
+}
+
+// Sound: hero toys.
+{
+  const { page, errs } = await open("/v2/", { width: 1440, height: 900 });
+  await page.mouse.click(5, 5); await page.click('.features-toggle'); await sleep(100); await clearLog(page);
+  const heard = async (fn, ms = 300) => { await clearLog(page); await sleep(120); await fn(); await sleep(ms); return (await log(page)).filter((s) => s !== "tap"); };
+  let s = await heard(async () => { await page.focus('.feature[data-project="ray"]'); await page.keyboard.press("ArrowRight"); });
+  record("sound: ray tracer arrow ticks", s.includes("tick"), s.join());
+  s = await heard(async () => { await page.focus('.feature[data-project="cloth"]'); await page.keyboard.press("ArrowLeft"); });
+  record("sound: cloth arrow whumps", s.includes("whump"), s.join());
+  s = await heard(async () => {
+    for (const k of ["diffusion", "stitching", "rgb", "nerf"]) { await page.hover(`.feature[data-project="${k}"]`); await sleep(2500); }
+    const r = await page.$eval('.feature[data-project="ray"] canvas', (c) => { const b = c.getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; });
+    for (let i = 0; i <= 10; i++) await page.mouse.move(r[0] + r[2] * i / 10, r[1] + r[3] / 2);
+  }, 2000);
+  record("sound: hovering the hero drawings is silent", s.length === 0, s.join());
+  await page.mouse.move(5, 5); await sleep(2200);
+  s = await heard(async () => { await page.focus("#keyboard"); await page.keyboard.press("Enter"); });
+  record("sound: keyboard press thocks, without a key click", s.includes("thock") && !s.includes("key"), s.join());
+  s = await heard(async () => { await page.focus("#keyboard"); await page.keyboard.press("KeyA"); });
+  record("sound: real typing clicks keys", s.includes("key"), s.join());
+  {
+    await page.mouse.move(5, 5); await sleep(2200); await clearLog(page);
+    const c = await page.$eval('.feature[data-project="cloth"]', (b) => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    await page.mouse.move(...c); await page.mouse.down(); await page.mouse.move(c[0] + 30, c[1] + 10, { steps: 5 }); await page.mouse.up(); await sleep(300);
+    const d = await log(page);
+    record("sound: dragging a hero icon does not tap", !d.includes("tap"), d.join());
+  }
+  {
+    const demo = async (k, ms) => {
+      await page.mouse.move(5, 5); await page.evaluate((k) => document.querySelector(`.feature[data-project="${k}"]`).click(), k); await sleep(400);
+      await clearLog(page); await sleep(120);
+      await page.evaluate(() => [...document.querySelectorAll("#inside .switch")].find((b) => b.hasAttribute("aria-pressed")).click()); await sleep(ms);
+      const heard = (await log(page)).filter((x) => x !== "tap"); await page.keyboard.press("Escape"); await sleep(300); return heard;
+    };
+    let d = await demo("diffusion", 400); record("sound: Denoise shimmers", d.includes("shimmer"), d.join());
+    d = await demo("stitching", 2500); record("sound: Stitch locks", d.includes("lock"), d.join());
+    d = await demo("rgb", 2500); record("sound: Align blips", ["blip0", "blip1", "blip2"].every((b) => d.includes(b)), d.join());
+    d = await demo("nerf", 9000); record("sound: Cast rays pings then chimes", d.filter((x) => x === "ping").length >= 5 && d.includes("chime"), d.join());
+  }
+  record("sound: toys, no errors", errs.length === 0, errs.join(" | "));
+  await page.close();
+}
+// Sound: list ticks, and silence when nothing is done or sound is off.
+{
+  const { page, errs } = await open("/v2/projects/");
+  await page.mouse.click(5, 5); await clearLog(page);
+  await page.hover('#rows .item[data-id="cloth"]'); await sleep(100); await page.hover('#rows .item[data-id="nerf"]'); await sleep(100);
+  record("sound: hovering the Projects list is silent", (await log(page)).length === 0, (await log(page)).join());
+  await page.focus('#rows .item[data-id="ray"]'); await sleep(150); await clearLog(page);
+  await page.keyboard.press("Tab"); await sleep(150); await page.keyboard.press("Tab"); await sleep(150);
+  record("sound: tabbing through the Projects list ticks", (await log(page)).filter((s) => s === "tick").length === 2, (await log(page)).join());
+  record("sound: list, no errors", errs.length === 0, errs.join(" | "));
+  await page.close();
+  const work = await open("/v2/work/", { width: 1280, height: 600 });
+  await work.page.mouse.click(5, 5); await clearLog(work.page);
+  for (let i = 0; i < 12; i++) { await work.page.mouse.wheel({ deltaY: 120 }); await sleep(120); }
+  record("sound: scrolling Work is silent", (await log(work.page)).length === 0, (await log(work.page)).join());
+  record("sound: work, no errors", work.errs.length === 0, work.errs.join(" | "));
+  await work.page.close();
+  const home = await open("/v2/", { width: 1440, height: 900 });
+  await home.page.mouse.click(5, 5); await clearLog(home.page);
+  const on = await home.page.$eval('.feature[data-project="cloth"]', (b) => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  await home.page.mouse.move(...on); await sleep(200);
+  record("sound: the Home row stopping under the mouse is silent", (await log(home.page)).length === 0, (await log(home.page)).join());
+  await home.page.mouse.move(5, 5); await sleep(300); await clearLog(home.page); await sleep(10000);
+  record("sound: idle breathing and scrollers are silent", (await log(home.page)).length === 0, (await log(home.page)).join());
+  await home.page.click("#sound"); await clearLog(home.page);
+  await home.page.focus('.feature[data-project="cloth"]'); await home.page.keyboard.press("ArrowLeft");
+  await home.page.hover('.feature[data-project="rgb"]'); await sleep(2500);
+  await home.page.focus("#keyboard"); await home.page.keyboard.press("KeyA"); await home.page.keyboard.press("Enter"); await sleep(300);
+  await home.page.click('.feature[data-project="nerf"]'); await sleep(300); await home.page.keyboard.press("Escape"); await sleep(300);
+  record("sound: everything is silent with sound off", (await log(home.page)).length === 0, (await log(home.page)).join());
+  await home.page.click("#sound");
+  record("sound: home silence, no errors", home.errs.length === 0, home.errs.join(" | "));
+  await home.page.close();
+}
+// Sound: every way into an overlay plays only "open", and every way out only "close".
+{
+  const only = async (page, fn, want, ms = 350) => { await sleep(250); await clearLog(page); await fn(); await sleep(ms); const got = (await log(page)).join(); return [got === want, got]; };
+  const shut = (page) => page.evaluate(() => document.querySelector("#dismiss").click());
+  const { page, errs } = await open("/v2/", { width: 1440, height: 900 });
+  await page.mouse.click(5, 5); await page.click(".features-toggle"); await sleep(100);
+  for (const k of ["ray", "cloth", "diffusion", "nerf", "stitching", "rgb"]) {
+    await page.$eval(`.feature[data-project="${k}"]:not(.copy)`, (b) => b.scrollIntoView({ inline: "center", block: "nearest" })); await sleep(150);
+    const [ok, got] = await only(page, () => page.click(`.feature[data-project="${k}"]:not(.copy)`), "open");
+    record(`sound: clicking the ${k} icon plays only open`, ok, got);
+    const [ok2, got2] = await only(page, () => shut(page), "close");
+    record(`sound: closing ${k} plays only close`, ok2, got2);
+  }
+  let r = await only(page, () => page.click('[data-org="boeing"]'), "open"); record("sound: a Previously logo plays only open", ...r);
+  r = await only(page, () => page.keyboard.press("Escape"), "close"); record("sound: Escape plays only close", ...r);
+  r = await only(page, () => page.click("#bar .resume-link"), "open"); record("sound: Résumé plays only open", ...r);
+  await shut(page); await sleep(300);
+  await page.click('.feature[data-project="nerf"]:not(.copy)'); await sleep(400);
+  await page.evaluate(() => addEventListener("pagehide", () => sessionStorage.setItem("leftWith", window.__sfxLog.join())));
+  await clearLog(page);
+  await Promise.all([page.waitForNavigation({ waitUntil: "networkidle0" }), page.evaluate(() => [...document.querySelectorAll(".project-foot button")][0].click())]);
+  const left = await page.evaluate(() => sessionStorage.getItem("leftWith"));
+  record("sound: All projects to another page plays only close", left === "close", String(left));
+  record("sound: openers on Home, no errors", errs.length === 0, errs.join(" | "));
+  await page.close();
+  const p2 = await open("/v2/projects/");
+  await p2.page.mouse.click(5, 5);
+  r = await only(p2.page, () => p2.page.click('#rows .item[data-id="cloth"]'), "open"); record("sound: a Projects row plays only open", ...r);
+  r = await only(p2.page, () => p2.page.evaluate(() => [...document.querySelectorAll(".project-foot button")][0].focus()).then(() => p2.page.keyboard.press("Enter")), "close");
+  record("sound: All projects on the same page plays only close", ...r);
+  r = await only(p2.page, () => p2.page.click("#art"), "open"); record("sound: the Projects preview plays only open", ...r);
+  await shut(p2.page); await p2.page.close();
+  const w = await open("/v2/work/");
+  await w.page.mouse.click(5, 5);
+  r = await only(w.page, () => w.page.click('#timeline [data-id="sky"] button'), "open"); record("sound: a Work entry plays only open", ...r);
+  await shut(w.page); await w.page.close();
+  const a = await open("/v2/about/");
+  await a.page.mouse.click(5, 5);
+  r = await only(a.page, () => a.page.click("main .resume-link"), "open"); record("sound: View résumé plays only open", ...r);
+  await a.page.close();
+  // A nav link holds the page change ~90 ms so its tap is heard first.
+  const n = await open("/v2/work/");
+  await n.page.mouse.click(5, 5); await sleep(200); await clearLog(n.page);
+  await n.page.evaluate(() => addEventListener("pagehide", () => sessionStorage.setItem("leftWith", window.__sfxLog.join() + "@" + Math.round(performance.now() - window.__clickedAt))));
+  await n.page.evaluate(() => document.addEventListener("click", () => { window.__clickedAt = performance.now(); }, true));
+  await Promise.all([n.page.waitForNavigation({ waitUntil: "networkidle0" }), n.page.click('#bar nav a[href="/v2/about/"]')]);
+  const [heardNav, after] = String(await n.page.evaluate(() => sessionStorage.getItem("leftWith"))).split("@");
+  record("sound: a nav link taps, then changes page after the tap", heardNav === "tap" && +after >= 80 && n.page.url().endsWith("/v2/about/"), heardNav + " @" + after + "ms " + n.page.url());
+  await n.page.close();
 }
 // @@MORE@@ (later tasks insert sections above this line)
 await browser.close();

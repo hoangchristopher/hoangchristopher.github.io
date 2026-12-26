@@ -152,7 +152,7 @@ function wireSpheres(canvas,button){
     if(!e.key.startsWith('Arrow'))return;
     e.preventDefault();target[0]=1;
     const horizontal=e.key==='ArrowLeft'||e.key==='ArrowRight',i=horizontal?1:2;
-    target[i]=clamp(target[i]+(e.key==='ArrowLeft'||e.key==='ArrowUp'?-.26:.26),-1,1);request()
+    target[i]=clamp(target[i]+(e.key==='ArrowLeft'||e.key==='ArrowUp'?-.26:.26),-1,1);sfx.tick();request()
   });
   window.addEventListener('blur',rest);
   document.addEventListener('visibilitychange',request);
@@ -239,7 +239,7 @@ function bindFeatures(sculpture,open){
       button.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')cloth.impulse(.24)});
       button.addEventListener('focus',()=>{if(button.matches(':focus-visible'))cloth.impulse(.35)});
       button.addEventListener('keydown',e=>{
-        if(e.key.startsWith('Arrow')&&!e.repeat){e.preventDefault();cloth.impulse(.7)}
+        if(e.key.startsWith('Arrow')&&!e.repeat){e.preventDefault();cloth.impulse(.7);sfx.whump(.7)}
       })
     }else projectArt(kind,canvas,button,'icon')
   }

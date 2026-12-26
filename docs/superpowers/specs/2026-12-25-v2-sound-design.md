@@ -20,9 +20,11 @@ Simple, satisfying sounds on interaction across the v2 site, in the spirit of al
   - Named sounds (each takes an optional `strength` 0..1 where noted): `tap()`, `open()`, `close()`, `tick()`, `thock()`, `key()`, `whump(strength)`, `shimmer()`, `ping()`, `chime()`, `lock()`, `blip(i)` with `i` 0, 1, 2 rising and 2 also ending on the shared note.
 - Guards on every named sound:
   - nothing plays when `sfx.on` is false or `document.hidden` is true;
-  - each sound has a minimum gap between plays (`tick` and `key` 40 ms; the rest 80 ms, `open`/`close` 150 ms); a call inside the gap is dropped;
-  - at most 6 sounds sound at once; extra calls are dropped until one ends.
-- Volume tiers: `tap`, `tick`, `ping`, `blip`, `key` quietest; `open`, `close`, `thock`, `whump`, `shimmer`, `chime`, `lock` a little louder. Nothing louder than a quiet click.
+  - every play is its own one-shot voice, so quick repeats overlap; the only floor is 25 ms between plays of the same sound (each blip separately), and a call inside it is dropped (revised after listening; was 40/80/150 ms)
+  - a `tap` within 60 ms after any other sound is dropped (the same click already made a sound);
+  - at most 10 sounds sound at once; extra calls are dropped until one ends;
+  - every play varies a little: all of a sound's frequencies shift together by a random ±4% (±1% for `blip` and `chime`, so the notes stay in tune), and its volume is scaled by a random 85–100% (never louder than the base level).
+- Volume tiers: `tap`, `tick`, `ping`, `open`, `close`, `blip`, `key` quietest; `thock`, `whump`, `shimmer`, `chime`, `lock` a little louder. Nothing louder than a quiet click.
 - The setting is saved in `localStorage` under `v2-sound` as `on` or `off`. Missing or unreadable storage means on. Storage errors are caught.
 
 ### The switch
@@ -42,28 +44,30 @@ Simple, satisfying sounds on interaction across the v2 site, in the spirit of al
 ### Clicks and overlays
 
 - `tap`: bar nav links, the mark, Résumé, Next, All projects / All experience, the pause toggles, the contact icons, Replay intro, Close, the résumé's Print button, View résumé on About.
-- `open`: whenever the `#detail` overlay opens (project, job, résumé, "Previously" logos, hero icons). A short rising whoosh, about 0.3 s.
-- `close`: whenever it closes (Close, Escape, backdrop). The same whoosh falling.
-- Page changes: nav links play only `tap`.
+- `open`: whenever the `#detail` overlay opens (project, job, résumé, "Previously" logos, hero icons). It uses the same sound as `tick` (chosen after listening).
+- `close`: whenever it closes (Close, Escape, backdrop). It uses the same sound as `ping` (chosen after listening).
+- Page changes: links to another page on the site play `tap` and hold the page change about 90 ms so the tap is heard before the page unloads (no hold when sound is off or the tap was dropped, or for new-tab and modified clicks). "All projects" / "All experience" to another page plays `close` and holds the same way.
+- One action, one sound: every way into the overlay plays only `open`, every way out only `close`; a `tick` within 60 ms after `open`/`close` is dropped (focus returning to the opener).
 
 ### Hero toys
 
-The same sounds play wherever a drawing appears: the Home icons, the Projects page preview and the overlay studies.
+Only deliberate actions make sound: clicks, taps, presses and key presses. Hovering, focusing by mouse, touch holds and scrolling are silent (revised 2026-12-25 at Christopher's request).
 
-- Ray Tracer (Home icon and its study): `tick` each time the light target crosses a step as the pointer moves (steps of 0.26 on each axis, matching the arrow-key step); one `tick` per arrow-key press.
-- Cloth: `whump(strength)` on a drag and on an arrow-key ripple, scaled by the impulse; a bigger ripple is a little louder and deeper.
-- Keyboard: `thock` when a click or Enter/Space shows the next board; `key` for each real key press while the pointer rests on the board or it has focus, with slight random pitch; `tick` per knob wheel step.
-- Diffusion: `shimmer` when it turns on (hover, focus, touch hold, study toggle).
-- NeRF: `ping` as each teapot piece is built; `chime` when the tenth piece completes.
-- Stitching: `lock` when the photos lock together.
-- RGB: `blip(0)`, `blip(1)`, `blip(2)` as the red, green and blue layers line up.
-- They replay on each new hover. With reduced motion the drawings jump to their end state, so only the final sound plays: `lock`, `chime`, or `blip(2)`; diffusion still plays `shimmer`.
+- Ray Tracer: one `tick` per arrow-key press on the Home icon. Moving the pointer over it is silent. In the overlay study the light slider and canvas drag `tick` whenever the angle crosses a 15 degree step (about 0.26 rad).
+- Cloth: `whump(strength)` on an arrow-key ripple and on the study's Ripple button; a bigger ripple is a little louder and deeper. Pressing or dragging the cloth is silent, so clicking the cloth icon plays only `open`.
+- Keyboard: `thock` when a click or Enter/Space shows the next board; `key` for each real key press while the pointer rests on the board or it has focus, with slight random pitch (kept deliberately). The knob wheel is silent.
+- Diffusion, NeRF, stitching and RGB sound only when a click turns them on: the overlay study's button (Denoise, Cast rays, Stitch, Align). Hovering, focus and touch holds on the Home icons, the Projects preview or the study are silent.
+  - Diffusion: `shimmer` when it turns on.
+  - NeRF: `ping` as each teapot piece is built; `chime` when the tenth piece completes.
+  - Stitching: `lock` when the photos lock together.
+  - RGB: `blip(0)`, `blip(1)`, `blip(2)` as the red, green and blue layers line up.
+  - With reduced motion the drawings jump to their end state, so only the final sound plays: `lock`, `chime`, or `blip(2)`; diffusion still plays `shimmer`.
 
-### Scrolling and hovering
+### Lists
 
-- Projects list: `tick` each time the highlighted row changes (hover or focus).
-- Work timeline: `tick` as each entry crosses the middle of the viewport while scrolling, either direction.
-- Home project row: `tick` when the mouse lands on a project (the moment it starts pausing the row).
+- Projects list: `tick` when a row takes keyboard focus (Tab or arrows, `:focus-visible`). Hovering rows is silent.
+- Work timeline: scrolling is silent.
+- Home project row: silent; it only pauses under the mouse.
 
 ## 3. Testing
 
@@ -72,14 +76,16 @@ The same sounds play wherever a drawing appears: the Home icons, the Projects pa
   - each named sound schedules tones once unlocked;
   - silent with sound off;
   - the setting is saved and read back;
-  - the minimum gap drops rapid repeats;
+  - the 25 ms floor drops machine-gun repeats while repeats 25 ms apart overlap;
+  - pitch and volume vary per play within their ranges;
   - the cap of 6 voices holds;
   - silent while `document.hidden`;
   - with no Web Audio, every call is silent and nothing throws.
 - `tests/v2/pages-check.mjs`: an injected recording stand-in for `AudioContext` plus a hook that logs which named sound played. Each interaction asserts its sound:
   - nav `tap`, overlay `open` and `close`;
-  - keyboard `thock` and real-key `key`, cloth `whump`, ray tracer arrow `tick`, each project hover's sound;
-  - Projects list `tick`, Work scroll `tick`;
+  - keyboard `thock` and real-key `key`, cloth `whump`, ray tracer arrow `tick`, each study button's sound;
+  - hovering the hero drawings, the Projects list and the Home row, and scrolling Work, are silent;
+  - Projects list keyboard-focus `tick`;
   - the switch in the bar and in the phone menu, its label, and the choice holding across a reload and another page;
   - with sound off, all of the above are silent;
   - idle breathing and auto-scrollers stay silent over 10 s.
