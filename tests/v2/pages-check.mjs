@@ -538,6 +538,18 @@ for (const [url, key] of PAGES) {
   record("hover, reduced motion: hovering still moves the focus", f === "cloth", f);
   await page.close();
 }
+// After a click brings a side project to the centre, the drift only stops for the glide plus CLICK_HOLD (250 ms).
+{
+  const { page, errs } = await open("/v2/projects/?select=nerf&view=row"); await sleep(500);
+  const L = () => page.$eval("#stage .stage-row", (r) => r.scrollLeft);
+  const q = await page.$eval('#stage .feature:not(.copy)[data-project="stitching"]', (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.4]; });
+  await page.mouse.click(q[0], q[1]); await page.mouse.move(640, 880); await sleep(1300);
+  const a = await L(); await sleep(500); const b = await L();
+  const f = await page.evaluate(() => document.querySelector("#stage .feature.focus")?.dataset.project);
+  record("click: the drift picks up again soon after the glide, not 4 s later", f === "stitching" && b - a > 5, f + " " + a + " -> " + b);
+  record("click hold: no errors", errs.length === 0, errs.join(" | "));
+  await page.close();
+}
 // The compact ruler: a long tick for each project 50px apart on the ruler, short ones every 10px, a still
 // centre mark; the ticks slide as the row moves; clicking a long tick centres its project; dragging moves
 // the row a slot per 50px; scrolling by hand ticks as projects pass the mark.
