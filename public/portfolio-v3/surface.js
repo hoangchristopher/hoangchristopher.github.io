@@ -98,7 +98,6 @@ function saddle(canvas,context='hero',miniature=null){
     on(area,'pointerdown',e=>{
       if(!e.isPrimary||e.button!==0||pointer.id!==null)return;
       affect(e);pointer.down=true;pointer.id=e.pointerId;pointer.grab=nearAnchor();
-      sfx.whump(pointer.grab?.6:.35);
       pointer.startX=pointer.x;pointer.startY=pointer.y;
       if(demo||compact||pointer.grab)surface.setPointerCapture(e.pointerId);
       if(pointer.grab)surface.style.cursor='grabbing'

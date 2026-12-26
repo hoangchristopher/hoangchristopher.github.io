@@ -5,7 +5,7 @@ const sfx=(()=>{
   const KEY='v2-sound',Ctx=window.AudioContext||window.webkitAudioContext;
   const GAP={tick:40,key:40,open:150,close:150},MAX_VOICES=6;
   let on=true;try{on=localStorage.getItem(KEY)!=='off'}catch{}
-  let ctx=null,out=null,noiseBuffer=null,voices=0,loud=-1e9;
+  let ctx=null,out=null,noiseBuffer=null,voices=0,loud=-1e9,overlay=-1e9;
   const last={};
   function unlock(){
     if(!Ctx)return;
@@ -63,9 +63,10 @@ const sfx=(()=>{
     if(name==='blip')arg=[0,1,2].includes(arg|0)?arg|0:0;
     const now=performance.now(),id=name==='blip'?'blip'+arg:name;
     if(now-(last[id]??-1e9)<(GAP[name]??80))return false;
-    if(name==='tap'&&now-loud<60)return false;
+    // One action, one sound: a tap right after any other sound, or a tick right after the overlay opens or closes, is dropped.
+    if(name==='tap'&&now-loud<60||name==='tick'&&now-overlay<60)return false;
     if(voices>=MAX_VOICES)return false;
-    last[id]=now;if(name!=='tap')loud=now;
+    last[id]=now;if(name!=='tap')loud=now;if(name==='open'||name==='close')overlay=now;
     const [length,fn]=SOUNDS[name];
     voices++;setTimeout(()=>voices--,length*1000+40);
     const go=()=>{try{fn(ctx.currentTime+.005,arg)}catch{}};

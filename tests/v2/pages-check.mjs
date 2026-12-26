@@ -336,6 +336,56 @@ for (const [url, key] of PAGES) {
   record("sound: home silence, no errors", home.errs.length === 0, home.errs.join(" | "));
   await home.page.close();
 }
+// Sound: every way into an overlay plays only "open", and every way out only "close".
+{
+  const only = async (page, fn, want, ms = 350) => { await sleep(250); await clearLog(page); await fn(); await sleep(ms); const got = (await log(page)).join(); return [got === want, got]; };
+  const shut = (page) => page.evaluate(() => document.querySelector("#dismiss").click());
+  const { page, errs } = await open("/v2/", { width: 1440, height: 900 });
+  await page.mouse.click(5, 5); await page.click(".features-toggle"); await sleep(100);
+  for (const k of ["ray", "cloth", "diffusion", "nerf", "stitching", "rgb"]) {
+    await page.$eval(`.feature[data-project="${k}"]:not(.copy)`, (b) => b.scrollIntoView({ inline: "center", block: "nearest" })); await sleep(150);
+    const [ok, got] = await only(page, () => page.click(`.feature[data-project="${k}"]:not(.copy)`), "open");
+    record(`sound: clicking the ${k} icon plays only open`, ok, got);
+    const [ok2, got2] = await only(page, () => shut(page), "close");
+    record(`sound: closing ${k} plays only close`, ok2, got2);
+  }
+  let r = await only(page, () => page.click('[data-org="boeing"]'), "open"); record("sound: a Previously logo plays only open", ...r);
+  r = await only(page, () => page.keyboard.press("Escape"), "close"); record("sound: Escape plays only close", ...r);
+  r = await only(page, () => page.click("#bar .resume-link"), "open"); record("sound: Résumé plays only open", ...r);
+  await shut(page); await sleep(300);
+  await page.click('.feature[data-project="nerf"]:not(.copy)'); await sleep(400);
+  await page.evaluate(() => addEventListener("pagehide", () => sessionStorage.setItem("leftWith", window.__sfxLog.join())));
+  await clearLog(page);
+  await Promise.all([page.waitForNavigation({ waitUntil: "networkidle0" }), page.evaluate(() => [...document.querySelectorAll(".project-foot button")][0].click())]);
+  const left = await page.evaluate(() => sessionStorage.getItem("leftWith"));
+  record("sound: All projects to another page plays only close", left === "close", String(left));
+  record("sound: openers on Home, no errors", errs.length === 0, errs.join(" | "));
+  await page.close();
+  const p2 = await open("/v2/projects/");
+  await p2.page.mouse.click(5, 5);
+  r = await only(p2.page, () => p2.page.click('#rows .item[data-id="cloth"]'), "open"); record("sound: a Projects row plays only open", ...r);
+  r = await only(p2.page, () => p2.page.evaluate(() => [...document.querySelectorAll(".project-foot button")][0].focus()).then(() => p2.page.keyboard.press("Enter")), "close");
+  record("sound: All projects on the same page plays only close", ...r);
+  r = await only(p2.page, () => p2.page.click("#art"), "open"); record("sound: the Projects preview plays only open", ...r);
+  await shut(p2.page); await p2.page.close();
+  const w = await open("/v2/work/");
+  await w.page.mouse.click(5, 5);
+  r = await only(w.page, () => w.page.click('#timeline [data-id="sky"] button'), "open"); record("sound: a Work entry plays only open", ...r);
+  await shut(w.page); await w.page.close();
+  const a = await open("/v2/about/");
+  await a.page.mouse.click(5, 5);
+  r = await only(a.page, () => a.page.click("main .resume-link"), "open"); record("sound: View résumé plays only open", ...r);
+  await a.page.close();
+  // A nav link holds the page change ~90 ms so its tap is heard first.
+  const n = await open("/v2/work/");
+  await n.page.mouse.click(5, 5); await sleep(200); await clearLog(n.page);
+  await n.page.evaluate(() => addEventListener("pagehide", () => sessionStorage.setItem("leftWith", window.__sfxLog.join() + "@" + Math.round(performance.now() - window.__clickedAt))));
+  await n.page.evaluate(() => document.addEventListener("click", () => { window.__clickedAt = performance.now(); }, true));
+  await Promise.all([n.page.waitForNavigation({ waitUntil: "networkidle0" }), n.page.click('#bar nav a[href="/v2/about/"]')]);
+  const [heardNav, after] = String(await n.page.evaluate(() => sessionStorage.getItem("leftWith"))).split("@");
+  record("sound: a nav link taps, then changes page after the tap", heardNav === "tap" && +after >= 80 && n.page.url().endsWith("/v2/about/"), heardNav + " @" + after + "ms " + n.page.url());
+  await n.page.close();
+}
 // @@MORE@@ (later tasks insert sections above this line)
 await browser.close();
 console.log(results.every(Boolean) ? "ALL PASS" : "SOME FAIL");

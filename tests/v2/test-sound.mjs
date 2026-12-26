@@ -67,6 +67,12 @@ for(const name of NAMES){
  assert.equal(h.sfx.open(),true);h.advance(100);assert.equal(h.sfx.open(),false,'open inside 150 ms');h.advance(60);assert.equal(h.sfx.open(),true)
  h.advance(500);assert.equal(h.sfx.ping(),true);h.advance(50);assert.equal(h.sfx.ping(),false,'ping inside 80 ms');h.advance(40);assert.equal(h.sfx.ping(),true)
 }
+// A tick right after the overlay opens or closes is dropped (focus moving back to the opener is not a new action).
+{
+ const h=harness();h.gesture()
+ assert.equal(h.sfx.close(),true);h.advance(10);assert.equal(h.sfx.tick(),false);h.advance(100);assert.equal(h.sfx.tick(),true)
+ h.advance(500);assert.equal(h.sfx.ping(),true);h.advance(10);assert.equal(h.sfx.tick(),true,'only open/close silence a tick')
+}
 // A tap right after an overlay sound is dropped (the same click already made a sound).
 {
  const h=harness();h.gesture()

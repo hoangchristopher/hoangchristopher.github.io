@@ -45,14 +45,15 @@ Simple, satisfying sounds on interaction across the v2 site, in the spirit of al
 - `tap`: bar nav links, the mark, Résumé, Next, All projects / All experience, the pause toggles, the contact icons, Replay intro, Close, the résumé's Print button, View résumé on About.
 - `open`: whenever the `#detail` overlay opens (project, job, résumé, "Previously" logos, hero icons). It uses the same sound as `tick` (chosen after listening).
 - `close`: whenever it closes (Close, Escape, backdrop). It uses the same sound as `ping` (chosen after listening).
-- Page changes: nav links play only `tap`.
+- Page changes: links to another page on the site play `tap` and hold the page change about 90 ms so the tap is heard before the page unloads (no hold when sound is off or the tap was dropped, or for new-tab and modified clicks). "All projects" / "All experience" to another page plays `close` and holds the same way.
+- One action, one sound: every way into the overlay plays only `open`, every way out only `close`; a `tick` within 60 ms after `open`/`close` is dropped (focus returning to the opener).
 
 ### Hero toys
 
 Only deliberate actions make sound: clicks, taps, presses and key presses. Hovering, focusing by mouse, touch holds and scrolling are silent (revised 2026-12-25 at Christopher's request).
 
 - Ray Tracer: one `tick` per arrow-key press on the Home icon. Moving the pointer over it is silent. In the overlay study the light slider and canvas drag `tick` whenever the angle crosses a 15 degree step (about 0.26 rad).
-- Cloth: `whump(strength)` when the cloth is grabbed (pointer press), on an arrow-key ripple and on the study's Ripple button; a bigger ripple is a little louder and deeper.
+- Cloth: `whump(strength)` on an arrow-key ripple and on the study's Ripple button; a bigger ripple is a little louder and deeper. Pressing or dragging the cloth is silent, so clicking the cloth icon plays only `open`.
 - Keyboard: `thock` when a click or Enter/Space shows the next board; `key` for each real key press while the pointer rests on the board or it has focus, with slight random pitch (kept deliberately). The knob wheel is silent.
 - Diffusion, NeRF, stitching and RGB sound only when a click turns them on: the overlay study's button (Denoise, Cast rays, Stitch, Align). Hovering, focus and touch holds on the Home icons, the Projects preview or the study are silent.
   - Diffusion: `shimmer` when it turns on.

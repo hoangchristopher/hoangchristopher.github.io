@@ -118,7 +118,18 @@ const soundSwitch=$('#sound');
 function paintSound(){soundSwitch.setAttribute('aria-pressed',String(sfx.on));soundSwitch.title=sfx.on?'Sound on':'Sound off'}
 soundSwitch.onclick=()=>{sfx.toggle();paintSound()};paintSound();
 // Runs after the element's own handler, so a click that opened or closed the overlay is already heard (sfx drops the tap).
-document.addEventListener('click',e=>{if(e.defaultPrevented)return;if(e.target.closest('a[href], button')&&!e.target.closest('#sound'))sfx.tap()});
+document.addEventListener('click',e=>{
+  if(e.defaultPrevented)return;
+  const hit=e.target.closest('a[href], button');if(!hit||hit.id==='sound')return;
+  // A link to another page on this site waits a moment so its tap is heard before the page unloads.
+  if(hit.matches('a[href]')&&sfx.tap()&&isPageLink(hit,e)){e.preventDefault();setTimeout(()=>{location.href=hit.href},90)}
+  else if(!hit.matches('a[href]'))sfx.tap()
+});
+function isPageLink(a,e){
+  if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target&&a.target!=='_self'||a.hasAttribute('download'))return false;
+  const url=new URL(a.href,location.href);
+  return url.origin===location.origin&&(url.pathname!==location.pathname||url.search!==location.search)
+}
 let study=null,cleanup=()=>{};
 function stopStudy(){
   study?.destroy();study=null;cleanup();cleanup=()=>{}
@@ -224,7 +235,7 @@ function showProject(id){
   }
   const home=isWork?'work':'projects';
   pager(isWork?'All experience':'All projects',()=>{
-    if(PAGE===home){shut();window.onItemList?.(id)}else location.href='/v2/'+home+'/?select='+id
+    if(PAGE===home){shut();window.onItemList?.(id)}else{sfx.close();setTimeout(()=>{location.href='/v2/'+home+'/?select='+id},90)}
   },'Next · '+items[p.next].title,()=>showProject(p.next));
   makeStudy(id)
 }
