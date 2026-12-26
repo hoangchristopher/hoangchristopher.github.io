@@ -121,6 +121,8 @@ for (const [hash, dest] of [["#work", "/v2/projects/"], ["#about", "/v2/about/"]
   record("projects: no category toggle", !(await page.$("[data-category]")));
   await page.hover('#rows .item[data-id="rgb"]'); await sleep(400);
   record("projects: preview draws", await page.$eval("#art canvas", (c) => c.width > 0));
+  // Centre the row first: Puppeteer's default scroll parks it under the sticky nav now the list is taller.
+  await page.$eval('#rows .item[data-id="cloth"]', (r) => r.scrollIntoView({ block: "center", behavior: "instant" }));
   await page.click('#rows .item[data-id="cloth"]'); await sleep(300);
   record("projects: a row opens its overlay", await page.$eval("#detail", (d) => d.open));
   await page.evaluate(() => [...document.querySelectorAll(".project-foot button")][0].click()); await sleep(200);
@@ -477,6 +479,28 @@ for (const [url, key] of PAGES) {
   record("projects row, reduced motion: no errors", errs.length === 0, errs.join(" | "));
   await page.close();
 }
+// List mode search: filters as you type, says when nothing matches, Escape clears.
+{
+  const { page, errs } = await open("/v2/projects/?view=list");
+  const shown = () => page.evaluate(() => [...document.querySelectorAll("#rows .item")].filter((b) => !b.hidden).map((b) => b.dataset.id).join());
+  record("search: everything shows at first", (await shown()) === "ray,cloth,diffusion,nerf,stitching,rgb,filters,photo", await shown());
+  await page.type("#search", "PyTorch"); await sleep(150);
+  record("search: matches subtitles, case-insensitively", (await shown()) === "diffusion,nerf", await shown());
+  await page.evaluate(() => { const s = document.querySelector("#search"); s.value = ""; s.dispatchEvent(new Event("input")); });
+  await page.type("#search", "homography"); await sleep(150);
+  record("search: matches the write-up", (await shown()) === "stitching", await shown());
+  record("search: the preview follows the first match", await page.evaluate(() => document.querySelector(".item.active")?.dataset.id === "stitching"));
+  await page.evaluate(() => { const s = document.querySelector("#search"); s.value = ""; s.dispatchEvent(new Event("input")); });
+  await page.type("#search", "zebra"); await sleep(150);
+  const e = await page.evaluate(() => ({ text: document.querySelector("#empty").hidden ? "" : document.querySelector("#empty").textContent, art: document.querySelector("#art").children.length }));
+  record("search: no match says so and empties the preview", (await shown()) === "" && e.text === "No projects match" && e.art === 0, JSON.stringify(e));
+  await page.keyboard.press("Escape"); await sleep(150);
+  record("search: Escape clears it", (await shown()).split(",").length === 8 && (await page.$eval("#search", (s) => s.value)) === "" && (await page.$eval("#empty", (x) => x.hidden)), await shown());
+  record("search: not put in the URL", await page.evaluate(() => !location.search.includes("zebra")));
+  record("search: no errors", errs.length === 0, errs.join(" | "));
+  await page.close();
+}
+
 // @@MORE@@ (later tasks insert sections above this line)
 await browser.close();
 console.log(results.every(Boolean) ? "ALL PASS" : "SOME FAIL");
