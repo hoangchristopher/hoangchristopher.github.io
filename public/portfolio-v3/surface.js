@@ -205,7 +205,7 @@ function saddle(canvas,context='hero',miniature=null){
       const sideways=p.anchor?.28:.011*self.spring,vertical=p.anchor?.28:.021*self.spring;
       p.x+=vx+(p.X-p.x)*sideways;
       p.z+=vz+(p.Z-p.z)*sideways;
-      p.y+=vy+(p.Y-p.y)*vertical+p.weight*(sin(t*.0017+p.x*3+p.z*2)*.00059-force*pressure);
+      p.y+=vy+(p.Y-p.y)*vertical+p.weight*(sin(t*.0017+p.x*3+p.z*2)*.00059-force*pressure+(icon?.0016*Math.cos(t*TAU/5500)*Math.exp(-3*(p.X*p.X+p.Z*p.Z)):0));
       if(pointer.grab===p)pull(p)
     }
     for(let pass=0;pass<6;pass++){
