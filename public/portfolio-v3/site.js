@@ -1,7 +1,7 @@
 'use strict';
 const items = {
   ray:{
-    title:'Ray Tracer',sub:'Rendering · C++',tag:'Computer graphics',next:'cloth',
+    title:'Ray Tracer',sub:'Rendering · C++',line:'Mirrored spheres lit by a path tracer I wrote in C++.',tag:'Computer graphics',next:'cloth',
     paragraphs:[
       'My first ray tracer changed the way I look at everyday reflections. A bright patch on a polished sphere can tell you the shape of a window outside the frame.',
       'In C++, I built a bounding volume hierarchy to skip large parts of a scene, traced indirect light and used adaptive sampling to spend more time on noisy pixels.',
@@ -9,14 +9,14 @@ const items = {
     ]
   },
   cloth:{
-    title:'Cloth Simulator',sub:'Simulation · C++',tag:'Computer graphics',next:'diffusion',
+    title:'Cloth Simulator',sub:'Simulation · C++',line:'A grid of masses and springs that bends, collides and drapes.',tag:'Computer graphics',next:'diffusion',
     paragraphs:[
       'A sheet of cloth has to bend easily while resisting a pull along its edges. I modeled those forces with a grid of point masses and springs, then handled collisions with other surfaces and the cloth itself.',
       'The small saddle on my homepage is this same cloth. Drag one of the four larger dots here, then press the middle. The anchors give a little and spring back, while the center bends much further.'
     ]
   },
   diffusion:{
-    title:'Fun With Diffusion Models',sub:'Generative models · PyTorch',tag:'Deep learning',next:'nerf',
+    title:'Fun With Diffusion Models',sub:'Generative models · PyTorch',line:'Turning pure noise into pictures, one denoising step at a time.',tag:'Deep learning',next:'nerf',
     paragraphs:[
       'How does a model turn pure noise into a picture? I worked through the sampling loop of a pretrained diffusion model one step at a time, from adding noise in the forward process to removing it again with iterative denoising.',
       'With that loop in place, I used classifier-free guidance, image-to-image translation and inpainting to edit the Campanile and my own drawings. I then trained denoising and flow matching UNets from scratch in PyTorch.',
@@ -24,7 +24,7 @@ const items = {
     ]
   },
   nerf:{
-    title:'Neural Radiance Fields',sub:'3D reconstruction · PyTorch',tag:'Computer vision',next:'stitching',
+    title:'Neural Radiance Fields',sub:'3D reconstruction · PyTorch',line:'A 3D scene learned from photos of my computer mouse.',tag:'Computer vision',next:'stitching',
     paragraphs:[
       'A neural radiance field learns a whole 3D scene from ordinary photographs. Given a position and a viewing direction, the network returns a color and a density, and volume rendering turns those values into new views.',
       'I calibrated my camera with ArUco tags and photographed a dome of views around my computer mouse. I then built the ray generation, point sampling and volume rendering in PyTorch and trained a NeRF on those photos.',
@@ -32,7 +32,7 @@ const items = {
     ]
   },
   stitching:{
-    title:'(Auto)Stitching Photo Mosaics',sub:'Image stitching · Python',tag:'Computational photography',next:'rgb',
+    title:'(Auto)Stitching Photo Mosaics',sub:'Image stitching · Python',line:'Photos warped and blended into one wider view.',tag:'Computational photography',next:'rgb',
     paragraphs:[
       'Two photos taken from the same spot can be combined into one wider view, as long as you know how one image maps onto the other. That mapping is a homography.',
       'I recovered homographies from point correspondences, then warped and blended photos of a plaza and a creek into mosaics. Later I automated the matching with Harris corners, feature descriptors and RANSAC.',
@@ -40,7 +40,7 @@ const items = {
     ]
   },
   rgb:{
-    title:'Images of the Russian Empire',sub:'Image alignment · Python',tag:'Computational photography',next:'filters',
+    title:'Images of the Russian Empire',sub:'Image alignment · Python',line:'Glass-plate photos aligned into color, channel by channel.',tag:'Computational photography',next:'filters',
     paragraphs:[
       'Sergei Prokudin-Gorskii photographed the Russian Empire on glass plates, exposing each scene three times through blue, green and red filters. Stacking the three plates gives a color photograph, but only if they line up.',
       'I aligned the channels by searching for the shift with the highest normalized cross-correlation, then used an image pyramid to align the large scans from coarse to fine. A few images, such as the Emir and the Cathedral, needed extra care before they lined up.',
@@ -48,14 +48,14 @@ const items = {
     ]
   },
   filters:{
-    title:'Filters & Frequencies',sub:'Image processing · Python',tag:'Computational photography',next:'photo',
+    title:'Filters & Frequencies',sub:'Image processing · Python',line:'Splitting a photograph into its blurs and its edges.',tag:'Computational photography',next:'photo',
     paragraphs:[
       'Where does a branch end and the background begin? I studied how convolution, gradients and image frequencies can isolate the structures that make an image legible.',
       'Here, a Sobel filter measures brightness changes in two directions. Raise the threshold to keep only the strongest edges in my photograph from Hakone Gardens.'
     ]
   },
   photo:{
-    title:'PhotoGENic',sub:'Photography tools · Interaction design',tag:'UC Berkeley · Team project',next:'ray',
+    title:'PhotoGENic',sub:'Photography tools · Interaction design',line:'A phone assistant that helps photographers fix a shot.',tag:'UC Berkeley · Team project',next:'ray',
     paragraphs:[
       'A photographer can tell that a shot feels off without knowing what to change. Our team interviewed photographers and built a phone-based assistant that compares a photo with a reference and suggests adjustments.',
       'In our first tests, broad observations about style often landed on the same spot. We tied each comment to a specific detail so the photographer could see what it referred to.',
