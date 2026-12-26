@@ -15,7 +15,7 @@ function harness(reduced=false){
   const screenRatio=()=>1,$=()=>detail,performance={now:clock.now};
   const requestAnimationFrame=f=>clock.raf(f),cancelAnimationFrame=()=>{};
   ${src}
-  return {projectArt,PROJECT_ART,DIFFUSION_IMAGES};`)
+  return {projectArt,PROJECT_ART,ROW_ART,DIFFUSION_IMAGES};`)
  const clock={now:()=>now,raf:f=>{queue.push(f);return queue.length}}
  const later=(f,ms)=>{timers.push({f,at:now+ms});return timers.length},cancel=id=>{if(timers[id-1])timers[id-1].f=null}
  const played=[],sfx=new Proxy({},{get:(o,n)=>i=>{played.push(n==='blip'?'blip'+i:n);return true}})
@@ -88,6 +88,32 @@ for(const reduced of [false,true]){
  if(!reduced){d.enter({sfx:{shimmer(){}}});frames(3000,{on:1});frames(8000);check('after a hover')}
 }
 console.log('projects: diffusion rests in a circle')
+// The row's two extra drawings: Filters (Laplacian stack) and PhotoGENic (viewfinder). They stay out of
+// PROJECT_ART so the list preview and the overlays keep their own content.
+{
+ const h=harness()
+ assert.deepEqual(Object.keys(h.api.ROW_ART),['filters','photo'])
+ assert.ok(!('filters' in h.api.PROJECT_ART)&&!('photo' in h.api.PROJECT_ART))
+}
+for(const reduced of [false,true])for(const kind of ['filters','photo']){
+ const h=harness(reduced),c=h.makeCanvas(338,238),t=h.trigger()
+ const art=h.api.projectArt(kind,c,t,'icon');h.start();h.advance(200)
+ assert.ok(c.calls.stroke>0,`${kind} draws at rest`)
+ t.fire('pointerenter',{pointerType:'mouse'});assert.equal(art.on,true);h.advance(2500)
+ t.fire('pointerleave',{pointerType:'mouse'});assert.equal(art.on,false);h.advance(1500)
+ // focus() (the stage's centre item) turns it on without sound; it goes off again with focus(false).
+ art.focus(true);assert.equal(art.on,true);h.advance(1500);art.focus(false);assert.equal(art.on,false)
+ assert.deepEqual(h.played,[],`${kind}: silent in the row`)
+ if(reduced){h.advance(100);assert.equal(h.pending(),0,`${kind}: reduced motion settles`)}
+ else{h.advance(12000);assert.ok(h.pending()>0,`${kind} keeps breathing at rest`)}
+ art.destroy()
+}
+// focus() keeps every drawing silent, including the ones that sound when the overlay's button pins them.
+for(const kind of kinds){
+ const h=harness(),c=h.makeCanvas(338,238),art=h.api.projectArt(kind,c,h.trigger(),'icon');h.start()
+ art.focus(true);h.advance(3000);art.focus(false);h.advance(500)
+ assert.deepEqual(h.played,[],`${kind}: centre focus is silent`)
+}
 // Sounds: a drawing sounds only when a click turns it on (the overlay demo's button), never on hover.
 // Reduced motion jumps to the end, so only the last sound plays.
 {

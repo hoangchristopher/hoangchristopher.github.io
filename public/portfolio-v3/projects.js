@@ -1,5 +1,6 @@
 'use strict';
-// Live wireframe art for four projects: diffusion, nerf, stitching and rgb.
+// Live wireframe art for the project row and overlays: diffusion, nerf, stitching and rgb (PROJECT_ART),
+// plus filters and photo (ROW_ART, row only).
 // projectArt(kind, canvas, trigger, mode) draws into canvas and reacts while trigger is
 // hovered, focused (keyboard) or held (touch). mode is 'icon' (hero row), 'preview'
 // (Selected work panel) or 'study' (project page). Every drawing uses a 600×400 space.
@@ -235,17 +236,100 @@ function rgbArt(){
   }
 }
 
+// Filters & Frequencies: the garden photograph split into a Laplacian-style stack — blurred at the back,
+// its outlines in the middle, the finest edges in blue at the front. The layers fan apart and close;
+// turned on, they spread further. Until the photo loads (and in node tests) only the frames draw.
+const STACK_W=240,STACK_H=160;
+function stackLayers(photo){
+  const W=STACK_W*2,H=STACK_H*2,make=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c};
+  const cover=(ctx,filter)=>{
+    const s=Math.max(W/photo.naturalWidth,H/photo.naturalHeight);ctx.filter=filter;
+    ctx.drawImage(photo,(W-photo.naturalWidth*s)/2,(H-photo.naturalHeight*s)/2,photo.naturalWidth*s,photo.naturalHeight*s);ctx.filter='none'
+  };
+  const back=make();cover(back.getContext('2d'),'grayscale(1) blur(5px) brightness(.8)');
+  const src=make(),sctx=src.getContext('2d',{willReadFrequently:true});cover(sctx,'none');
+  const p=sctx.getImageData(0,0,W,H).data,lum=new Float32Array(W*H);
+  for(let i=0;i<W*H;i++)lum[i]=p[i*4]*.299+p[i*4+1]*.587+p[i*4+2]*.114;
+  const edges=sobelMagnitude(lum,W,H);
+  // Outlines: every clear edge in soft white. Fine detail: only the strongest, in the site's blue.
+  const paint=(lo,span,[r,g,b],peak)=>{
+    const c=make(),ctx=c.getContext('2d'),out=ctx.createImageData(W,H);
+    for(let i=0;i<W*H;i++){const a=clamp((edges[i]-lo)/span)*peak;const k=i*4;out.data[k]=r;out.data[k+1]=g;out.data[k+2]=b;out.data[k+3]=a*255}
+    ctx.putImageData(out,0,0);return c
+  };
+  return [back,paint(50,110,[238,240,245],.75),paint(150,140,[97,157,255],1)]
+}
+function stackArt(){
+  let layers=null;
+  if(typeof Image!=='undefined'){
+    const photo=new Image();
+    photo.onload=()=>{try{layers=stackLayers(photo)}catch{layers=null}};
+    photo.src='/portfolio-v3/frames/branches.webp'
+  }
+  const frames=[ART_W2,ART_W2,'rgba(97,157,255,.95)'];
+  return {
+    paint(g,now,st){
+      // Resting spread breathes between .35 and .6; turned on it opens to 1.
+      const spread=.35+.25*st.breath+.4*st.hover;
+      for(let i=0;i<3;i++){
+        const x=300-STACK_W/2+(i-1)*70*spread,y=200-STACK_H/2-(i-1)*44*spread;
+        if(layers){g.globalAlpha=i?1:.7;g.drawImage(layers[i],x,y,STACK_W,STACK_H);g.globalAlpha=1}
+        artPoly(g,[[x,y],[x+STACK_W,y],[x+STACK_W,y+STACK_H],[x,y+STACK_H]],frames[i],i===2?1.6:1.2)
+      }
+    }
+  }
+}
+// PhotoGENic: a viewfinder framing a portrait. Focus brackets hunt around the face and lock onto it as the
+// drawing turns on, the portrait sharpening as they do; each time it turns on, the frame flashes once.
+function viewfinderArt(){
+  let flash=0;
+  const BLUE='rgba(97,157,255,.95)';
+  function portrait(g,dx,stroke){
+    g.strokeStyle=stroke;g.lineWidth=1.5*artLW;g.beginPath();
+    g.arc(300+dx,168,44,0,TAU);
+    g.moveTo(208+dx,330);g.bezierCurveTo(214+dx,262,250+dx,236,300+dx,236);g.bezierCurveTo(350+dx,236,386+dx,262,392+dx,330);
+    g.stroke()
+  }
+  return {
+    enter(st){if(!st.rm)flash=1},
+    paint(g,now,st){
+      const h=st.hover,hunt=st.rm?0:1-h,t=now/1000;
+      // Viewfinder corners and a faint scene: a horizon and a window behind the sitter.
+      for(const [x,y] of [[120,62],[480,62],[120,338],[480,338]]){
+        const sx=x<300?1:-1,sy=y<200?1:-1;
+        artPoly(g,[[x+sx*36,y],[x,y],[x,y+sy*36]],ART_W1,1.6,false)
+      }
+      artLine(g,[132,300],[468,300],ART_W2,1);
+      artPoly(g,[[392,104],[452,104],[452,196],[392,196]],ART_W2,1);
+      // Out of focus the portrait doubles; in focus the copies meet in one crisp line.
+      const off=6*hunt;
+      if(off>.2){g.globalAlpha=.45;portrait(g,-off,ART_W2);portrait(g,off,ART_W2);g.globalAlpha=1}
+      portrait(g,0,h>.5?ART_W1:ART_W2);
+      // Brackets: wander and sit wide while hunting, close onto the face when on.
+      const cx=300+hunt*26*Math.sin(t*1.3),cy=168+hunt*14*Math.sin(t*1.9+1),r=58+hunt*30,L=14;
+      for(const [sx,sy] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
+        const x=cx+sx*r,y=cy+sy*r;
+        artPoly(g,[[x-sx*L,y],[x,y],[x,y-sy*L]],BLUE,1.6,false)
+      }
+      if(flash>.02){
+        g.globalAlpha=flash;artPoly(g,[[112,54],[488,54],[488,346],[112,346]],BLUE,3);g.globalAlpha=1;
+        flash*=.88
+      }else flash=0
+    }
+  }
+}
 const PROJECT_ART={diffusion:diffusionArt,nerf:nerfArt,stitching:stitchingArt,rgb:rgbArt};
+const ROW_ART={filters:stackArt,photo:viewfinderArt};
 const QUIET=new Proxy({},{get:()=>()=>false});
 
 function projectArt(kind,canvas,trigger,mode='icon'){
-  const art=PROJECT_ART[kind](),g=canvas.getContext('2d'),study=mode==='study';
+  const art=(PROJECT_ART[kind]||ROW_ART[kind])(),g=canvas.getContext('2d'),study=mode==='study';
   const st={on:false,since:0,hover:0,rm:motion.matches,study,k:1};
   const removals=[];
-  let w=0,h=0,d=1,frame=0,visible=false,dead=false,hovering=false,focused=false,held=false,pinned=false;
+  let w=0,h=0,d=1,frame=0,visible=false,dead=false,hovering=false,focused=false,held=false,pinned=false,centred=false;
   function on(target,type,fn,opts){target.addEventListener(type,fn,opts);removals.push(()=>target.removeEventListener(type,fn,opts))}
   function update(){
-    const next=hovering||focused||held||pinned;
+    const next=hovering||focused||held||pinned||centred;
     if(next===st.on)return;
     st.on=next;st.since=performance.now();
     // Only a click (the overlay demo's button) makes the drawing sound; hover, focus and touch holds stay silent.
@@ -271,7 +355,7 @@ function projectArt(kind,canvas,trigger,mode='icon'){
     g.lineJoin='round';g.lineCap='round';
     artLW=(study?1:.73)/k;
     // Idle breathing, 0..1 over six seconds, offset per icon so they never pulse together.
-    st.breath=st.rm?0:(1-st.hover)*(.5-.5*Math.cos(now*TAU/6000+({diffusion:0,nerf:1.6,stitching:3.2,rgb:4.8})[kind]));
+    st.breath=st.rm?0:(1-st.hover)*(.5-.5*Math.cos(now*TAU/6000+({diffusion:0,nerf:1.6,stitching:3.2,rgb:4.8,filters:.8,photo:2.4})[kind]));
     art.paint(g,now,st)
   }
   function tick(now){
@@ -299,6 +383,8 @@ function projectArt(kind,canvas,trigger,mode='icon'){
   return {
     get on(){return st.on},
     set(v){pinned=!!v;update()},
+    // The stage's centre item: on like a hover, and just as silent.
+    focus(v){centred=!!v;update()},
     destroy(){dead=true;cancelAnimationFrame(frame);removals.forEach(fn=>fn())}
   }
 }
