@@ -48,14 +48,14 @@ function diffusionArt(){
   const parts=[...Array(N).keys()].map(()=>{const x=Math.random()*600,y=Math.random()*400;return {x,y,x0:x,y0:y,vx:0,vy:0,ph:Math.random()*TAU,k:Math.random()}});
   let which=-1;
   return {
-    cycle:2200,
     enter(){which=(which+1)%3},
     paint(g,now,st){
       const S=400*.0078,ox=300-50*S,oy=200-50*S,T=targets[(which+3)%3];
-      const pull=st.on?(st.rm?1:smooth((now-st.since)/650)):0;
+      const pull=st.on?(st.rm?1:smooth((now-st.since)/650)):0;let hint=0;
+      const T2=targets[st.on?(which+3)%3:(which+1)%3];
       g.fillStyle=ART_W1;
       parts.forEach((p,i)=>{
-        const tx=ox+T[i][0]*S,ty=oy+T[i][1]*S;
+        const tx=ox+T2[i][0]*S,ty=oy+T2[i][1]*S;
         if(st.rm){p.x=st.on?tx:p.x0;p.y=st.on?ty:p.y0}
         else{
           // Brownian drift plus a slow swirl keeps the cloud moving at rest.
@@ -66,7 +66,7 @@ function diffusionArt(){
           if(p.x<0)p.x+=600;if(p.x>600)p.x-=600;if(p.y<0)p.y+=400;if(p.y>400)p.y-=400
         }
         g.globalAlpha=.45+.55*(pull>.5?1:p.k);
-        g.beginPath();g.arc(p.x,p.y,(1.5+pull*.4)*artLW,0,TAU);g.fill()
+        g.beginPath();g.arc(p.x+(tx-p.x)*(hint=smooth((.45*st.breath-p.k)/.1)),p.y+(ty-p.y)*hint,(1.5+pull*.4)*artLW,0,TAU);g.fill()
       });
       g.globalAlpha=1;
       if(st.study){
@@ -74,7 +74,6 @@ function diffusionArt(){
         g.fillText(st.on?DIFFUSION_IMAGES[(which+3)%3].name:'pure noise',22,380)
       }
     },
-    alive:st=>true
   }
 }
 
@@ -107,12 +106,11 @@ function nerfArt(){
   const PULSE=.009,PERIOD=TAU/PULSE;
   return {
     pieces:TEAPOT.length,
-    cycle:250+TEAPOT.length*PERIOD+700,
     paint(ctx,now,st){
       g=ctx;
       if(!st.rm){
         const want=st.on?Math.min(.016,.0035+(now-st.since)/1000*.004):0;
-        spin+=(want-spin)*(st.on?.05:.03);orbit+=spin
+        spin+=(want-spin)*(st.on?.05:.03);orbit+=spin+.0012*(1-st.hover)
       }
       const el=.55,S=400*.27,cx=300,cy=400*.6;
       P=(x,y,z)=>{const a=Math.cos(orbit),b=Math.sin(orbit),X=x*a-z*b,Z=x*b+z*a;return [cx+X*S,cy+(Z*Math.sin(el)-y*Math.cos(el))*S,Z]};
@@ -140,6 +138,12 @@ function nerfArt(){
         for(const p of corners)artLine(g,C,p,ART_W1,1.2);
         artPoly(g,corners,ART_W1,1.2);
         // On hover each camera shoots a solid ray into the object (staggered), which then pulses.
+        // Idle: one faint ray at a time pulses from a camera into the empty cube.
+        if(!st.rm&&i===Math.floor(now/1100)%N&&st.hover<.99){
+          const end=P(...look),pulse=Math.sin(PI*((now%1100)/1100));
+          g.globalAlpha=.55*pulse*(1-st.hover);
+          artLine(g,C,end,'rgba(97,157,255,.9)',1.3);g.globalAlpha=C[2]>.3?.45:1
+        }
         if(st.hover>.01){
           const end=P(...look),reach=st.on&&!st.rm?smooth((sinceOn-i*60)/320):1;
           const pulse=st.rm?.6:.5+.5*Math.sin(now*PULSE-i*.9);
@@ -149,7 +153,6 @@ function nerfArt(){
         g.globalAlpha=1
       }
     },
-    alive:st=>st.on||st.hover>.01||Math.abs(spin)>1e-5
   }
 }
 
@@ -166,11 +169,10 @@ function stitchingArt(){
   const bil=(Q,u,v)=>{const [a,b,c,d]=Q;return [a[0]*(1-u)*(1-v)+b[0]*u*(1-v)+c[0]*u*v+d[0]*(1-u)*v,a[1]*(1-u)*(1-v)+b[1]*u*(1-v)+c[1]*u*v+d[1]*(1-u)*v]};
   let k=0;
   return {
-    cycle:2300,
     paint(g,now,st){
       k=st.rm?(st.on?1:0):k+((st.on?1:0)-k)*(st.on?.045:.07);
       if(Math.abs(k-(st.on?1:0))<.002)k=st.on?1:0;
-      const e=smooth(k),L={x:30+70*e,y:115};
+      const e=Math.max(smooth(k),.2*st.breath),L={x:30+70*e,y:115};
       // Apart, the left photo leans left and the right photo leans right; reeled in, both sit square.
       const tilt=.12*(1-e),LQ=rect(L.x,L.y,-tilt),apartX=375,Q=rect(apartX+(L.x+FW*.55-apartX)*e,L.y,tilt);
       artPoly(g,LQ,ART_W1,1.5);
@@ -183,7 +185,6 @@ function stitchingArt(){
         g.fillStyle=ART_W1;for(const p of [a,b]){g.beginPath();g.arc(p[0],p[1],3*artLW,0,TAU);g.fill()}
       }
     },
-    alive:st=>Math.abs((st.on?1:0)-k)>.002
   }
 }
 
@@ -206,11 +207,10 @@ function rgbArt(){
     {col:'rgb(70,235,120)',dx:.42,dy:.3,tilt:.12}];
   let k=0;
   return {
-    cycle:2000,
     paint(g,now,st){
       k=st.rm?(st.on?1:0):k+((st.on?1:0)-k)*.06;
       if(Math.abs(k-(st.on?1:0))<.002)k=st.on?1:0;
-      const e=smooth(k),s=.92,cx=300,cy=208,FW=190*s,FH=180*s,spread=1-e;
+      const e=Math.max(smooth(k),.28*st.breath),s=.92,cx=300,cy=208,FW=190*s,FH=180*s,spread=1-e;
       g.globalCompositeOperation='lighter';
       for(const p of plates){
         g.save();g.translate(cx+p.dx*FW*spread,cy+p.dy*FH*spread);g.rotate(p.tilt*spread);
@@ -221,7 +221,6 @@ function rgbArt(){
       }
       g.globalAlpha=1;g.globalCompositeOperation='source-over'
     },
-    alive:st=>Math.abs((st.on?1:0)-k)>.002
   }
 }
 
@@ -231,10 +230,10 @@ function projectArt(kind,canvas,trigger,mode='icon'){
   const art=PROJECT_ART[kind](),g=canvas.getContext('2d'),study=mode==='study';
   const st={on:false,since:0,hover:0,rm:motion.matches,study,k:1};
   const removals=[];
-  let w=0,h=0,d=1,frame=0,visible=false,dead=false,hovering=false,focused=false,held=false,pinned=false,cycling=false,cycleTimer=0;
+  let w=0,h=0,d=1,frame=0,visible=false,dead=false,hovering=false,focused=false,held=false,pinned=false;
   function on(target,type,fn,opts){target.addEventListener(type,fn,opts);removals.push(()=>target.removeEventListener(type,fn,opts))}
   function update(){
-    const next=hovering||focused||held||pinned||cycling;
+    const next=hovering||focused||held||pinned;
     if(next===st.on)return;
     st.on=next;st.since=performance.now();
     if(next)art.enter?.();
@@ -257,14 +256,16 @@ function projectArt(kind,canvas,trigger,mode='icon'){
     g.setTransform(d*k,0,0,d*k,d*(w-600*k)/2,d*(h-400*k)/2);
     g.lineJoin='round';g.lineCap='round';
     artLW=(study?1:.73)/k;
+    // Idle breathing, 0..1 over six seconds, offset per icon so they never pulse together.
+    st.breath=st.rm?0:(1-st.hover)*(.5-.5*Math.cos(now*TAU/6000+({diffusion:0,nerf:1.6,stitching:3.2,rgb:4.8})[kind]));
     art.paint(g,now,st)
   }
   function tick(now){
     frame=0;
     if(dead||!visible||document.hidden||(!study&&$('#detail').open))return;
     draw(now);
-    // With reduced motion each state change draws once; otherwise animate while anything moves.
-    if(!st.rm&&(art.alive(st)||Math.abs(st.hover-(st.on?1:0))>.002))kick()
+    // With reduced motion each state change draws once; otherwise every icon keeps breathing.
+    if(!st.rm)kick()
   }
   function kick(){if(!frame&&!dead)frame=requestAnimationFrame(tick)}
   on(trigger,'pointerenter',e=>{if(e.pointerType!=='touch'){hovering=true;update()}});
@@ -284,12 +285,6 @@ function projectArt(kind,canvas,trigger,mode='icon'){
   return {
     get on(){return st.on},
     set(v){pinned=!!v;update()},
-    // One unprompted cycle of the hover effect (skipped if it is already on, or motion is reduced).
-    play(){
-      if(motion.matches||st.on)return;
-      cycling=true;update();clearTimeout(cycleTimer);
-      cycleTimer=setTimeout(()=>{cycling=false;update()},art.cycle)
-    },
-    destroy(){dead=true;clearTimeout(cycleTimer);cancelAnimationFrame(frame);removals.forEach(fn=>fn())}
+    destroy(){dead=true;cancelAnimationFrame(frame);removals.forEach(fn=>fn())}
   }
 }

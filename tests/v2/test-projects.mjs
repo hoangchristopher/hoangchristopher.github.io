@@ -65,13 +65,11 @@ for(const reduced of [false,true])for(const mode of ['icon','preview','study'])f
  assert.ok(instant>=late-2,`reduced motion draws the whole teapot: ${instant} vs ${late}`)
  console.log('nerf strokes per frame: start',early,'built',late,'reduced',instant)
 }
-// play(): one unprompted cycle that ends by itself; skipped with reduced motion or while already on.
+// Idle breathing: with nothing pointing at it, every icon keeps animating; reduced motion stays still.
 for(const kind of kinds){
- const h=harness(),c=h.makeCanvas(338,238),t=h.trigger(),art=h.api.projectArt(kind,c,t,'icon');h.start();h.advance(100)
- art.play();assert.equal(art.on,true,`${kind} plays`)
- h.advance(kind==='nerf'?7000:1500);assert.equal(art.on,true,`${kind} still playing mid-cycle`)
- h.advance(kind==='nerf'?2000:1200);assert.equal(art.on,false,`${kind} cycle ends`)
- t.fire('pointerenter',{pointerType:'mouse'});art.play();h.advance(3000);assert.equal(art.on,true,`${kind}: hover outlasts play`)
- const r=harness(true),rc=r.makeCanvas(338,238),ra=r.api.projectArt(kind,rc,r.trigger(),'icon');r.start();ra.play();assert.equal(ra.on,false,`${kind}: no play with reduced motion`)
+ const h=harness(),c=h.makeCanvas(338,238),art=h.api.projectArt(kind,c,h.trigger(),'icon');h.start()
+ h.advance(12000);assert.ok(h.pending()>0,`${kind} keeps breathing at rest`);assert.equal(art.on,false)
+ const r=harness(true),rc=r.makeCanvas(338,238);r.api.projectArt(kind,rc,r.trigger(),'icon');r.start();r.advance(500)
+ assert.equal(r.pending(),0,`${kind}: no breathing with reduced motion`)
 }
-console.log('projects: 4 kinds × 3 modes × 2 motion settings ok, play() cycles ok')
+console.log('projects: 4 kinds × 3 modes × 2 motion settings ok, idle breathing ok')
