@@ -470,6 +470,29 @@ for (const [url, key] of PAGES) {
   record("sound: Tab to the next project ticks", (await log(page)).join() === "tick", (await log(page)).join());
   await page.close();
 }
+// Row mode keeps drifting after ?select, after an overlay closes, after List -> Row; pinch-zoom wheels pass; a paused row still wraps.
+{
+  const { page, errs } = await open("/v2/projects/?select=nerf&view=row"); await sleep(500);
+  const L = () => page.$eval("#stage .stage-row", (r) => r.scrollLeft);
+  record("drift: ?select centres NeRF", await page.evaluate(() => document.querySelector("#stage .feature.focus")?.dataset.project === "nerf"));
+  const a = await L(); await sleep(5500); const b = await L();
+  record("drift: ?select does not stop the drift", Math.abs(b - a) > 20, a + " -> " + b);
+  await page.evaluate(() => document.querySelector('#stage .feature[data-project="rgb"]:not(.copy)').click()); await sleep(500);
+  await page.keyboard.press("Escape"); await sleep(600);
+  const c = await L(); await sleep(5500); const d = await L();
+  record("drift: resumes after an overlay closes", Math.abs(d - c) > 20, c + " -> " + d);
+  await page.evaluate(() => { document.querySelector('.view-switch [data-view="list"]').click(); }); await sleep(2500);
+  await page.evaluate(() => { document.querySelector('.view-switch [data-view="row"]').click(); }); await sleep(800);
+  const e1 = await L(); await sleep(1000); const e2 = await L();
+  record("drift: List -> Row resumes after the hold, not 4 s later", Math.abs(e2 - e1) > 10, e1 + " -> " + e2);
+  const ctrl = await page.evaluate(() => { const r = document.querySelector("#stage .stage-row"); const ev = new WheelEvent("wheel", { deltaY: 100, ctrlKey: true, cancelable: true, bubbles: true }); r.dispatchEvent(ev); return ev.defaultPrevented; });
+  record("wheel: ctrl+wheel (pinch-zoom) is not blocked", ctrl === false);
+  await page.click("#stage .features-toggle"); await sleep(200);
+  const w = await page.evaluate(async () => { const r = document.querySelector("#stage .stage-row"), max = r.scrollWidth - r.clientWidth; r.scrollLeft = max; await new Promise((x) => setTimeout(x, 300)); return [max, r.scrollLeft]; });
+  record("paused row still wraps at the end", w[1] < w[0] - 50, w.join(" -> "));
+  record("drift: no errors", errs.length === 0, errs.join(" | "));
+  await page.close();
+}
 // Reduced motion: the row stands still but still centres and sizes.
 {
   const { page, errs } = await open("/v2/projects/", { reduced: true });

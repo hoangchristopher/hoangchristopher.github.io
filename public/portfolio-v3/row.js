@@ -25,7 +25,7 @@ function wrapLoop(x,lo,period){return period>0?lo+((x-lo)%period+period)%period:
 function featureScroller(row,toggle,{stage=false,onFocus=null}={}){
   const SPEED=28,HOLD=4000;
   let pos=0,set=0,last=0,frame=0,paused=false,mouse=null,focused=false,touching=false,holdUntil=0,onScreen=false;
-  let placed=false,pending=null,current=null;
+  let resync=false,placed=false,pending=null,current=null;
   const fade=()=>{
     const max=row.scrollWidth-row.clientWidth;
     row.classList.toggle('more-left',row.scrollLeft>2);
@@ -67,6 +67,8 @@ function featureScroller(row,toggle,{stage=false,onFocus=null}={}){
     frame=0;if(!running()){last=0;return}
     const dt=last?Math.min(50,t-last):16;last=t;
     const P=period();
+    // Back on screen (List -> Row): hiding the row resets its scroll, which isn't a hand scroll, so no hold comes of it.
+    if(resync){resync=false;set=pos=row.scrollLeft}
     // Anything else that moved the row (scrollbar, wheel, scrollIntoView) wins; wait before resuming.
     if(Math.abs(row.scrollLeft-set)>2)hold();
     if(t>=holdUntil&&!onProject()&&!focused&&!touching){
@@ -81,9 +83,14 @@ function featureScroller(row,toggle,{stage=false,onFocus=null}={}){
   }
   function kick(){if(!frame&&running())frame=requestAnimationFrame(tick)}
   const hold=()=>{holdUntil=performance.now()+HOLD;pos=row.scrollLeft};
-  row.addEventListener('scroll',()=>{fade();paintStage()},{passive:true});
+  row.addEventListener('scroll',()=>{
+    // A paused stage row is still endless: wrap here too (a centred original is always inside the range, so centre() isn't fought).
+    if(stage){const x=wrap(row.scrollLeft,period());if(Math.abs(x-row.scrollLeft)>1){row.scrollLeft=x;pos=set=row.scrollLeft}}
+    fade();paintStage()
+  },{passive:true});
   // On the stage a vertical wheel moves the row sideways instead of the page.
   if(stage)row.addEventListener('wheel',e=>{
+    if(e.ctrlKey)return;
     const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;if(!d)return;
     e.preventDefault();row.scrollLeft+=d*(e.deltaMode===1?16:e.deltaMode===2?row.clientWidth:1);hold()
   },{passive:false});
@@ -94,7 +101,8 @@ function featureScroller(row,toggle,{stage=false,onFocus=null}={}){
   for(const type of ['pointerup','pointercancel'])row.addEventListener(type,()=>{touching=false;hold()});
   row.addEventListener('focusout',e=>{if(!row.contains(e.relatedTarget)){focused=false;pos=row.scrollLeft}});
   row.addEventListener('focusin',e=>{
-    focused=true;
+    // Keyboard focus pauses the row until focus leaves; the stage's other focus (a click, the overlay returning it) only holds.
+    if(!stage||e.target.matches(':focus-visible'))focused=true;else hold();
     const b=e.target.closest('.feature');if(!b)return;
     const behavior=motion.matches?'instant':'smooth';
     // The stage brings a focused project to the centre; Home keeps it clear of the faded edges.
@@ -108,7 +116,7 @@ function featureScroller(row,toggle,{stage=false,onFocus=null}={}){
     const label=(paused?'Resume':'Pause')+' project scroller';
     toggle.setAttribute('aria-label',label);toggle.title=label;toggle.classList.toggle('paused',paused);kick()
   });
-  new IntersectionObserver(([entry])=>{onScreen=entry.isIntersecting;kick()}).observe(row);
+  new IntersectionObserver(([entry])=>{onScreen=entry.isIntersecting;if(onScreen){set=pos=row.scrollLeft;last=0;holdUntil=0;resync=true}kick()}).observe(row);
   new ResizeObserver(()=>{
     fade();
     // The stage opens with a project centred: the one asked for, or the first.

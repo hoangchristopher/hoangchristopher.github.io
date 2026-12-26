@@ -70,7 +70,7 @@ window.onItemList=id=>{
   preview(id);
   if(document.body.dataset.view==='row'){
     const b=stageRow.querySelector('.feature:not(.copy)[data-project="'+id+'"]');
-    if(b){stage.scroller.centre(b);b.focus({preventScroll:true})}
+    if(b)stage.scroller.centre(b)
   }else $('#rows .item[data-id="'+id+'"]')?.focus({preventScroll:true})
 };
 art.onpointerenter=()=>thumb?.blue?.(true);
