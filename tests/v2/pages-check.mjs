@@ -504,6 +504,19 @@ for (const [url, key] of PAGES) {
   await page.close();
 }
 
+// List mode search on a phone: the list column keeps the full width however many rows match.
+{
+  const { page, errs } = await open("/v2/projects/?view=list", { width: 390, height: 844 });
+  const gap = () => page.evaluate(() => Math.abs(document.querySelector(".list-col").getBoundingClientRect().width - document.querySelector("#archive").clientWidth));
+  const g0 = await gap();
+  record("search 390: list column fills the width with every row", g0 <= 1, String(g0));
+  await page.type("#search", "pytorch"); await sleep(150);
+  const g1 = await gap();
+  record("search 390: and with two matches", g1 <= 1, String(g1));
+  record("search 390: no errors", errs.length === 0, errs.join(" | "));
+  await page.close();
+}
+
 // @@MORE@@ (later tasks insert sections above this line)
 await browser.close();
 console.log(results.every(Boolean) ? "ALL PASS" : "SOME FAIL");

@@ -232,6 +232,7 @@ dialog[open]{animation:appear .28s ease}
 @media(max-width:790px){
   .chapter-head{flex-direction:column;margin-bottom:32px}
   .archive{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+  .list-col{align-self:stretch}
   #art{order:-1;height:clamp(230px,57vw,355px);width:auto;aspect-ratio:auto}
   #art .wordmark,#demo .wordmark{max-width:490px}
   #art .picture{width:auto;max-width:90%;height:92%;max-height:92%;aspect-ratio:.82}
