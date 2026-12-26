@@ -1,0 +1,76 @@
+---
+interface Props { title: string; current: 'home'|'work'|'projects'|'cities'|'about'; scripts?: string[]; page?: string[] }
+const { title, current, scripts = [], page = [] } = Astro.props;
+const links = [['work','Work'],['projects','Projects'],['cities','Cities'],['about','About']];
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="color-scheme" content="dark">
+  <title>{title}</title>
+  <meta name="description" content="Software engineering, computer graphics and photography by Christopher Hoang.">
+  {current === 'home' && <link rel="preload" href="/portfolio-v3/type/GateDisplay.woff" as="font" type="font/woff" crossorigin>}
+  <link rel="preload" href="/portfolio-v3/type/700Bold.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="/portfolio-v3/type/400Regular.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="/portfolio-v3/style.css">
+  <script is:inline src="/portfolio-v3/intro.js" defer></script>
+  {scripts.map(s => <script is:inline src={`/portfolio-v3/${s}`} defer></script>)}
+  <script is:inline src="/portfolio-v3/site.js" defer></script>
+  {page.map(s => <script is:inline src={`/portfolio-v3/${s}`} defer></script>)}
+</head>
+<body data-no-swup data-hoang-v2="double-exposure" data-page={current}>
+  {current === 'home' && <canvas id="aperture" aria-hidden="true" hidden></canvas>}
+  <a href="#content" class="skip">Skip to content</a>
+  <header id="bar">
+    <div class="wrap bar-inner">
+      <a class="mark" href="/v2/" aria-label="hoang.gg home"><canvas width="144" height="144" aria-hidden="true" class="iris"></canvas><span>hoang.gg</span></a>
+      <nav aria-label="Primary">
+        {links.map(([k, label]) => <a href={`/v2/${k}/`} aria-current={k === current ? 'page' : undefined}>{label}</a>)}<button class="resume-link">Résumé</button>
+      </nav>
+      <button id="menuButton" aria-label="Menu" aria-expanded="false"><i></i><i></i></button>
+    </div>
+  </header>
+  <main id="content" tabindex="-1">
+    <slot />
+  </main>
+  <footer class="wrap site-foot">
+    <div class="overline">Get in touch</div>
+    <div class="connections">
+      <a href="mailto:hoangchristopher@berkeley.edu">Email</a><a href="https://github.com/hoangchristopher" target="_blank" rel="noopener">GitHub</a><a href="https://www.linkedin.com/in/hoangchristopher" target="_blank" rel="noopener">LinkedIn</a>
+    </div>
+    <div class="bottom-row"><span>© Christopher Hoang</span>{current === 'home' && <button id="replay"><canvas width="144" height="144" class="iris" aria-hidden="true"></canvas>Replay intro</button>}<a href="#content">Back to top</a></div>
+  </footer>
+  <dialog id="detail" aria-labelledby="detailTitle">
+    <div class="wrap detail-head"><span id="detailTag" class="overline"></span><button id="dismiss" autofocus>Close <i aria-hidden="true"></i></button></div>
+    <div id="inside" class="wrap"></div>
+  </dialog>
+  <template id="cv">
+    <article class="cv">
+      <div class="cv-top"><h2 id="detailTitle">Christopher Hoang</h2><button class="text-link" id="print">Print / Save PDF</button></div>
+      <p><a href="mailto:hoangchristopher@berkeley.edu">hoangchristopher@berkeley.edu</a> &nbsp;·&nbsp; <a href="https://github.com/hoangchristopher">GitHub</a> &nbsp;·&nbsp; <a href="https://www.linkedin.com/in/hoangchristopher">LinkedIn</a></p>
+      <h3>Education</h3>
+      <h4>University of California, Berkeley <span>Expected May 2027</span></h4>
+      <p>B.S. in Electrical Engineering and Computer Sciences</p>
+      <h3>Experience</h3>
+      <h4>Visa · Software Engineer Intern <span>Summer 2026</span></h4>
+      <p>Built catalog tools for merchants to manage storefront listings, pricing options and inventory. Implemented bulk CSV imports and propagated catalog updates to customer storefronts.</p>
+      <h4>Sky Computing Lab · Undergraduate Researcher <span>Nov 2025 – Jan 2026</span></h4>
+      <p>Migrated machine learning pipelines into a modular framework and automated checks to compare models across tasks.</p>
+      <h4>Boeing · Software Engineer Intern <span>Summer 2025</span></h4>
+      <p>Integrated unit tests and automated documentation into continuous delivery pipelines. Built an AWS development environment for more than 50 developers.</p>
+      <h3>Selected projects</h3>
+      <h4>PhotoGENic · Team project <span>2026</span></h4>
+      <p>Built a phone-based tool to help photographers compare a shot with a reference and identify changes to framing and composition.</p>
+      <h4>Ray Tracer · Computer graphics</h4>
+      <p>Implemented a C++ renderer with bounding volume hierarchies, indirect lighting and adaptive sampling.</p>
+      <h3>Skills</h3>
+      <p>Python, C++, C#, Java, TypeScript, JavaScript, SQL, React, PyTorch, Git, AWS and Docker.</p>
+    </article>
+  </template>
+  <noscript><style is:inline>.hero-bottom,.affiliations,#sculpture,.skip,.resume-link,#replay,#menuButton{display:none}</style></noscript>
+</body>
+</html>

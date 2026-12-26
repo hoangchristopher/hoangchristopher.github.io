@@ -90,16 +90,18 @@ function playIntro(){
   }
   draw(start)
 }
-let cold=true;
-try{cold=!sessionStorage.getItem('apertureShown');sessionStorage.setItem('apertureShown','1')}catch{}
-if((cold&&!location.hash||location.search.includes('intro=1'))&&scrollY<1)playIntro();
-addEventListener('keydown',e=>{if(running)closeAperture()});
-addEventListener('pointerdown',()=>{if(running)closeAperture()});
-addEventListener('wheel',()=>{if(running)closeAperture()},{passive:true});
-$('#replay').onclick=()=>{
-  window.scrollTo({top:0,behavior:'instant'});
-  history.replaceState(null,'',location.pathname);
-  $('.mark').focus({preventScroll:true});playIntro();
-};
-$('#replay').hidden=motion.matches;
-motion.addEventListener('change',()=>{$('#replay').hidden=motion.matches;closeAperture()});
+if($('#aperture')){
+  let cold=true;
+  try{cold=!sessionStorage.getItem('apertureShown');sessionStorage.setItem('apertureShown','1')}catch{}
+  if((cold&&!location.hash||location.search.includes('intro=1'))&&scrollY<1)playIntro();
+  addEventListener('keydown',e=>{if(running)closeAperture()});
+  addEventListener('pointerdown',()=>{if(running)closeAperture()});
+  addEventListener('wheel',()=>{if(running)closeAperture()},{passive:true});
+  $('#replay').onclick=()=>{
+    window.scrollTo({top:0,behavior:'instant'});
+    history.replaceState(null,'',location.pathname);
+    $('.mark').focus({preventScroll:true});playIntro();
+  };
+  $('#replay').hidden=motion.matches;
+  motion.addEventListener('change',()=>{$('#replay').hidden=motion.matches;closeAperture()});
+}

@@ -181,6 +181,9 @@ dialog[open]{animation:appear .28s ease}
 .cv h4 span{font-weight:400;color:#aaa;font-size:.9rem}
 .cv p{color:#c1c1c1;line-height:1.6;margin-top:10px}
 .cv p a{overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:3px}
+.page{border-top:0;padding-top:calc(var(--bar) + clamp(40px,7svh,110px));min-height:auto}
+.page-title{font-size:clamp(2.6rem,6vw,7rem);font-weight:700;letter-spacing:-.06em;line-height:1}
+.site-foot{padding-bottom:30px}
 @media(min-aspect-ratio:2/1) and (min-width:1000px){
   :root{--bar:clamp(70px,10svh,110px);--type:min(calc(var(--width)*.082),29svh)}
   #home{gap:3svh;padding-bottom:4.5svh}
