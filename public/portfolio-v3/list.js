@@ -4,7 +4,6 @@ let selected='',thumb=null;
 function preview(id){
   if(selected===id)return;
   selected=id;
-  if(thumb||art.childElementCount)sfx.tick();
   thumb?.destroy();thumb=null;
   art.replaceChildren();
   art.setAttribute('aria-label','Open '+items[id].title);
@@ -25,7 +24,8 @@ function populate(){
     const p=items[id];
     row.innerHTML='<span class="title">'+p.title+'</span><small>'+p.sub+'</small><i aria-hidden="true"></i>';
     row.onpointerenter=e=>{if(e.pointerType!=='touch')preview(id)};
-    row.onfocus=()=>preview(id);
+    // Moving to a row with the keyboard ticks; hovering stays silent.
+    row.onfocus=()=>{if(row.matches(':focus-visible'))sfx.tick();preview(id)};
     row.onclick=()=>showProject(id);
   }
   preview(categories.projects[0])

@@ -85,13 +85,15 @@ for(const reduced of [false,true]){
   for(const [sx,sy] of [[1,1],[1,-1],[-1,1],[-1,-1]])assert.ok(pts.filter(([x,y])=>(x-300)*sx>0&&(y-200)*sy>0).length>60,`diffusion ${when}: every quadrant filled`)
  }
  frames(20000);check('at rest')
- if(!reduced){d.enter();frames(3000,{on:1});frames(8000);check('after a hover')}
+ if(!reduced){d.enter({sfx:{shimmer(){}}});frames(3000,{on:1});frames(8000);check('after a hover')}
 }
 console.log('projects: diffusion rests in a circle')
-// Sounds: each drawing makes its sound as it comes together; reduced motion plays only the last one.
+// Sounds: a drawing sounds only when a click turns it on (the overlay demo's button), never on hover.
+// Reduced motion jumps to the end, so only the last sound plays.
 {
- const run=(kind,reduced,ms)=>{const h=harness(reduced),c=h.makeCanvas(338,238),t=h.trigger();h.api.projectArt(kind,c,t,'icon');h.start();h.advance(100);h.played.length=0
-  t.fire('pointerenter',{pointerType:'mouse'});h.advance(ms);return h.played.join()}
+ const run=(kind,reduced,ms,how='click')=>{const h=harness(reduced),c=h.makeCanvas(338,238),t=h.trigger();const art=h.api.projectArt(kind,c,t,'study');h.start();h.advance(100);h.played.length=0
+  if(how==='click')art.set(true);else if(how==='hover')t.fire('pointerenter',{pointerType:'mouse'});else{t.fire('pointerdown',{pointerType:'touch'})}
+  h.advance(ms);return h.played.join()}
  assert.equal(run('diffusion',false,1500),'shimmer')
  assert.equal(run('diffusion',true,100),'shimmer')
  const nerf=run('nerf',false,9000).split(',');assert.equal(nerf.length,10,'one sound per teapot piece');assert.ok(nerf.slice(0,9).every(s=>s==='ping'));assert.equal(nerf[9],'chime')
@@ -100,6 +102,8 @@ console.log('projects: diffusion rests in a circle')
  assert.equal(run('stitching',true,100),'lock')
  assert.equal(run('rgb',false,3000),'blip0,blip1,blip2')
  assert.equal(run('rgb',true,100),'blip2')
+ for(const kind of kinds)for(const how of ['hover','touch'])for(const reduced of [false,true])
+  assert.equal(run(kind,reduced,9000,how),'',`${kind}: ${how} is silent${reduced?' (reduced motion)':''}`)
  // At rest nothing sounds, however long it breathes.
  for(const kind of kinds){const h=harness(),c=h.makeCanvas(338,238);h.api.projectArt(kind,c,h.trigger(),'icon');h.start();h.advance(12000);assert.deepEqual(h.played,[],`${kind} is silent at rest`)}
 }

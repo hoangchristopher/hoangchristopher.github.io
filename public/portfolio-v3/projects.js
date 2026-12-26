@@ -49,7 +49,7 @@ function diffusionArt(){
   const R=170,parts=[...Array(N).keys()].map(()=>{const a=Math.random()*TAU,r=R*Math.sqrt(Math.random()),x=300+r*Math.cos(a),y=200+r*Math.sin(a);return {x,y,x0:x,y0:y,vx:0,vy:0,ph:Math.random()*TAU,k:Math.random()}});
   let which=-1;
   return {
-    enter(){which=(which+1)%3;sfx.shimmer()},
+    enter(st){which=(which+1)%3;st.sfx.shimmer()},
     paint(g,now,st){
       const S=400*.0078,ox=300-50*S,oy=200-50*S,T=targets[(which+3)%3];
       const pull=st.on?(st.rm?1:smooth((now-st.since)/650)):0;let hint=0;
@@ -123,7 +123,7 @@ function nerfArt(){
       const before=built;
       if(st.on)built=st.rm?TEAPOT.length:Math.min(TEAPOT.length,Math.max(0,Math.floor((sinceOn-250)/PERIOD)+1));
       // A ping per piece; the last piece chimes. Reduced motion builds it whole, so only the chime.
-      if(st.on&&built>before)built===TEAPOT.length?sfx.chime():st.rm||sfx.ping();
+      if(st.on&&built>before)built===TEAPOT.length?st.sfx.chime():st.rm||st.sfx.ping();
       for(let k=0;k<built;k++){
         const age=st.on&&!st.rm?sinceOn-250-k*PERIOD:1e9,fresh=clamp(1-age/600);
         g.globalAlpha=st.on?1:st.hover;
@@ -179,7 +179,7 @@ function stitchingArt(){
       const was=k;
       k=st.rm?(st.on?1:0):k+((st.on?1:0)-k)*(st.on?.045:.07);
       if(Math.abs(k-(st.on?1:0))<.002)k=st.on?1:0;
-      if(st.on&&was<.97&&k>=.97)sfx.lock();
+      if(st.on&&was<.97&&k>=.97)st.sfx.lock();
       const e=Math.max(smooth(k),.2*st.breath),L={x:30+70*e,y:115};
       // Apart, the left photo leans left and the right photo leans right; reeled in, both sit square.
       const tilt=.12*(1-e),LQ=rect(L.x,L.y,-tilt),apartX=375,Q=rect(apartX+(L.x+FW*.55-apartX)*e,L.y,tilt);
@@ -220,7 +220,7 @@ function rgbArt(){
       k=st.rm?(st.on?1:0):k+((st.on?1:0)-k)*.06;
       if(Math.abs(k-(st.on?1:0))<.002)k=st.on?1:0;
       // A blip as each layer lines up; reduced motion jumps there, so only the last.
-      if(st.on)[.3,.6,.9].forEach((edge,i)=>{if(was<edge&&k>=edge&&(!st.rm||i===2))sfx.blip(i)});
+      if(st.on)[.3,.6,.9].forEach((edge,i)=>{if(was<edge&&k>=edge&&(!st.rm||i===2))st.sfx.blip(i)});
       const e=Math.max(smooth(k),.28*st.breath),s=.92,cx=300,cy=208,FW=190*s,FH=180*s,spread=1-e;
       g.globalCompositeOperation='lighter';
       for(const p of plates){
@@ -236,6 +236,7 @@ function rgbArt(){
 }
 
 const PROJECT_ART={diffusion:diffusionArt,nerf:nerfArt,stitching:stitchingArt,rgb:rgbArt};
+const QUIET=new Proxy({},{get:()=>()=>false});
 
 function projectArt(kind,canvas,trigger,mode='icon'){
   const art=PROJECT_ART[kind](),g=canvas.getContext('2d'),study=mode==='study';
@@ -247,7 +248,9 @@ function projectArt(kind,canvas,trigger,mode='icon'){
     const next=hovering||focused||held||pinned;
     if(next===st.on)return;
     st.on=next;st.since=performance.now();
-    if(next)art.enter?.();
+    // Only a click (the overlay demo's button) makes the drawing sound; hover, focus and touch holds stay silent.
+    st.sfx=pinned?sfx:QUIET;
+    if(next)art.enter?.(st);
     kick()
   }
   function resize(){

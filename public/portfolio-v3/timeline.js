@@ -16,12 +16,4 @@ for(const [id,role,when,where] of TIMELINE){
     items[id].paragraphs.map(t=>'<p class="stop-copy">'+t+'</p>').join('');
   text.querySelector('.stop-open').onclick=()=>showProject(id)
 }
-// A tick as each entry crosses the middle of the screen; the observer's first report is the page loading.
-let timelineReady=false;
-const middle=new IntersectionObserver(entries=>{
-  if(timelineReady&&entries.some(e=>e.isIntersecting))sfx.tick();
-  timelineReady=true
-},{rootMargin:'-50% 0px -50% 0px'});
-$$('#timeline .stop').forEach(li=>middle.observe(li));
-
 window.onItemList=id=>$('#timeline [data-id="'+id+'"] button')?.focus();

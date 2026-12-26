@@ -269,14 +269,12 @@ for (const [url, key] of PAGES) {
   record("sound: ray tracer arrow ticks", s.includes("tick"), s.join());
   s = await heard(async () => { await page.focus('.feature[data-project="cloth"]'); await page.keyboard.press("ArrowLeft"); });
   record("sound: cloth arrow whumps", s.includes("whump"), s.join());
-  s = await heard(async () => { await page.hover('.feature[data-project="diffusion"]'); }, 600);
-  record("sound: diffusion shimmers on hover", s.includes("shimmer"), s.join());
-  s = await heard(async () => { await page.hover('.feature[data-project="stitching"]'); }, 3000);
-  record("sound: stitching locks on hover", s.includes("lock"), s.join());
-  s = await heard(async () => { await page.hover('.feature[data-project="rgb"]'); }, 3000);
-  record("sound: rgb blips on hover", ["blip0", "blip1", "blip2"].every((b) => s.includes(b)), s.join());
-  s = await heard(async () => { await page.hover('.feature[data-project="nerf"]'); }, 9500);
-  record("sound: nerf pings then chimes", s.filter((x) => x === "ping").length >= 5 && s.includes("chime"), s.join());
+  s = await heard(async () => {
+    for (const k of ["diffusion", "stitching", "rgb", "nerf"]) { await page.hover(`.feature[data-project="${k}"]`); await sleep(2500); }
+    const r = await page.$eval('.feature[data-project="ray"] canvas', (c) => { const b = c.getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; });
+    for (let i = 0; i <= 10; i++) await page.mouse.move(r[0] + r[2] * i / 10, r[1] + r[3] / 2);
+  }, 2000);
+  record("sound: hovering the hero drawings is silent", s.length === 0, s.join());
   await page.mouse.move(5, 5); await sleep(2200);
   s = await heard(async () => { await page.focus("#keyboard"); await page.keyboard.press("Enter"); });
   record("sound: keyboard press thocks, without a key click", s.includes("thock") && !s.includes("key"), s.join());
@@ -289,6 +287,18 @@ for (const [url, key] of PAGES) {
     const d = await log(page);
     record("sound: dragging a hero icon does not tap", !d.includes("tap"), d.join());
   }
+  {
+    const demo = async (k, ms) => {
+      await page.mouse.move(5, 5); await page.evaluate((k) => document.querySelector(`.feature[data-project="${k}"]`).click(), k); await sleep(400);
+      await clearLog(page); await sleep(120);
+      await page.evaluate(() => [...document.querySelectorAll("#inside .switch")].find((b) => b.hasAttribute("aria-pressed")).click()); await sleep(ms);
+      const heard = (await log(page)).filter((x) => x !== "tap"); await page.keyboard.press("Escape"); await sleep(300); return heard;
+    };
+    let d = await demo("diffusion", 400); record("sound: Denoise shimmers", d.includes("shimmer"), d.join());
+    d = await demo("stitching", 2500); record("sound: Stitch locks", d.includes("lock"), d.join());
+    d = await demo("rgb", 2500); record("sound: Align blips", ["blip0", "blip1", "blip2"].every((b) => d.includes(b)), d.join());
+    d = await demo("nerf", 9000); record("sound: Cast rays pings then chimes", d.filter((x) => x === "ping").length >= 5 && d.includes("chime"), d.join());
+  }
   record("sound: toys, no errors", errs.length === 0, errs.join(" | "));
   await page.close();
 }
@@ -297,20 +307,23 @@ for (const [url, key] of PAGES) {
   const { page, errs } = await open("/v2/projects/");
   await page.mouse.click(5, 5); await clearLog(page);
   await page.hover('#rows .item[data-id="cloth"]'); await sleep(100); await page.hover('#rows .item[data-id="nerf"]'); await sleep(100);
-  record("sound: Projects list ticks as the highlight moves", (await log(page)).filter((s) => s === "tick").length === 2, (await log(page)).join());
+  record("sound: hovering the Projects list is silent", (await log(page)).length === 0, (await log(page)).join());
+  await page.focus('#rows .item[data-id="ray"]'); await sleep(150); await clearLog(page);
+  await page.keyboard.press("Tab"); await sleep(150); await page.keyboard.press("Tab"); await sleep(150);
+  record("sound: tabbing through the Projects list ticks", (await log(page)).filter((s) => s === "tick").length === 2, (await log(page)).join());
   record("sound: list, no errors", errs.length === 0, errs.join(" | "));
   await page.close();
   const work = await open("/v2/work/", { width: 1280, height: 600 });
   await work.page.mouse.click(5, 5); await clearLog(work.page);
   for (let i = 0; i < 12; i++) { await work.page.mouse.wheel({ deltaY: 120 }); await sleep(120); }
-  record("sound: Work ticks as entries pass the middle", (await log(work.page)).filter((s) => s === "tick").length >= 2, (await log(work.page)).join());
+  record("sound: scrolling Work is silent", (await log(work.page)).length === 0, (await log(work.page)).join());
   record("sound: work, no errors", work.errs.length === 0, work.errs.join(" | "));
   await work.page.close();
   const home = await open("/v2/", { width: 1440, height: 900 });
   await home.page.mouse.click(5, 5); await clearLog(home.page);
   const on = await home.page.$eval('.feature[data-project="cloth"]', (b) => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
   await home.page.mouse.move(...on); await sleep(200);
-  record("sound: Home row ticks when the mouse lands on a project", (await log(home.page)).includes("tick"), (await log(home.page)).join());
+  record("sound: the Home row stopping under the mouse is silent", (await log(home.page)).length === 0, (await log(home.page)).join());
   await home.page.mouse.move(5, 5); await sleep(300); await clearLog(home.page); await sleep(10000);
   record("sound: idle breathing and scrollers are silent", (await log(home.page)).length === 0, (await log(home.page)).join());
   await home.page.click("#sound"); await clearLog(home.page);
