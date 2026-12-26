@@ -285,6 +285,35 @@ for (const [url, key] of PAGES) {
   record("sound: toys, no errors", errs.length === 0, errs.join(" | "));
   await page.close();
 }
+// Sound: list ticks, and silence when nothing is done or sound is off.
+{
+  const { page, errs } = await open("/v2/projects/");
+  await page.mouse.click(5, 5); await clearLog(page);
+  await page.hover('#rows .item[data-id="cloth"]'); await sleep(100); await page.hover('#rows .item[data-id="nerf"]'); await sleep(100);
+  record("sound: Projects list ticks as the highlight moves", (await log(page)).filter((s) => s === "tick").length === 2, (await log(page)).join());
+  record("sound: list, no errors", errs.length === 0, errs.join(" | "));
+  await page.close();
+  const work = await open("/v2/work/", { width: 1280, height: 600 });
+  await work.page.mouse.click(5, 5); await clearLog(work.page);
+  for (let i = 0; i < 12; i++) { await work.page.mouse.wheel({ deltaY: 120 }); await sleep(120); }
+  record("sound: Work ticks as entries pass the middle", (await log(work.page)).filter((s) => s === "tick").length >= 2, (await log(work.page)).join());
+  await work.page.close();
+  const home = await open("/v2/", { width: 1440, height: 900 });
+  await home.page.mouse.click(5, 5); await clearLog(home.page);
+  const on = await home.page.$eval('.feature[data-project="cloth"]', (b) => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  await home.page.mouse.move(...on); await sleep(200);
+  record("sound: Home row ticks when the mouse lands on a project", (await log(home.page)).includes("tick"), (await log(home.page)).join());
+  await home.page.mouse.move(5, 5); await sleep(300); await clearLog(home.page); await sleep(10000);
+  record("sound: idle breathing and scrollers are silent", (await log(home.page)).length === 0, (await log(home.page)).join());
+  await home.page.click("#sound"); await clearLog(home.page);
+  await home.page.focus('.feature[data-project="cloth"]'); await home.page.keyboard.press("ArrowLeft");
+  await home.page.hover('.feature[data-project="rgb"]'); await sleep(2500);
+  await home.page.focus("#keyboard"); await home.page.keyboard.press("KeyA"); await home.page.keyboard.press("Enter"); await sleep(300);
+  await home.page.click('.feature[data-project="nerf"]'); await sleep(300); await home.page.keyboard.press("Escape"); await sleep(300);
+  record("sound: everything is silent with sound off", (await log(home.page)).length === 0, (await log(home.page)).join());
+  await home.page.click("#sound");
+  await home.page.close();
+}
 // @@MORE@@ (later tasks insert sections above this line)
 await browser.close();
 console.log(results.every(Boolean) ? "ALL PASS" : "SOME FAIL");

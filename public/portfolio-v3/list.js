@@ -4,6 +4,7 @@ let selected='',thumb=null;
 function preview(id){
   if(selected===id)return;
   selected=id;
+  if(thumb||art.childElementCount)sfx.tick();
   thumb?.destroy();thumb=null;
   art.replaceChildren();
   art.setAttribute('aria-label','Open '+items[id].title);
