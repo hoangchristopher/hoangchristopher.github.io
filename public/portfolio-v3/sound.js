@@ -37,17 +37,20 @@ const sfx=(()=>{
     g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
     s.connect(b).connect(g).connect(out);s.start(t);s.stop(t+dur+.03)
   }
+  const TICK=t=>tone(t,3100,.02,.018,'triangle');
+  const PING=t=>{tone(t,2093,.09,.02);tone(t,4186,.03,.006,'triangle')};
   // Each sound: [length in seconds, how to play it at time t].
   const SOUNDS={
     tap:[.06,t=>{tone(t,1150,.05,.035);tone(t,2300,.014,.012,'triangle')}],
-    tick:[.03,t=>tone(t,3100,.02,.018,'triangle')],
-    open:[.36,t=>{noise(t,.32,.05,'bandpass',480,2400,1.4);tone(t,330,.3,.028,'sine',660)}],
-    close:[.36,t=>{noise(t,.3,.045,'bandpass',2400,480,1.4);tone(t,620,.28,.026,'sine',310)}],
+    tick:[.03,TICK],
+    // The overlay opens with the tick and closes with the ping (Christopher's pick after listening).
+    open:[.03,TICK],
+    close:[.1,PING],
     thock:[.16,t=>{noise(t,.05,.08,'lowpass',1800);tone(t,150,.13,.09,'sine',85)}],
     key:[.06,t=>{const r=.9+Math.random()*.2;noise(t,.03,.04,'bandpass',2600*r,0,2);tone(t,420*r,.04,.02,'triangle')}],
     whump:[.36,(t,s=.5)=>{s=Math.min(1,Math.max(0,+s||0));tone(t,110-30*s,.25+.1*s,.05+.06*s,'sine',55);noise(t,.2,.02+.03*s,'lowpass',420)}],
     shimmer:[1,t=>{noise(t,.45,.02,'bandpass',5200,1760,3);tone(t+.32,1760,.6,.02);tone(t+.38,2637,.45,.007)}],
-    ping:[.1,t=>{tone(t,2093,.09,.02);tone(t,4186,.03,.006,'triangle')}],
+    ping:[.1,PING],
     chime:[.85,t=>{tone(t,1047,.6,.03);tone(t+.09,1568,.7,.025)}],
     lock:[.16,t=>{tone(t,1800,.02,.015,'square');tone(t+.012,180,.14,.07,'sine',90)}],
     blip:[.5,(t,i=0)=>{

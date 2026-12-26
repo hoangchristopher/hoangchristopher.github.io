@@ -219,23 +219,23 @@ for (const [url, key] of PAGES) {
   record("no-JS phone: nav visible, skip link kept, empty lists hidden", v.nav && v.skip && !v.rows && !v.art && !v.menu, JSON.stringify(v));
   await page.close();
 }
-// Sound: the switch, taps and overlay whooshes.
+// Sound: the switch, taps and overlay open and close.
 {
   const { page, errs } = await open("/v2/work/");
   await page.mouse.click(5, 5); await clearLog(page);
   const sw = await page.$eval("#sound", (b) => [b.getAttribute("aria-pressed"), b.getAttribute("aria-label"), b.title].join());
   record("sound: switch in the bar, on by default", sw === "true,Sound,Sound on", sw);
   await page.click('#timeline [data-id="visa"] button'); await sleep(300);
-  record("sound: opening an overlay whooshes up, without a tap", (await log(page)).join() === "open", (await log(page)).join());
+  record("sound: opening an overlay plays open, without a tap", (await log(page)).join() === "open", (await log(page)).join());
   await clearLog(page); await sleep(200);
   await page.evaluate(() => [...document.querySelectorAll(".project-foot button")][1].click()); await sleep(200);
   record("sound: Next taps", (await log(page)).join() === "tap", (await log(page)).join());
   await clearLog(page); await sleep(200);
   await page.click("#dismiss"); await sleep(200);
-  record("sound: Close whooshes down, without a tap", (await log(page)).join() === "close", (await log(page)).join());
+  record("sound: Close plays close, without a tap", (await log(page)).join() === "close", (await log(page)).join());
   await page.click('#timeline [data-id="visa"] button'); await sleep(300); await clearLog(page); await sleep(200);
   await page.keyboard.press("Escape"); await sleep(200);
-  record("sound: Escape whooshes down", (await log(page)).join() === "close", (await log(page)).join());
+  record("sound: Escape plays close", (await log(page)).join() === "close", (await log(page)).join());
   await clearLog(page); await sleep(200);
   await page.click("#sound"); await sleep(100);
   const off = await page.$eval("#sound", (b) => [b.getAttribute("aria-pressed"), b.title].join());

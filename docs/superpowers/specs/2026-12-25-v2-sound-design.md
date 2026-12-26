@@ -23,7 +23,7 @@ Simple, satisfying sounds on interaction across the v2 site, in the spirit of al
   - each sound has a minimum gap between plays (`tick` and `key` 40 ms; the rest 80 ms, `open`/`close` 150 ms); a call inside the gap is dropped;
   - a `tap` within 60 ms after any other sound is dropped (the same click already made a sound);
   - at most 6 sounds sound at once; extra calls are dropped until one ends.
-- Volume tiers: `tap`, `tick`, `ping`, `blip`, `key` quietest; `open`, `close`, `thock`, `whump`, `shimmer`, `chime`, `lock` a little louder. Nothing louder than a quiet click.
+- Volume tiers: `tap`, `tick`, `ping`, `open`, `close`, `blip`, `key` quietest; `thock`, `whump`, `shimmer`, `chime`, `lock` a little louder. Nothing louder than a quiet click.
 - The setting is saved in `localStorage` under `v2-sound` as `on` or `off`. Missing or unreadable storage means on. Storage errors are caught.
 
 ### The switch
@@ -43,8 +43,8 @@ Simple, satisfying sounds on interaction across the v2 site, in the spirit of al
 ### Clicks and overlays
 
 - `tap`: bar nav links, the mark, Résumé, Next, All projects / All experience, the pause toggles, the contact icons, Replay intro, Close, the résumé's Print button, View résumé on About.
-- `open`: whenever the `#detail` overlay opens (project, job, résumé, "Previously" logos, hero icons). A short rising whoosh, about 0.3 s.
-- `close`: whenever it closes (Close, Escape, backdrop). The same whoosh falling.
+- `open`: whenever the `#detail` overlay opens (project, job, résumé, "Previously" logos, hero icons). It uses the same sound as `tick` (chosen after listening).
+- `close`: whenever it closes (Close, Escape, backdrop). It uses the same sound as `ping` (chosen after listening).
 - Page changes: nav links play only `tap`.
 
 ### Hero toys
