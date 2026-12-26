@@ -170,7 +170,7 @@ function wireSpheres(canvas,button){
 // wraps by exactly one set's width so the seam never shows.
 function featureScroller(row,toggle){
   const SPEED=28,HOLD=4000;
-  let pos=0,set=0,last=0,frame=0,paused=false,hovered=false,focused=false,touching=false,holdUntil=0,onScreen=false;
+  let pos=0,set=0,last=0,frame=0,paused=false,mouse=null,focused=false,touching=false,holdUntil=0,onScreen=false;
   const fade=()=>{
     const max=row.scrollWidth-row.clientWidth;
     row.classList.toggle('more-left',row.scrollLeft>2);
@@ -178,13 +178,15 @@ function featureScroller(row,toggle){
   };
   const period=()=>{const a=row.querySelector('.feature'),b=row.querySelector('.feature.copy');return b?b.offsetLeft-a.offsetLeft:0};
   const running=()=>!paused&&!motion.matches&&onScreen&&!document.hidden&&!$('#detail').open;
+  // Only a mouse resting on a project pauses the row, not one in the gaps. Checked every frame, since the row slides under a still mouse.
+  const onProject=()=>!!mouse&&[...row.querySelectorAll('.feature')].some(b=>{const r=b.getBoundingClientRect();return mouse[0]>=r.left&&mouse[0]<=r.right&&mouse[1]>=r.top&&mouse[1]<=r.bottom});
   function tick(t){
     frame=0;if(!running()){last=0;return}
     const dt=last?Math.min(50,t-last):16;last=t;
     const P=period();
     // Anything else that moved the row (scrollbar, arrow keys, scrollIntoView) wins; wait before resuming.
     if(Math.abs(row.scrollLeft-set)>2)hold();
-    if(t>=holdUntil&&!hovered&&!focused&&!touching){
+    if(t>=holdUntil&&!onProject()&&!focused&&!touching){
       pos+=SPEED*dt/1000;if(P>0&&pos>=P)pos-=P;row.scrollLeft=pos;set=row.scrollLeft
     }else{
       // Someone is scrolling by hand: follow them, and keep the loop endless at the seam.
@@ -197,8 +199,8 @@ function featureScroller(row,toggle){
   const hold=()=>{holdUntil=performance.now()+HOLD;pos=row.scrollLeft};
   row.addEventListener('scroll',fade,{passive:true});
   row.addEventListener('wheel',hold,{passive:true});
-  row.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')hovered=true});
-  row.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){hovered=false;pos=row.scrollLeft}});
+  for(const type of ['pointerenter','pointermove'])row.addEventListener(type,e=>{if(e.pointerType==='mouse')mouse=[e.clientX,e.clientY]});
+  row.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){mouse=null;pos=row.scrollLeft}});
   row.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')touching=true;hold()});
   for(const type of ['pointerup','pointercancel'])row.addEventListener(type,()=>{touching=false;hold()});
   row.addEventListener('focusout',e=>{if(!row.contains(e.relatedTarget)){focused=false;pos=row.scrollLeft}});
