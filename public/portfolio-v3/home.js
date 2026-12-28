@@ -100,14 +100,44 @@ function affiliationStrip(){
   motion.addEventListener('change',()=>{animation?.finish();view.scrollLeft=0;schedule()});
   detail.addEventListener('close',schedule)
 }
-affiliationStrip();
+// Draft (hero): where the previous companies sit. All but `current` drop EECS at UC Berkeley (the featured
+// School item has it) and move the contact links up beside HOANG.
+const hero=opt('hero');
+if(hero!=='current'){
+  $('.bio-school').remove();
+  const box=$('.name-box'),links=$('.bio-links'),last=$('.display-name:not(.colored) span:last-child');
+  box.append(links);
+  const place=()=>{
+    const b=box.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(last);const r=range.getBoundingClientRect();
+    links.style.left=(r.right-b.left)+'px';links.style.top=(r.top-b.top+r.height/2)+'px'
+  };
+  place();addEventListener('resize',place);document.fonts?.ready.then(place)
+}
+if(hero==='inline'){
+  // One line: Software Engineer | the scroller.
+  const bio=$('.bio-line'),row=document.createElement('div');row.className='bio-row';
+  bio.before(row);row.append(bio,$('.affiliations'));$('.affiliations .overline').remove()
+}
+if(hero==='words'||hero==='foot'){
+  // Still, no scroller: names after Software Engineer, or small logos in the bottom line.
+  const rail=$('.affiliations'),list=document.createElement('span');list.className='org-list';
+  for(const b of $$('.org-track [data-org]')){
+    if(hero==='words'){const n=document.createElement('button');n.dataset.org=b.dataset.org;n.setAttribute('aria-haspopup','dialog');
+      n.textContent={visa:'Visa',boeing:'Boeing',nasa:'NASA',sky:'Sky Lab',vive:'Vive Center'}[b.dataset.org];list.append(n)}
+    else list.append(b)
+  }
+  if(hero==='words')$('.bio-line').append(list);
+  else{list.setAttribute('role','group');list.setAttribute('aria-label','Previously');$('.home-foot span').after(list)}
+  list.addEventListener('click',e=>{const org=e.target.closest('[data-org]')?.dataset.org;if(org)showProject(org)});
+  rail.remove()
+}else affiliationStrip();
 // Now: the featured project, job and school. Each draws live and plays on hover; a click goes to its page
-// with it highlighted (or, with the draft's click=overlay, opens the project or job in place).
+// with it highlighted.
 const picks=$$('.trio .pick');
 for(const pick of picks){
   const kind=pick.dataset.pick,canvas=pick.querySelector('canvas');
   if(kind==='ray')wireSpheres(canvas,pick);
-  else projectArt(kind==='visa'?opt('visa'):'campanile',canvas,pick,'icon');
+  else projectArt(kind==='visa'?'card':'campanile',canvas,pick,'icon');
   // A drag (moving the Ray Tracer's light, a swipe) is not a click: it shouldn't follow the link.
   let origin=null,moved=false;
   pick.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.button===0){moved=false;origin={x:e.clientX,y:e.clientY,time:e.timeStamp}}});
@@ -116,7 +146,6 @@ for(const pick of picks){
   pick.addEventListener('pointercancel',()=>{origin=null;moved=true});
   pick.addEventListener('click',e=>{
     if(e.detail&&moved){e.preventDefault();moved=false;return}
-    if(opt('click')==='overlay'&&pick.dataset.open&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();showProject(pick.dataset.open)}
   })
 }
 panelHooks.push(deactivate);

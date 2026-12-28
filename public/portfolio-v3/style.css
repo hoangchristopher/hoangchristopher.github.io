@@ -223,9 +223,9 @@ dialog[open]{animation:appear .28s ease}
 .stop-open::after{content:'';position:absolute;inset:0}
 .stop:has(.stop-open:is(:hover,:focus-visible)) .stop-title{color:var(--blue)}
 .soon{color:var(--quiet);font-size:clamp(1rem,1.18vw,1.4rem);margin-top:1.2em}
-/* Home's Now: the featured project, job and school; the middle one bigger (draft trio=lift|stage|even). */
+/* Home's Now: the featured project, job and school; the middle one bigger. */
 .trio{flex:1;display:grid;grid-template-columns:1fr 1.3fr 1fr;align-items:end;gap:clamp(24px,4vw,90px)}
-.pick{display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.26;letter-spacing:-.03em;font-size:clamp(1rem,1.34vw,1.5rem);font-weight:700;user-select:none;-webkit-user-select:none;transition:opacity .2s,transform .2s}
+.pick{display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.26;letter-spacing:-.03em;font-size:clamp(1rem,1.34vw,1.5rem);font-weight:700;user-select:none;-webkit-user-select:none}
 .pick canvas{display:block;width:100%;height:clamp(110px,min(11.6vw,17svh),220px);margin-bottom:10px;touch-action:pan-x pan-y}
 .pick[data-pick="ray"] canvas{touch-action:none}
 .pick.main{font-size:clamp(1.15rem,1.6vw,1.8rem)}
@@ -236,12 +236,26 @@ dialog[open]{animation:appear .28s ease}
 .pick small{font-size:clamp(.82rem,1vw,1.1rem);color:#aaa;font-weight:400;letter-spacing:-.01em;margin-top:6px}
 .pick:is(:hover,:focus-visible) .pick-title{color:var(--blue)}
 .pick:is(:hover,:focus-visible) .pick-title::after{opacity:1;transform:none}
-body[data-opt-trio="stage"] .pick:not(.main){opacity:.5;transform:scale(.88);transform-origin:50% 100%}
-body[data-opt-trio="stage"] .pick:is(:hover,:focus-visible){opacity:1;transform:none}
-body[data-opt-trio="even"] .trio{grid-template-columns:1fr 1fr 1fr}
-body[data-opt-trio="even"] .pick.main{font-size:clamp(1rem,1.34vw,1.5rem)}
-body[data-opt-trio="even"] .pick.main canvas{height:clamp(110px,min(11.6vw,17svh),220px)}
-body[data-opt-strip="off"] .affiliations{display:none}
+/* Draft (hero): where the previous companies sit. Remove the unchosen ones with draft.js. */
+.name-box>.bio-links{position:absolute;z-index:1;display:flex;align-items:center;translate:0 -50%;margin-left:clamp(18px,2.2vw,44px);font-size:clamp(1.25rem,2.1vw,2.5rem);color:var(--secondary)}
+.bio-row{display:flex;align-items:center;width:min(100%,max(595px,calc(var(--width)*.663)));margin-top:clamp(22px,3.15svh,48px);font-size:clamp(1.1rem,1.48vw,1.75rem);gap:.96em}
+.bio-row .bio-line{margin:0;flex:none;font-size:inherit}
+.bio-row .affiliations{flex:1;min-width:0;margin:0;width:auto;font-size:inherit}
+.bio-row .affiliations:before{content:'';flex:none;height:.9em;width:1px;background:#535353;margin-right:.3em}
+.bio-row .org-track button{height:clamp(40px,7cqi,62px)}
+.org-list{flex-wrap:wrap;row-gap:.2em}
+.bio-line .org-list button{color:var(--secondary);transition:color .2s}
+.bio-line .org-list button+button:before{content:'·';margin-right:.6em;color:#555}
+.bio-line .org-list{gap:0 .6em!important}
+.bio-line .org-list:before{margin-right:.36em}
+.home-foot .org-list .logo{filter:brightness(0) invert(1);display:block;height:auto}
+.home-foot [data-org="visa"] .logo{width:62%}
+.home-foot [data-org="nasa"] .logo{width:66%}
+.bio-line .org-list button:is(:hover,:focus-visible){color:var(--white)}
+.home-foot .org-list{display:flex;align-items:center;gap:clamp(10px,1.6vw,30px)}
+.home-foot .org-list button{display:flex;align-items:center;justify-content:center;height:26px;width:clamp(48px,4.6vw,80px);opacity:.5;transition:opacity .2s;container-type:inline-size}
+.home-foot .org-list button:is(:hover,:focus-visible){opacity:1}
+.home-foot .org-list .lab-name{font-size:21cqi}
 /* School: the school's drawing and summary, then Standing, Classes and Activities. */
 .school-top{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(28px,5vw,96px);align-items:center}
 .school-art canvas{display:block;width:100%;height:clamp(260px,32vw,470px)}
@@ -359,6 +373,14 @@ body[data-opt-strip="off"] .affiliations{display:none}
   .pick small{font-size:clamp(.62rem,2.7vw,.8rem)}
   .pick .overline{font-size:.6rem}
   .pick-title::after{display:none}
+  .name-box>.bio-links{font-size:clamp(1rem,4.6vw,1.4rem);margin-left:clamp(14px,4vw,24px)}
+  .bio-row{order:2;margin:0;width:100%;font-size:clamp(.875rem,3.6vw,1.15rem);gap:.7em}
+  .bio-row .org-track button{width:33.333333%;height:40px}
+  .home-foot .org-list{position:absolute;left:0;right:0;bottom:calc(100% + 8px);justify-content:center}
+  .home-foot .org-list button{width:52px;height:22px}
+  .bio-line .org-list{flex-basis:100%;font-size:.94em}
+  .bio-line .org-list:before{display:none}
+  body[data-opt-hero="foot"] #home{padding-bottom:clamp(72px,10svh,92px)}
   .school-top,.school-cols{grid-template-columns:1fr}
   .class-groups{columns:1}
   .school-art canvas{height:clamp(220px,64vw,340px)}

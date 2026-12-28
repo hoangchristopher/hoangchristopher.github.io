@@ -56,3 +56,18 @@ The class → project links are my inference (they are the usual projects of tho
 
 - Unit: `test-projects.mjs` runs card, catalog and campanile through the drawing harness (draws at rest, hover, reduced motion settles, breathing, silent).
 - `pages-check.mjs`: School on every-page checks; Home's three items (order, links, middle biggest, they draw, each lands highlighted); every Home and School option loads cleanly and Home still fits one screen; no letter grades on School; activities and class links open overlays; `school=stop` opens the overlay with all 17 classes; dragging across the Ray Tracer doesn't follow its link; the old Home-row sound checks moved to the featured items or the Projects row.
+
+## Round 2 (2026-12-27)
+
+Christopher chose: middle bigger, the card, a click goes to the item's page, and keeping the previous companies. The other Home alternatives (sides dimmed, same size, storefront, open in place, strip hidden) are removed.
+
+The previous companies now have their own draft option, `hero`. Every version except `current` drops "EECS at UC Berkeley" (the School item has it) and moves the contact icons beside HOANG.
+
+| `hero` | What it does |
+|---|---|
+| `inline` ★ (Christopher's idea) | Software Engineer \| the logo scroller, with no Previously label |
+| `words` | Software Engineer \| Visa · Boeing · NASA · Sky Lab · Vive Center, as still grey names |
+| `foot` | Small still logos in the bottom line, between © and Replay intro |
+| `current` | As before: the Previously strip under the bio line |
+
+Noted for later: the Work page as a ruler-scroller timeline like Projects.

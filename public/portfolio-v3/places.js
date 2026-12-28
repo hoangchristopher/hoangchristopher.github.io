@@ -1,6 +1,6 @@
 'use strict';
 // Wireframe drawings for Home's featured job and school, in the same 600×400 space and style as projects.js
-// (load after it): card and catalog (Visa) and campanile (UC Berkeley). They join ROW_ART, so projectArt
+// (load after it): card (Visa) and campanile (UC Berkeley). They join ROW_ART, so projectArt
 // draws them, breathes them at rest and plays them on hover, focus or a touch hold.
 
 // A turned view: yaw about the vertical axis, a small fixed pitch, orthographic. World y points up.
@@ -66,36 +66,6 @@ function cardArt(){
   }
 }
 
-// Visa, the alternative: the storefront catalog I worked on. A browser frame with six product tiles;
-// turned on, rows of a bulk import drop into the tiles one after another, each outlined in blue as it lands.
-function catalogArt(){
-  const COLS=3,ROWS=2,TW=118,TH=104,GX=20,GY=18,X0=300-(COLS*TW+(COLS-1)*GX)/2,Y0=118;
-  return {
-    paint(g,now,st){
-      const h=st.hover,b=st.breath,since=(now-st.since)/1000;
-      // The browser frame and its address bar.
-      artPoly(g,[[96,56],[504,56],[504,356],[96,356]],ART_W1,1.4);
-      artLine(g,[96,84],[504,84],ART_W2,1);
-      for(let i=0;i<3;i++)artPoly(g,artArc(112+i*12,70,3.2,0,TAU,10),ART_W2,1);
-      artPoly(g,[[160,64],[420,64],[420,76],[160,76]],ART_W2,1);
-      for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
-        const i=r*COLS+c,x=X0+c*(TW+GX),y=Y0+r*(TH+GY);
-        // Each tile lands at its own moment when on; at rest the tiles breathe in a slow wave.
-        const land=st.on?(st.rm?1:smooth((since-i*.16)/.35)):0;
-        const drop=(1-land)*(st.on?-18:0),rest=.55+.45*Math.sin(now/900+i*.9)*(1-h)*(st.rm?0:1);
-        const frame=land>.01?PLACE_BLUE(.95*land+.0):'rgba(202,210,221,'+(.25+.2*rest*(1-h)+.25*h)+')';
-        const yy=y+drop*(1-b*0);
-        artPoly(g,[[x,yy],[x+TW,yy],[x+TW,yy+TH],[x,yy+TH]],land>.5?frame:ART_W2,land>.5?1.5:1);
-        // The product picture: a little mountain and sun, then its name and price lines.
-        artPoly(g,[[x+10,yy+56],[x+40,yy+26],[x+60,yy+44],[x+76,yy+32],[x+TW-10,yy+56]],land>.5?ART_W1:ART_W2,1.1,false);
-        artPoly(g,artArc(x+TW-26,yy+20,6,0,TAU,12),land>.5?ART_W1:ART_W2,1);
-        artLine(g,[x+10,yy+72],[x+10+66*(st.on?land:.8),yy+72],land>.5?ART_W1:ART_W2,1.6);
-        artLine(g,[x+10,yy+88],[x+34,yy+88],land>.5?PLACE_BLUE(.95):ART_W2,1.8)
-      }
-    }
-  }
-}
-
 // UC Berkeley: Sather Tower, the Campanile, as a turning wireframe. At rest it sways slowly; turned on, it
 // swings to face you, its clock hands sweep round and rings spread from the belfry like the bells.
 function campanileArt(){
@@ -150,4 +120,4 @@ function campanileArt(){
     }
   }
 }
-Object.assign(ROW_ART,{card:cardArt,catalog:catalogArt,campanile:campanileArt});
+Object.assign(ROW_ART,{card:cardArt,campanile:campanileArt});

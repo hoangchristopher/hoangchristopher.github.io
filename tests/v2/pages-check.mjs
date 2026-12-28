@@ -82,15 +82,36 @@ for (const key of ["work", "school", "projects", "cities", "about"]) {
   record("home: featured items, no errors", errs.length === 0, errs.join(" | "));
   await page.close();
 }
-// Draft options: every alternative loads cleanly; click=overlay opens the job in place.
-for (const draft of [{ trio: "stage" }, { trio: "even" }, { visa: "catalog" }, { strip: "off" }, { click: "overlay" }]) {
-  const { page, errs } = await open("/v2/", { draft });
-  const k = JSON.stringify(draft);
-  record(`home ${k}: loads, the panel shows it`, await page.$eval("#draft", (d) => [...d.querySelectorAll('[aria-pressed="true"]')].length === 4) && (await page.evaluate((d) => Object.entries(d).every(([a, b]) => document.body.dataset["opt" + a[0].toUpperCase() + a.slice(1)] === b), draft)), k);
-  if (draft.strip) record("home strip=off: no Previously strip", await page.$eval(".affiliations", (e) => getComputedStyle(e).display === "none"));
-  if (draft.click) { await page.click('.pick[data-pick="visa"]'); await sleep(300); record("home click=overlay: Visa opens in place", await page.$eval("#detailTitle", (t) => t.textContent) === "Visa" && new URL(page.url()).pathname === "/v2/"); }
-  for (const w of [[1440, 900], [1024, 768]]) { await page.setViewport({ width: w[0], height: w[1] }); await sleep(200); const over = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight); record(`home ${k}@${w.join("x")}: no scroll`, over <= 0, String(over)); }
-  record(`home ${k}: no errors`, errs.length === 0, errs.join(" | "));
+// Draft (hero): each place for the previous companies loads cleanly, fits, and opens a job.
+for (const hero of ["inline", "words", "foot", "current"]) {
+  const { page, errs } = await open("/v2/", { draft: { hero } });
+  record(`home hero=${hero}: the panel shows it`, await page.$eval("#draft", (d) => d.querySelectorAll('[aria-pressed="true"]').length === 1) && (await page.evaluate(() => document.body.dataset.optHero)) === hero);
+  const h = await page.evaluate(() => {
+    const name = document.querySelector(".display-name:not(.colored) span:last-child"), r = document.createRange(); r.selectNodeContents(name);
+    const n = r.getBoundingClientRect(), l = document.querySelector(".bio-links").getBoundingClientRect(), k = document.querySelector("#keyboard").getBoundingClientRect();
+    return { school: !!document.querySelector(".bio-school"), beside: l.left > n.right && l.top < n.bottom && l.bottom > n.top, clear: l.right < k.left + 40,
+      label: !!document.querySelector(".affiliations .overline"), strip: !!document.querySelector(".org-track"),
+      sameLine: (() => { const e = document.querySelector(".bio-line span"), o = document.querySelector(".orgs,.bio-line .org-list"); if (!o) return null; const a = e.getBoundingClientRect(), c = o.getBoundingClientRect(); return Math.abs((a.top + a.bottom) / 2 - (c.top + c.bottom) / 2) < 12; })(),
+      foot: !!document.querySelector(".home-foot .org-list") };
+  });
+  if (hero === "current") record("home hero=current: as before", h.school && h.label && h.strip, JSON.stringify(h));
+  else record(`home hero=${hero}: no EECS line, contact icons beside HOANG`, !h.school && h.beside && h.clear, JSON.stringify(h));
+  if (hero === "inline") record("home hero=inline: the scroller follows Software Engineer, no Previously", h.strip && h.sameLine && !h.label, JSON.stringify(h));
+  if (hero === "words") record("home hero=words: the names follow Software Engineer, no scroller", !h.strip && h.sameLine, JSON.stringify(h));
+  if (hero === "foot") record("home hero=foot: logos in the bottom line, no scroller", !h.strip && h.foot, JSON.stringify(h));
+  await page.evaluate(() => document.querySelector('[data-org="boeing"]').click()); await sleep(300);
+  record(`home hero=${hero}: a company opens its job`, await page.$eval("#detailTitle", (t) => t.textContent) === "Boeing");
+  await page.keyboard.press("Escape"); await sleep(300);
+  for (const w of [[1440, 900], [1280, 800], [1024, 768], [390, 844]]) {
+    await page.setViewport({ width: w[0], height: w[1] }); await sleep(250);
+    const f = await page.evaluate(() => {
+      const over = document.documentElement.scrollHeight - innerHeight, wide = document.documentElement.scrollWidth - innerWidth;
+      const subs = [...document.querySelectorAll(".pick small")].map((e) => e.getBoundingClientRect().bottom), list = document.querySelector(".home-foot .org-list")?.getBoundingClientRect();
+      return { over, wide, footClear: !list || list.top >= Math.max(...subs) - 1 };
+    });
+    record(`home hero=${hero}@${w.join("x")}: fits, nothing overlaps`, f.over <= 0 && f.wide <= 0 && f.footClear, JSON.stringify(f));
+  }
+  record(`home hero=${hero}: no errors`, errs.length === 0, errs.join(" | "));
   await page.close();
 }
 // School: UC Berkeley with its drawing, standing, classes by subject and activities; no per-class grades.

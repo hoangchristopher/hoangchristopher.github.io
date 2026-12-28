@@ -4,10 +4,7 @@
 // on a change. Delete this file, its <script> and the #draft styles once the choices are final.
 const DRAFT_OPTIONS={
   home:[
-    ['trio','Featured layout',[['lift','Middle bigger'],['stage','Sides dimmed'],['even','Same size']]],
-    ['visa','Visa drawing',[['card','Card'],['catalog','Storefront']]],
-    ['click','Clicking an item',[['page','Goes to its page'],['overlay','Opens its overlay']]],
-    ['strip','Previously strip',[['on','Shown'],['off','Hidden']]]
+    ['hero','Previous companies',[['inline','Logos after Software Engineer'],['words','Names after Software Engineer'],['foot','Logos in the bottom line'],['current','As now (Previously strip)']]]
   ],
   school:[
     ['school','Page layout',[['page','All on the page'],['stop','Timeline + overlay']]],

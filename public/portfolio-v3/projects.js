@@ -355,7 +355,7 @@ function projectArt(kind,canvas,trigger,mode='icon'){
     g.lineJoin='round';g.lineCap='round';
     artLW=(study?1:.73)/k;
     // Idle breathing, 0..1 over six seconds, offset per icon so they never pulse together.
-    st.breath=st.rm?0:(1-st.hover)*(.5-.5*Math.cos(now*TAU/6000+({diffusion:0,nerf:1.6,stitching:3.2,rgb:4.8,filters:.8,photo:2.4,card:4,catalog:4,campanile:5.6})[kind]??0));
+    st.breath=st.rm?0:(1-st.hover)*(.5-.5*Math.cos(now*TAU/6000+({diffusion:0,nerf:1.6,stitching:3.2,rgb:4.8,filters:.8,photo:2.4,card:4,campanile:5.6})[kind]??0));
     art.paint(g,now,st)
   }
   function tick(now){
