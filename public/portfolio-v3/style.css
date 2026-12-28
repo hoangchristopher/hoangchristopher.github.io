@@ -108,7 +108,7 @@ button:hover,a:hover{color:var(--blue)}
 .view-switch{display:inline-flex;border:1px solid #3a3a3a;border-radius:99px;padding:3px;align-self:center}
 .view-switch button{padding:7px 16px;border-radius:99px;color:var(--quiet);font-size:.9rem;font-weight:500}
 .view-switch button[aria-pressed="true"]{background:var(--white);color:#000}
-body:not([data-view]) #stage,body[data-view="list"] #stage,body[data-view="row"] #archive{display:none}
+body[data-page="projects"]:not([data-view]) #stage,body[data-view="list"] #stage,body[data-view="row"] #archive{display:none}
 body[data-view="row"]{display:flex;flex-direction:column;min-height:100svh}
 body[data-view="row"] main{flex:1;display:flex;flex-direction:column}
 body[data-view="row"] #projects{flex:1;display:flex;flex-direction:column;padding-bottom:0}
@@ -420,3 +420,24 @@ html.rise main,html.rise .site-foot{opacity:0;animation:rise-safety 0s 2s forwar
 @keyframes rise-safety{to{opacity:1}}
 html.leaving main,html.leaving .site-foot{pointer-events:none}
 html.hold{overflow:hidden}
+/* Work: the centre stage, with a company mark in each stop. */
+body[data-page="work"]{display:flex;flex-direction:column;min-height:100svh}
+body[data-page="work"] main{flex:1;display:flex;flex-direction:column}
+#work{flex:1;display:flex;flex-direction:column;padding-bottom:0;padding-top:calc(var(--bar) + clamp(12px,2svh,60px))}
+#work .chapter-head{margin-bottom:0}
+body[data-page="work"] .page-title{font-size:clamp(2.6rem,4.6vw,5.2rem)}
+body[data-page="work"] .site-foot{padding-top:clamp(18px,3svh,40px)}
+.work-art{display:grid;place-items:center;flex:none;aspect-ratio:1.42;height:clamp(175px,min(18.75vw,26svh),350px);margin-bottom:10px}
+.work-art .wordmark{width:100%}
+.stage-row.no-loop{padding-inline:calc(50% - var(--stage-w)/2)}
+.ruler.labelled{height:44px}
+.work-story{max-width:62ch;margin:clamp(10px,2svh,28px) auto 0;min-height:7.5em;text-align:center;color:#c4c4c4;line-height:1.6;font-size:clamp(.92rem,1.05vw,1.1rem)}
+.work-story p+p{margin-top:.6em}
+body[data-work="story"] #stage{flex:0 1 auto;margin-top:auto}
+body[data-work="story"] .work-story{margin-bottom:auto}
+#draft{position:fixed;left:16px;bottom:16px;z-index:40;display:flex;align-items:center;gap:6px;padding:8px 10px;background:#111;border:1px solid #333;border-radius:12px;font-size:.8rem}
+#draft .overline{margin-right:6px;font-size:.62rem}
+#draft button{padding:5px 10px;border-radius:99px;color:var(--quiet)}
+#draft button[aria-pressed="true"]{background:var(--white);color:#000}
+@media(max-width:1000px){.work-art{height:clamp(110px,34vw,170px)}}
+@media(max-width:700px){#draft{left:8px;right:8px;bottom:8px;flex-wrap:wrap}}

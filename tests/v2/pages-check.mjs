@@ -68,7 +68,7 @@ for (const key of ["work", "school", "projects", "cities", "about"]) {
   record("home: every item draws", t.every((x) => x.drawn));
   record("home: no project row", !(await page.$(".features")));
   await Promise.all([page.waitForNavigation({ waitUntil: "networkidle0" }), page.click('.pick[data-pick="visa"]')]); await sleep(400);
-  const v = await page.evaluate(() => ({ path: location.pathname, open: document.querySelector("#detail").open, focus: document.activeElement?.closest("[data-id]")?.dataset.id }));
+  const v = await page.evaluate(() => ({ path: location.pathname, open: document.querySelector("#detail").open, focus: (({ dataset: d } = {}) => d?.id || d?.project)(document.activeElement?.closest("[data-id],[data-project]")) }));
   record("home → Visa: Work with Visa focused", v.path === "/v2/work/" && !v.open && v.focus === "visa", JSON.stringify(v));
   await page.goto(base + "/v2/", { waitUntil: "networkidle0" }); await sleep(300);
   await Promise.all([page.waitForNavigation({ waitUntil: "networkidle0" }), page.click('.pick[data-pick="berkeley"]')]); await sleep(400);
@@ -186,12 +186,23 @@ for (const [hash, dest] of [["#work", "/v2/projects/"], ["#about", "/v2/about/"]
 }
 {
   const { page, errs } = await open("/v2/work/");
-  const order = await page.$$eval("#timeline li", (l) => l.map((x) => x.dataset.id).join());
-  record("work: five entries, newest first", order === "visa,sky,boeing,vive,nasa", order);
-  record("work: dates shown", await page.$eval('#timeline [data-id="sky"] .when', (e) => e.textContent.includes("Nov 2025")));
-  record("work: Vive and NASA dated", await page.$$eval('#timeline [data-id="vive"] .when, #timeline [data-id="nasa"] .when', (e) => e.map((x) => x.textContent).join() === "2024 – 2025,2024"));
+  const W = '#stage .feature:not(.copy)';
+  const order = await page.$$eval(W, (l) => l.map((x) => x.dataset.project).join());
+  record("work: five stops, oldest on the left (timeline is the default)", order === "nasa,vive,boeing,sky,visa", order);
+  record("work: opens on Visa at the centre", await page.$eval("#stage .feature.focus", (b) => b.dataset.project) === "visa");
+  record("work: a company mark in each stop", await page.$$eval(W, (l) => l.every((b) => b.querySelector(".work-art .wordmark"))));
+  record("work: dates shown", await page.$eval(`${W}[data-project="sky"] .line`, (e) => e.textContent.includes("Nov 2025")));
+  record("work: Vive and NASA dated", await page.$$eval(`${W}[data-project="vive"] .line, ${W}[data-project="nasa"] .line`, (e) => e.map((x) => x.textContent.split(" · ")[0]).join() === "2024,2024 – 2025"));
+  record("work: still timeline, no copies or pause", (await page.$$("#stage .feature.copy")).length === 0 && await page.$eval("#stage .features-toggle", (b) => b.hidden) && await page.$eval("#stage .ruler", (r) => r.classList.contains("labelled")));
   record("work: no NCAS", !(await page.$eval("body", (b) => b.textContent.includes("NCAS"))));
-  await page.click('#timeline [data-id="visa"] button'); await sleep(300);
+  record("work: no headings inside the stop buttons", await page.$$eval("#stage button :is(h1,h2,h3)", (l) => l.length === 0));
+  record("work: draft switch with three layouts", await page.$$eval("#draft button", (l) => l.map((b) => b.textContent).join() === "Loop,Timeline,Timeline + story"));
+  await page.click(`${W}[data-project="sky"]`); await sleep(1200);
+  record("work: a side stop comes to the centre, without opening", await page.$eval("#stage .feature.focus", (b) => b.dataset.project) === "sky" && !(await page.$eval("#detail", (d) => d.open)));
+  await page.click(`${W}[data-project="sky"]`); await sleep(300);
+  record("work: the centre stop opens its overlay", await page.$eval("#detailTitle", (t) => t.textContent) === "Sky Computing Lab");
+  await page.click("#dismiss"); await sleep(200);
+  await page.evaluate((W) => document.querySelector(`${W}[data-project="visa"]`).click(), W); await sleep(300);
   record("work: entry opens its overlay", await page.$eval("#detailTitle", (t) => t.textContent) === "Visa");
   await page.evaluate(() => [...document.querySelectorAll(".project-foot button")][1].click()); await sleep(300);
   record("work: Next goes to the following job", await page.$eval("#detailTitle", (t) => t.textContent) === "Sky Computing Lab");
@@ -205,6 +216,28 @@ for (const [hash, dest] of [["#work", "/v2/projects/"], ["#about", "/v2/about/"]
   record("work: og tags", await page.$eval('meta[property="og:title"]', (m) => m.content === document.title) && !!(await page.$('meta[property="og:description"]')));
   record("work: no errors", errs.length === 0, errs.join(" | "));
   await page.close();
+  // Each draft layout: loads clean, opens on Visa, fits the screen.
+  for (const [v, w, h] of [["loop", 1280, 800], ["timeline", 1280, 800], ["story", 1280, 800], ["timeline", 390, 844], ["story", 390, 844]]) {
+    const { page, errs } = await open(`/v2/work/?work=${v}`, { width: w, height: h }); await sleep(500);
+    const r = await page.evaluate(() => ({ layout: document.body.dataset.work, focus: document.querySelector("#stage .feature.focus")?.dataset.project,
+      copies: document.querySelectorAll("#stage .feature.copy").length, pause: !document.querySelector("#stage .features-toggle").hidden,
+      story: document.querySelector("#story").hidden ? null : document.querySelector("#story").textContent, over: document.documentElement.scrollHeight - innerHeight }));
+    const shape = v === "loop" ? r.copies > 0 && (r.pause || w <= 700) && r.story === null : r.copies === 0 && !r.pause && (v === "story" ? r.story.startsWith("I worked on catalog tools") : r.story === null);
+    record(`work ${v}@${w}: opens on Visa, ${v === "loop" ? "loops with a pause" : v === "story" ? "with Visa's story" : "still"}`, r.layout === v && r.focus === "visa" && shape, JSON.stringify({ ...r, story: r.story?.slice(0, 30) }));
+    if (w > 700) record(`work ${v}@${w}: fits the screen`, r.over <= 0, String(r.over));
+    record(`work ${v}@${w}: no errors`, errs.length === 0, errs.join(" | "));
+    if (v === "story" && w > 700) {
+      await page.click('#stage .feature:not(.copy)[data-project="sky"]'); await sleep(1200);
+      record("work story: the story follows the centre stop", await page.$eval("#story", (s) => s.textContent.startsWith("I helped move machine learning code")));
+    }
+    await page.close();
+  }
+  // ?select centres that stop.
+  {
+    const { page } = await open("/v2/work/?select=boeing"); await sleep(900);
+    record("work ?select=boeing: Boeing centred and focused", await page.evaluate(() => document.querySelector("#stage .feature.focus")?.dataset.project === "boeing" && document.activeElement?.dataset.project === "boeing"));
+    await page.close();
+  }
 }
 {
   const a = await open("/v2/about/");
@@ -235,20 +268,9 @@ for (const [url, key] of PAGES) {
   await w.page.evaluate(() => document.querySelector('[data-org="boeing"]').click()); await sleep(300);
   await Promise.all([w.page.waitForNavigation({ waitUntil: "networkidle0" }), w.page.evaluate(() => document.querySelector(".project-foot button").click())]);
   await sleep(500);
-  const q = await w.page.evaluate(() => ({ path: location.pathname, open: document.querySelector("#detail").open, focus: document.activeElement?.closest("[data-id]")?.dataset.id }));
+  const q = await w.page.evaluate(() => ({ path: location.pathname, open: document.querySelector("#detail").open, focus: (({ dataset: d } = {}) => d?.id || d?.project)(document.activeElement?.closest("[data-id],[data-project]")) }));
   record("home → All experience: lands on /v2/work/ with Boeing focused, overlay closed", q.path === "/v2/work/" && !q.open && q.focus === "boeing", JSON.stringify(q));
   await w.page.close();
-}
-// Work entries: valid markup (no headings inside buttons), one title button each.
-{
-  const { page } = await open("/v2/work/");
-  const m = await page.evaluate(() => ({
-    bad: document.querySelectorAll("#timeline button h2, #timeline button p").length,
-    titles: document.querySelectorAll("#timeline h2 > button").length,
-    name: document.querySelector('#timeline [data-id="boeing"] button').textContent,
-  }));
-  record("work: no headings or paragraphs inside buttons", m.bad === 0 && m.titles === 5 && m.name === "Boeing", JSON.stringify(m));
-  await page.close();
 }
 // Bad hashes do not break the page.
 {
@@ -277,7 +299,7 @@ for (const [url, key] of PAGES) {
   await page.mouse.click(5, 5); await clearLog(page);
   const sw = await page.$eval("#sound", (b) => [b.getAttribute("aria-pressed"), b.getAttribute("aria-label"), b.title].join());
   record("sound: switch in the bar, on by default", sw === "true,Sound,Sound on", sw);
-  await page.click('#timeline [data-id="visa"] button'); await sleep(300);
+  await page.click('#stage .feature:not(.copy)[data-project="visa"]'); await sleep(300);
   record("sound: opening an overlay plays open, without a tap", (await log(page)).join() === "open", (await log(page)).join());
   await clearLog(page); await sleep(200);
   await page.evaluate(() => [...document.querySelectorAll(".project-foot button")][1].click()); await sleep(200);
@@ -285,14 +307,14 @@ for (const [url, key] of PAGES) {
   await clearLog(page); await sleep(200);
   await page.click("#dismiss"); await sleep(200);
   record("sound: Close plays close, without a tap", (await log(page)).join() === "close", (await log(page)).join());
-  await page.click('#timeline [data-id="visa"] button'); await sleep(300); await clearLog(page); await sleep(200);
+  await page.click('#stage .feature:not(.copy)[data-project="visa"]'); await sleep(300); await clearLog(page); await sleep(200);
   await page.keyboard.press("Escape"); await sleep(200);
   record("sound: Escape plays close", (await log(page)).join() === "close", (await log(page)).join());
   await clearLog(page); await sleep(200);
   await page.click("#sound"); await sleep(100);
   const off = await page.$eval("#sound", (b) => [b.getAttribute("aria-pressed"), b.title].join());
   record("sound: switch turns off, silently", off === "false,Sound off" && (await log(page)).length === 0, off + " " + (await log(page)).join());
-  await page.click('#timeline [data-id="visa"] button'); await sleep(300); await page.click("#dismiss"); await sleep(200);
+  await page.click('#stage .feature:not(.copy)[data-project="visa"]'); await sleep(300); await page.click("#dismiss"); await sleep(200);
   record("sound: off means silent", (await log(page)).length === 0, (await log(page)).join());
   await page.reload({ waitUntil: "networkidle0" }); await sleep(300);
   record("sound: off holds after a reload", await page.$eval("#sound", (b) => b.getAttribute("aria-pressed")) === "false");
@@ -422,7 +444,7 @@ for (const [url, key] of PAGES) {
   await shut(p2.page); await p2.page.close();
   const w = await open("/v2/work/");
   await w.page.mouse.click(5, 5);
-  r = await only(w.page, () => w.page.click('#timeline [data-id="sky"] button'), "open"); record("sound: a Work entry plays only open", ...r);
+  r = await only(w.page, () => w.page.click('#stage .feature:not(.copy)[data-project="visa"]'), "open"); record("sound: a Work entry plays only open", ...r);
   await shut(w.page); await w.page.close();
   const a = await open("/v2/about/");
   await a.page.mouse.click(5, 5);

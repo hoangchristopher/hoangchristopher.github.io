@@ -169,19 +169,22 @@ function wireSpheres(canvas,button){
 // and one after), each drawing, click-to-open (a drag is not a click) and the scroller.
 // cloth: the saddle already drawing the original cloth canvas (Home's icon); otherwise each gets its own.
 // On the stage a mouse click on a side project brings it to the centre; a click on the centre one opens it.
-function bindFeatures(row,toggle,open,{cloth=null,stage=false,ruler=null}={}){
+// loop: false (Work) makes no copies, so the row has two ends. drift, label, onFocus: see featureScroller.
+// An item without a canvas (a company mark) has no drawing to wire.
+function bindFeatures(row,toggle,open,{cloth=null,stage=false,ruler=null,loop=true,drift=true,label=null,onFocus=null}={}){
   const originals=[...row.children];
   // The loop's other sets: live copies that open their project but stay out of Tab order and screen readers.
   const copies=()=>originals.map(b=>{
     const copy=b.cloneNode(true);copy.classList.add('copy');
     copy.setAttribute('aria-hidden','true');copy.tabIndex=-1;copy.removeAttribute('aria-description');
-    copy.querySelector('canvas').removeAttribute('id');return copy
+    copy.querySelector('canvas')?.removeAttribute('id');return copy
   });
-  if(stage)row.prepend(...copies());
-  row.append(...copies());
+  if(loop){if(stage)row.prepend(...copies());row.append(...copies())}
+  else row.classList.add('no-loop');
   const buttons=[...row.querySelectorAll('.feature')],drawings=new Map();
   for(const button of buttons){
     const kind=button.dataset.project,canvas=button.querySelector('canvas'),copy=button.classList.contains('copy');
+    if(!canvas)continue;
     if(kind==='ray')wireSpheres(canvas,button);
     else if(kind==='cloth'){
       const sheet=(!copy&&cloth)||saddle(canvas,'icon');
@@ -192,7 +195,7 @@ function bindFeatures(row,toggle,open,{cloth=null,stage=false,ruler=null}={}){
       })
     }else drawings.set(button,projectArt(kind,canvas,button,'icon'))
   }
-  const scroller=featureScroller(row,toggle,{stage,ruler});
+  const scroller=featureScroller(row,toggle,{stage,ruler,drift,label,onFocus});
   // While a click's selection lasts, the other projects ignore the mouse (no hover), so their clicks land on
   // the row: route them to the project under the pointer, which takes the selection. A drag is not a click.
   if(stage){
