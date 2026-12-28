@@ -67,14 +67,31 @@ function cardArt(){
 }
 
 // UC Berkeley: Sather Tower, the Campanile, as a turning wireframe. At rest it sways slowly; turned on, it
-// swings to face you, its clock hands sweep round and rings spread from the belfry like the bells.
+// swings to face you, its clock hands spin round and land on 12:00 or 6:00 (at random), and rings spread
+// from the belfry like the bells.
 function campanileArt(){
   const S=30,FACES=[0,1,2,3];
   // Points on face k: u across the face (-1..1), y up, the face pushed out by d (default the shaft's half width).
   const onFace=(k,u,y,d=S)=>{const a=k*PI/2,nx=Math.sin(a),nz=Math.cos(a);return [nx*d+nz*u*d,y,nz*d-nx*u*d]};
+  // Hands, in turns of the dial (0 is 12 o'clock), one pair per face. At rest they creep on; turned on,
+  // they spin forward and ease to a stop: the minute hand at 12, the hour hand at 12 or 6.
+  const LAND=2400,minute=FACES.map(k=>k),hour=FACES.map(k=>k/12);
+  let last=null,seen=null,from=null,to=null;
+  const spin=(now,st)=>{
+    const dt=last==null?0:Math.min(.1,(now-last)/1000);last=now;
+    if(st.on&&st.since!==seen){
+      seen=st.since;const at=Math.random()<.5?0:.5;from={m:minute.slice(),h:hour.slice()};
+      to={m:minute.map(m=>Math.ceil(m)+4),h:hour.map(h=>{const d=((at-h)%1+1)%1;return h+d+(d<.25?1:0)})}
+    }
+    if(st.on&&to){
+      const f=st.rm?1:1-Math.pow(1-clamp((now-st.since)/LAND),3);
+      for(const k of FACES){minute[k]=from.m[k]+(to.m[k]-from.m[k])*f;hour[k]=from.h[k]+(to.h[k]-from.h[k])*f}
+    }else if(!st.rm)for(const k of FACES){minute[k]+=dt*.08;hour[k]+=dt*.08/12}
+  };
   return {
     paint(g,now,st){
       const h=st.hover,b=st.breath,t=now/1000;
+      spin(now,st);
       const yaw=.55+(1-h)*(.34*(b-.5)),pitch=.16;
       const P=placeView(yaw,pitch,1.02,300,376);
       // A face toward the viewer draws bright; one turned away draws faint.
@@ -92,8 +109,7 @@ function campanileArt(){
         // The clock face, high on the shaft.
         const clock=artArc(0,206,13,0,TAU,24).map(([u,y])=>onFace(k,u/S,y,S+.5));
         line(k,clock,1.2);
-        // Hands: slow at rest, a quick sweep once turned on.
-        const m=t*(.08+2.2*h)+k,hr=m/12;
+        const m=minute[k],hr=hour[k];
         line(k,[onFace(k,0,206,S+.6),onFace(k,Math.sin(m*TAU)*11/S,206+Math.cos(m*TAU)*11,S+.6)],1.2);
         line(k,[onFace(k,0,206,S+.6),onFace(k,Math.sin(hr*TAU)*7/S,206+Math.cos(hr*TAU)*7,S+.6)],1.4);
         // The belfry: two tall arched openings on each face.
