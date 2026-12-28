@@ -736,9 +736,14 @@ for (const [url, key] of PAGES) {
   record("projects row, reduced motion: no errors", errs.length === 0, errs.join(" | "));
   await page.close();
 }
-// List mode search: filters as you type, says when nothing matches, Escape clears.
-{
+// List mode search: filters as you type, says when nothing matches, Escape clears. Behind a flag: a build without
+// PUBLIC_V2_SEARCH=true has no box, and these checks only confirm that.
+search: {
   const { page, errs } = await open("/v2/projects/?view=list");
+  if (!(await page.$("#search"))) {
+    record("search: hidden behind its flag in this build", !(await page.$("#empty")) && errs.length === 0, errs.join(" | "));
+    await page.close(); break search;
+  }
   const shown = () => page.evaluate(() => [...document.querySelectorAll("#rows .item")].filter((b) => !b.hidden).map((b) => b.dataset.id).join());
   record("search: everything shows at first", (await shown()) === "ray,cloth,diffusion,nerf,stitching,rgb,filters,photo", await shown());
   const top0 = await page.$eval("#search", (s) => s.getBoundingClientRect().top);
@@ -767,9 +772,11 @@ for (const [url, key] of PAGES) {
   const gap = () => page.evaluate(() => Math.abs(document.querySelector(".list-col").getBoundingClientRect().width - document.querySelector("#archive").clientWidth));
   const g0 = await gap();
   record("search 390: list column fills the width with every row", g0 <= 1, String(g0));
-  await page.type("#search", "pytorch"); await sleep(150);
-  const g1 = await gap();
-  record("search 390: and with two matches", g1 <= 1, String(g1));
+  if (await page.$("#search")) {
+    await page.type("#search", "pytorch"); await sleep(150);
+    const g1 = await gap();
+    record("search 390: and with two matches", g1 <= 1, String(g1));
+  }
   record("search 390: no errors", errs.length === 0, errs.join(" | "));
   await page.close();
 }

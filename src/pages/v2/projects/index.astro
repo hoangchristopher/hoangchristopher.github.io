@@ -1,5 +1,6 @@
 ---
 import V2Page from '../../../layouts/V2Page.astro';
+import { V2_SEARCH } from '../../../v2-flags';
 ---
 <V2Page title="Projects · hoang.gg" current="projects" scripts={['surface.js','studies.js','projects.js','row.js','features.js','projects-view.js']} page={['list.js']}>
   <section class="wrap chapter page" id="projects">
@@ -18,8 +19,8 @@ import V2Page from '../../../layouts/V2Page.astro';
     </div>
     <div class="archive" id="archive">
       <div class="list-col">
-        <input id="search" type="search" placeholder="Search projects" aria-label="Search projects" autocomplete="off" spellcheck="false">
-        <p id="empty" hidden>No projects match</p>
+        {V2_SEARCH && <input id="search" type="search" placeholder="Search projects" aria-label="Search projects" autocomplete="off" spellcheck="false">}
+        {V2_SEARCH && <p id="empty" hidden>No projects match</p>}
         <div class="index" id="rows"></div>
       </div>
       <button id="art" aria-label="Open project"></button>

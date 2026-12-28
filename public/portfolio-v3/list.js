@@ -72,9 +72,9 @@ window.onItemList=id=>{
 art.onpointerenter=()=>thumb?.blue?.(true);
 art.onpointerleave=()=>thumb?.blue?.(false);
 art.onclick=()=>{if(selected)showProject(selected)};
-// List mode search: rows that don't match hide; the preview follows the first match.
+// List mode search: rows that don't match hide; the preview follows the first match. The box is behind a flag (V2_SEARCH).
 const search=$('#search'),empty=$('#empty');
-search.addEventListener('input',()=>{
+search?.addEventListener('input',()=>{
   const rows=[...$$('#rows .item')];
   for(const r of rows)r.hidden=!projectMatches(items[r.dataset.id],search.value);
   const first=rows.find(r=>!r.hidden);
@@ -82,6 +82,6 @@ search.addEventListener('input',()=>{
   if(!first){thumb?.destroy();thumb=null;selected='';art.replaceChildren();return}
   if(!rows.some(r=>!r.hidden&&r.dataset.id===selected))preview(first.dataset.id)
 });
-search.addEventListener('keydown',e=>{
+search?.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&search.value){e.preventDefault();e.stopPropagation();search.value='';search.dispatchEvent(new Event('input'))}
 });
