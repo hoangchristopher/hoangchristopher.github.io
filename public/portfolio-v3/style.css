@@ -64,7 +64,6 @@ button:hover,a:hover{color:var(--blue)}
 .home-foot{position:absolute;left:0;right:0;bottom:clamp(10px,1.6svh,24px);display:flex;align-items:center;justify-content:space-between;color:#aaa;font-size:.8rem}
 .overline{font-size:.75rem;font-weight:400;letter-spacing:.145em;color:#aaa;text-transform:uppercase;line-height:1.5}
 .affiliations{display:flex;width:min(100%,max(595px,calc(var(--width)*.663)));align-items:center;margin-top:clamp(19px,3.1svh,46px);gap:clamp(4px,.6vw,14px)}
-.affiliations .overline{font-size:clamp(.68rem,.8vw,.86rem);letter-spacing:.15em;color:#aaa}
 .orgs{flex:1;overflow:hidden;min-width:0;touch-action:pan-y;user-select:none;container-type:inline-size}
 .orgs.moving{mask-image:linear-gradient(to right,transparent,#000 8%,#000 92%,transparent)}
 .org-track{display:flex;align-items:center}
@@ -236,26 +235,13 @@ dialog[open]{animation:appear .28s ease}
 .pick small{font-size:clamp(.82rem,1vw,1.1rem);color:#aaa;font-weight:400;letter-spacing:-.01em;margin-top:6px}
 .pick:is(:hover,:focus-visible) .pick-title{color:var(--blue)}
 .pick:is(:hover,:focus-visible) .pick-title::after{opacity:1;transform:none}
-/* Draft (hero): where the previous companies sit. Remove the unchosen ones with draft.js. */
-.name-box>.bio-links{position:absolute;z-index:1;display:flex;align-items:center;translate:0 -50%;margin-left:clamp(18px,2.2vw,44px);font-size:clamp(1.25rem,2.1vw,2.5rem);color:var(--secondary)}
+/* Software Engineer | the scroller on one line; the contact icons beside HOANG. (placed by home.js). */
+.name-box>.bio-links{position:absolute;z-index:1;left:100%;top:75%;display:flex;align-items:center;translate:0 -50%;margin-left:clamp(18px,2.2vw,44px);font-size:clamp(1.25rem,2.1vw,2.5rem);color:var(--secondary)}
 .bio-row{display:flex;align-items:center;width:min(100%,max(595px,calc(var(--width)*.663)));margin-top:clamp(22px,3.15svh,48px);font-size:clamp(1.1rem,1.48vw,1.75rem);gap:.96em}
 .bio-row .bio-line{margin:0;flex:none;font-size:inherit}
 .bio-row .affiliations{flex:1;min-width:0;margin:0;width:auto;font-size:inherit}
 .bio-row .affiliations:before{content:'';flex:none;height:.9em;width:1px;background:#535353;margin-right:.3em}
 .bio-row .org-track button{height:clamp(40px,7cqi,62px)}
-.org-list{flex-wrap:wrap;row-gap:.2em}
-.bio-line .org-list button{color:var(--secondary);transition:color .2s}
-.bio-line .org-list button+button:before{content:'·';margin-right:.6em;color:#555}
-.bio-line .org-list{gap:0 .6em!important}
-.bio-line .org-list:before{margin-right:.36em}
-.home-foot .org-list .logo{filter:brightness(0) invert(1);display:block;height:auto}
-.home-foot [data-org="visa"] .logo{width:62%}
-.home-foot [data-org="nasa"] .logo{width:66%}
-.bio-line .org-list button:is(:hover,:focus-visible){color:var(--white)}
-.home-foot .org-list{display:flex;align-items:center;gap:clamp(10px,1.6vw,30px)}
-.home-foot .org-list button{display:flex;align-items:center;justify-content:center;height:26px;width:clamp(48px,4.6vw,80px);opacity:.5;transition:opacity .2s;container-type:inline-size}
-.home-foot .org-list button:is(:hover,:focus-visible){opacity:1}
-.home-foot .org-list .lab-name{font-size:21cqi}
 /* School: the school's drawing and summary, then Standing, Classes and Activities. */
 .school-top{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(28px,5vw,96px);align-items:center}
 .school-art canvas{display:block;width:100%;height:clamp(260px,32vw,470px)}
@@ -295,7 +281,7 @@ dialog[open]{animation:appear .28s ease}
   :root{--bar:clamp(70px,10svh,110px);--type:min(calc(var(--width)*.082),29svh)}
   #home{gap:3svh;padding-bottom:4.5svh}
   .intro{padding-top:3svh}
-  .affiliations,.bio-line{margin-top:2svh}
+  .bio-row{margin-top:2svh}
   .affiliations{width:min(66%,108svh)}
   .feature canvas{height:17svh}
   .pick canvas{height:15svh}
@@ -349,10 +335,7 @@ dialog[open]{animation:appear .28s ease}
   .display-name{line-height:.98;-webkit-text-stroke-width:clamp(1px,.29vw,1.8px)}
   .bio-line{order:2;gap:.7em;margin:0;font-size:clamp(.875rem,3.6vw,1.15rem)}
   .bio-line span+span{gap:.7em}
-  .bio-links{flex-basis:100%}
-  .bio-links:before{display:none}
   .affiliations{order:3;margin:0;width:100%;gap:0}
-  .affiliations .overline{font-size:clamp(.56rem,2.3vw,.7rem);letter-spacing:.09em}
   .rail-toggle{width:30px;margin-right:-8px;margin-left:0}
   .org-track button{width:33.333333%}
   .lab-name{font-size:7cqi}
@@ -376,11 +359,6 @@ dialog[open]{animation:appear .28s ease}
   .name-box>.bio-links{font-size:clamp(1rem,4.6vw,1.4rem);margin-left:clamp(14px,4vw,24px)}
   .bio-row{order:2;margin:0;width:100%;font-size:clamp(.875rem,3.6vw,1.15rem);gap:.7em}
   .bio-row .org-track button{width:33.333333%;height:40px}
-  .home-foot .org-list{position:absolute;left:0;right:0;bottom:calc(100% + 8px);justify-content:center}
-  .home-foot .org-list button{width:52px;height:22px}
-  .bio-line .org-list{flex-basis:100%;font-size:.94em}
-  .bio-line .org-list:before{display:none}
-  body[data-opt-hero="foot"] #home{padding-bottom:clamp(72px,10svh,92px)}
   .school-top,.school-cols{grid-template-columns:1fr}
   .class-groups{columns:1}
   .school-art canvas{height:clamp(220px,64vw,340px)}
@@ -415,7 +393,6 @@ dialog[open]{animation:appear .28s ease}
   .org-track button{width:20%}
   .lab-name{font-size:4.2cqi}
   @media(max-width:700px){
-    .affiliations .overline{display:none}
     .org-track{flex-wrap:wrap;justify-content:center}
     .org-track button{width:33.3333%;height:36px}
     .lab-name{font-size:7cqi}

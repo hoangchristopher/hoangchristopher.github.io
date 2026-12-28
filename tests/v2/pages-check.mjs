@@ -82,36 +82,24 @@ for (const key of ["work", "school", "projects", "cities", "about"]) {
   record("home: featured items, no errors", errs.length === 0, errs.join(" | "));
   await page.close();
 }
-// Draft (hero): each place for the previous companies loads cleanly, fits, and opens a job.
-for (const hero of ["inline", "words", "foot", "current"]) {
-  const { page, errs } = await open("/v2/", { draft: { hero } });
-  record(`home hero=${hero}: the panel shows it`, await page.$eval("#draft", (d) => d.querySelectorAll('[aria-pressed="true"]').length === 1) && (await page.evaluate(() => document.body.dataset.optHero)) === hero);
-  const h = await page.evaluate(() => {
-    const name = document.querySelector(".display-name:not(.colored) span:last-child"), r = document.createRange(); r.selectNodeContents(name);
-    const n = r.getBoundingClientRect(), l = document.querySelector(".bio-links").getBoundingClientRect(), k = document.querySelector("#keyboard").getBoundingClientRect();
-    return { school: !!document.querySelector(".bio-school"), beside: l.left > n.right && l.top < n.bottom && l.bottom > n.top, clear: l.right < k.left + 40,
-      label: !!document.querySelector(".affiliations .overline"), strip: !!document.querySelector(".org-track"),
-      sameLine: (() => { const e = document.querySelector(".bio-line span"), o = document.querySelector(".orgs,.bio-line .org-list"); if (!o) return null; const a = e.getBoundingClientRect(), c = o.getBoundingClientRect(); return Math.abs((a.top + a.bottom) / 2 - (c.top + c.bottom) / 2) < 12; })(),
-      foot: !!document.querySelector(".home-foot .org-list") };
-  });
-  if (hero === "current") record("home hero=current: as before", h.school && h.label && h.strip, JSON.stringify(h));
-  else record(`home hero=${hero}: no EECS line, contact icons beside HOANG`, !h.school && h.beside && h.clear, JSON.stringify(h));
-  if (hero === "inline") record("home hero=inline: the scroller follows Software Engineer, no Previously", h.strip && h.sameLine && !h.label, JSON.stringify(h));
-  if (hero === "words") record("home hero=words: the names follow Software Engineer, no scroller", !h.strip && h.sameLine, JSON.stringify(h));
-  if (hero === "foot") record("home hero=foot: logos in the bottom line, no scroller", !h.strip && h.foot, JSON.stringify(h));
-  await page.evaluate(() => document.querySelector('[data-org="boeing"]').click()); await sleep(300);
-  record(`home hero=${hero}: a company opens its job`, await page.$eval("#detailTitle", (t) => t.textContent) === "Boeing");
-  await page.keyboard.press("Escape"); await sleep(300);
+// The previous companies: Software Engineer | the scroller, no Previously label; the contact icons beside HOANG.
+{
+  const { page, errs } = await open("/v2/");
+  record("home: no draft panel", !(await page.$("#draft")));
   for (const w of [[1440, 900], [1280, 800], [1024, 768], [390, 844]]) {
     await page.setViewport({ width: w[0], height: w[1] }); await sleep(250);
-    const f = await page.evaluate(() => {
-      const over = document.documentElement.scrollHeight - innerHeight, wide = document.documentElement.scrollWidth - innerWidth;
-      const subs = [...document.querySelectorAll(".pick small")].map((e) => e.getBoundingClientRect().bottom), list = document.querySelector(".home-foot .org-list")?.getBoundingClientRect();
-      return { over, wide, footClear: !list || list.top >= Math.max(...subs) - 1 };
+    const h = await page.evaluate(() => {
+      const name = document.querySelector(".display-name:not(.colored) span:last-child"), r = document.createRange(); r.selectNodeContents(name);
+      const n = r.getBoundingClientRect(), l = document.querySelector(".name-box>.bio-links").getBoundingClientRect(), k = document.querySelector("#keyboard").getBoundingClientRect();
+      const e = document.querySelector(".bio-line span").getBoundingClientRect(), o = document.querySelector(".bio-row .orgs").getBoundingClientRect();
+      return { school: /EECS/.test(document.querySelector(".intro").textContent), label: /Previously/i.test(document.querySelector(".intro").textContent),
+        beside: l.left > n.right && l.top < n.bottom && l.bottom > n.top, clear: innerWidth <= 700 || l.right < k.left + 40,
+        sameLine: Math.abs((e.top + e.bottom) / 2 - (o.top + o.bottom) / 2) < 12 && o.left > e.right,
+        over: document.documentElement.scrollHeight - innerHeight, wide: document.documentElement.scrollWidth - innerWidth };
     });
-    record(`home hero=${hero}@${w.join("x")}: fits, nothing overlaps`, f.over <= 0 && f.wide <= 0 && f.footClear, JSON.stringify(f));
+    record(`home@${w.join("x")}: Software Engineer | the scroller, icons beside HOANG, fits`, !h.school && !h.label && h.beside && h.clear && h.sameLine && h.over <= 0 && h.wide <= 0, JSON.stringify(h));
   }
-  record(`home hero=${hero}: no errors`, errs.length === 0, errs.join(" | "));
+  record("home layout: no errors", errs.length === 0, errs.join(" | "));
   await page.close();
 }
 // School: UC Berkeley with its drawing, standing, classes by subject and activities; no per-class grades.
@@ -157,7 +145,7 @@ for (const hero of ["inline", "words", "foot", "current"]) {
   record("school school=stop: no errors", st.errs.length === 0, st.errs.join(" | "));
   await st.page.close();
   const w = await open("/v2/work/");
-  record("draft panel only on Home and School", !(await w.page.$("#draft")));
+  record("draft panel only on School", !(await w.page.$("#draft")));
   await w.page.close();
 }
 // Home: the hero only.

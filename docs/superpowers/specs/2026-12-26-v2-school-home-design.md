@@ -71,3 +71,5 @@ The previous companies now have their own draft option, `hero`. Every version ex
 | `current` | As before: the Previously strip under the bio line |
 
 Noted for later: the Work page as a ruler-scroller timeline like Projects.
+
+Chosen: `inline`. It is now the Home markup itself (`.bio-row`, with the contact icons inside `.name-box`); the other versions and Home's draft options are removed.

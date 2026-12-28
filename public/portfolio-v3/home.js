@@ -100,37 +100,16 @@ function affiliationStrip(){
   motion.addEventListener('change',()=>{animation?.finish();view.scrollLeft=0;schedule()});
   detail.addEventListener('close',schedule)
 }
-// Draft (hero): where the previous companies sit. All but `current` drop EECS at UC Berkeley (the featured
-// School item has it) and move the contact links up beside HOANG.
-const hero=opt('hero');
-if(hero!=='current'){
-  $('.bio-school').remove();
-  const box=$('.name-box'),links=$('.bio-links'),last=$('.display-name:not(.colored) span:last-child');
-  box.append(links);
+// The contact icons sit just after HOANG. (measured, since the line's box is the width of CHRISTOPHER).
+{
+  const box=$('.name-box'),links=$('.name-box>.bio-links'),last=$('.display-name:not(.colored) span:last-child');
   const place=()=>{
     const b=box.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(last);const r=range.getBoundingClientRect();
     links.style.left=(r.right-b.left)+'px';links.style.top=(r.top-b.top+r.height/2)+'px'
   };
   place();addEventListener('resize',place);document.fonts?.ready.then(place)
 }
-if(hero==='inline'){
-  // One line: Software Engineer | the scroller.
-  const bio=$('.bio-line'),row=document.createElement('div');row.className='bio-row';
-  bio.before(row);row.append(bio,$('.affiliations'));$('.affiliations .overline').remove()
-}
-if(hero==='words'||hero==='foot'){
-  // Still, no scroller: names after Software Engineer, or small logos in the bottom line.
-  const rail=$('.affiliations'),list=document.createElement('span');list.className='org-list';
-  for(const b of $$('.org-track [data-org]')){
-    if(hero==='words'){const n=document.createElement('button');n.dataset.org=b.dataset.org;n.setAttribute('aria-haspopup','dialog');
-      n.textContent={visa:'Visa',boeing:'Boeing',nasa:'NASA',sky:'Sky Lab',vive:'Vive Center'}[b.dataset.org];list.append(n)}
-    else list.append(b)
-  }
-  if(hero==='words')$('.bio-line').append(list);
-  else{list.setAttribute('role','group');list.setAttribute('aria-label','Previously');$('.home-foot span').after(list)}
-  list.addEventListener('click',e=>{const org=e.target.closest('[data-org]')?.dataset.org;if(org)showProject(org)});
-  rail.remove()
-}else affiliationStrip();
+affiliationStrip();
 // Now: the featured project, job and school. Each draws live and plays on hover; a click goes to its page
 // with it highlighted.
 const picks=$$('.trio .pick');

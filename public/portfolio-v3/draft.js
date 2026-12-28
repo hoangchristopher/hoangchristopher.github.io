@@ -1,11 +1,8 @@
 'use strict';
-// Draft options: a small panel for trying each alternative of the School and Home first draft.
+// Draft options: a small panel for trying each alternative of the School first draft.
 // Choices are kept in localStorage (v2-draft) and mirrored on <body> as data-opt-<name>; the page reloads
 // on a change. Delete this file, its <script> and the #draft styles once the choices are final.
 const DRAFT_OPTIONS={
-  home:[
-    ['hero','Previous companies',[['inline','Logos after Software Engineer'],['words','Names after Software Engineer'],['foot','Logos in the bottom line'],['current','As now (Previously strip)']]]
-  ],
   school:[
     ['school','Page layout',[['page','All on the page'],['stop','Timeline + overlay']]],
     ['classes','Classes',[['area','By subject'],['semester','By semester']]],
