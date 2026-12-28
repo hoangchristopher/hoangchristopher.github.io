@@ -269,6 +269,7 @@ for (const [hash, dest] of [["#work", "/v2/projects/"], ["#about", "/v2/about/"]
   record("about: bio present", await a.page.$eval("main", (m) => m.textContent.includes("As an engineer at heart")));
   record("about: no photography", !(await a.page.$(".lens")));
   record("about: no résumé link", !(await a.page.$(".resume-link")));
+  record("about: the photo loads", await a.page.$eval(".about-photo", (i) => i.complete && i.naturalWidth === 800 && i.alt === "Christopher Hoang"));
   record("about: paragraphs in Lora, the heading in Montserrat", await a.page.evaluate(async () => { await document.fonts.ready; const f = (e) => getComputedStyle(e).fontFamily.split(",")[0].replace(/['"]/g, "");
     return [...document.querySelectorAll(".about-columns p")].every((p) => f(p) === "Lora") && f(document.querySelector(".page-title")) === "Montserrat" && document.fonts.check("16px Lora"); }));
   await a.page.close();
