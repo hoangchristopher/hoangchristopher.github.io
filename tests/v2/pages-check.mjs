@@ -771,6 +771,18 @@ for (const [url, key] of PAGES) {
     record("transition: Back shows the page whole", end.path === "/v2/school/" && end.hidden === 0 && end.own === 0 && !end.rise, JSON.stringify({ ...end, cached }));
     await page.close();
   }
+  // No sideways jump (seen with always-on scrollbars): the gutter is kept on every page, and a page that fits the screen may not scroll while it rises.
+  {
+    const { page } = await open("/v2/work/");
+    const gutter = await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarGutter);
+    const nav = page.waitForNavigation();
+    await page.evaluate(() => document.querySelector('#bar a[href="/v2/school/"]').click()); await nav;
+    const during = await page.waitForFunction(() => document.documentElement.classList.contains("hold"), { timeout: 1500 }).then(() => true, () => false);
+    await sleep(1200);
+    const after = await page.evaluate(() => document.documentElement.classList.contains("hold"));
+    record("transition: scrollbar space kept, School held still while it rises", gutter === "stable" && during && !after, JSON.stringify({ gutter, during, after }));
+    await page.close();
+  }
   // Reduced motion: straight to the next page, nothing hidden or moving.
   {
     const { page } = await open("/v2/school/", { reduced: true });

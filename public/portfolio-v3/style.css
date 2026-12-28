@@ -4,6 +4,7 @@
 @font-face{font-family:Montserrat;src:url(type/700Bold_Italic.woff) format('woff');font-weight:700;font-style:italic;font-display:swap}
 :root{--bg:#000;--white:#f3f3f3;--secondary:#b6b6b6;--quiet:#989898;--line:#292929;--blue:#619dff;--radius:clamp(60px,6.6vw,95px);--bar:clamp(86px,11.5vh,120px);--width:min(86vw,1720px);--type:calc(var(--width)*.082);color-scheme:dark;scroll-behavior:smooth}
 *{box-sizing:border-box}
+html{scrollbar-gutter:stable}
 body{margin:0;background:var(--bg);color:var(--white);font-family:Montserrat,Arial,sans-serif;font-weight:400;-webkit-font-smoothing:antialiased;font-size:1rem}
 button,a{color:inherit;font:inherit;padding:0;border:0;background:none;cursor:pointer;text-decoration:none;touch-action:manipulation;transition:color .22s}
 h1,h2,h3,h4,p,figure{margin:0}
@@ -418,3 +419,4 @@ dialog[open]{animation:appear .28s ease}
 html.rise main,html.rise .site-foot{opacity:0;animation:rise-safety 0s 2s forwards}
 @keyframes rise-safety{to{opacity:1}}
 html.leaving main,html.leaving .site-foot{pointer-events:none}
+html.hold{overflow:hidden}

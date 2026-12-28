@@ -15,17 +15,35 @@
   const pieces=()=>[...document.querySelectorAll('main>section>*,.site-foot')].filter(onScreen).flatMap(el=>split(el,0))
     .map(el=>[el,el.getBoundingClientRect()]).sort((a,b)=>a[1].top-b[1].top||a[1].left-b[1].left).map(p=>p[0]);
   const root=document.documentElement;
+  // On a page that fits the screen, pieces pushed below the edge would make it scroll for a moment: a scrollbar
+  // would pop in and shift the whole layout sideways. So it may not scroll while they move.
+  // Measure with fits() before anything moves.
+  const fits=()=>root.scrollHeight<=root.clientHeight;
+  const hold=(ok,anims)=>{
+    if(!ok)return;
+    root.classList.add('hold');
+    Promise.all(anims.map(x=>x.finished)).finally(()=>{if(!root.classList.contains('leaving'))root.classList.remove('hold')});
+  };
   // The offset is added to whatever translate the element already has (some are centred with one), and the fade runs on its own.
   const move=(el,o1,y1,o2,y2,timing)=>[
     el.animate([{opacity:o1},{opacity:o2}],timing),
     el.animate([{translate:'0 '+y1},{translate:'0 '+y2}],{...timing,composite:'add'})];
 
-  // Rise in.
+  // Rise in, once the new page draws smoothly: a page busy setting itself up (the Projects row) would skip the start.
   if(root.classList.contains('rise')){
-    const list=pieces();
-    list.forEach((el,i)=>move(el,0,'36px',1,'0px',
-      {duration:520,delay:Math.min(i*40,240),easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards'}));
-    root.classList.remove('rise');
+    const begin=performance.now();let last=0,smooth=0;
+    const rise=()=>{
+      const list=pieces(),rising=[],ok=fits();
+      list.forEach((el,i)=>rising.push(...move(el,0,'36px',1,'0px',
+        {duration:460,delay:Math.min(i*35,180),easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards'})));
+      hold(ok,rising);
+      root.classList.remove('rise');
+    };
+    const wait=now=>{
+      smooth=last&&now-last<24?smooth+1:0;last=now;
+      if(smooth>=2||now-begin>300)rise();else requestAnimationFrame(wait);
+    };
+    requestAnimationFrame(wait);
   }
 
   // Fall away.
@@ -57,12 +75,13 @@
     prefetch(href);
     const go=()=>{try{sessionStorage.setItem(FLAG,'1')}catch{}location.href=href};
     if(still()){go();return}
+    hold(fits(),[]);
     root.classList.add('leaving');
     const moving=pieces();
     const anims=moving.flatMap((el,i)=>move(el,1,'0px',0,'min(16vh,140px)',
-      {duration:260,delay:Math.min(i*20,110),easing:'cubic-bezier(.55,0,.85,.35)',fill:'forwards'}));
+      {duration:240,delay:Math.min(i*18,90),easing:'cubic-bezier(.55,0,.85,.35)',fill:'forwards'}));
     // Anything left behind (a rule line, a split block's own text) fades as the last pieces land.
-    const end=260+Math.min((moving.length-1)*20,110);
+    const end=240+Math.min((moving.length-1)*18,90);
     anims.push(...[...document.querySelectorAll('main,.site-foot')].map(el=>el.animate([{opacity:1},{opacity:0}],{duration:120,delay:Math.max(0,end-120),fill:'forwards'})));
     mine=anims;
     Promise.all(anims.map(x=>x.finished)).then(go,go);
@@ -70,7 +89,7 @@
   // Coming back with Back or Forward from the page cache: the page shows as it was, nothing left fallen.
   addEventListener('pageshow',e=>{
     if(!e.persisted)return;
-    leaving=false;root.classList.remove('leaving','rise');
+    leaving=false;root.classList.remove('leaving','rise','hold');
     mine.forEach(x=>x.cancel());mine=[];
     try{sessionStorage.removeItem(FLAG)}catch{}
   });
