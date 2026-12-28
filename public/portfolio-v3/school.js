@@ -9,7 +9,7 @@ const SCHOOLS=[{
   classes:[
     ['CS 61A','Structure and Interpretation of Computer Programs','Fall 2024','foundations'],
     ['CS 70','Discrete Mathematics and Probability Theory','Fall 2024','foundations'],
-    ['CS 61B','Data Structures (completed through CS 47B)','Spring 2025','foundations'],
+    ['CS 61B','Data Structures and Algorithms','Spring 2025','foundations'],
     ['CS 184','Foundations of Computer Graphics','Spring 2025','visual',['ray','cloth']],
     ['CS 180','Computer Vision and Computational Photography','Fall 2025','visual',['rgb','filters','stitching','nerf','diffusion']],
     ['CS 189','Introduction to Machine Learning','Fall 2025','visual'],
@@ -25,7 +25,7 @@ const SCHOOLS=[{
   // [label, detail, item id to open (if any)]
   activities:[
     ['Sky Computing Lab','Undergraduate researcher · 2025–26','sky'],
-    ['FHL Vive Center','Enhanced reality · 2024–25','vive'],
+    ['FHL Vive Center','Undergraduate Researcher · 2024–25','vive'],
     ['Eta Kappa Nu (HKN)','Officer · Mu Chapter, the EECS honor society']
   ]
 }];

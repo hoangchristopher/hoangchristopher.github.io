@@ -198,7 +198,7 @@ for (const [hash, dest] of [["#work", "/v2/projects/"], ["#about", "/v2/about/"]
   record("work: dates shown", await page.$eval(`${W}[data-project="sky"] .line`, (e) => e.textContent.includes("Nov 2025")));
   record("work: Vive and NASA dated", await page.$$eval(`${W}[data-project="vive"] .line, ${W}[data-project="nasa"] .line`, (e) => e.map((x) => x.textContent.split(" · ")[0]).join() === "2024,2024 – 2025"));
   record("work: still timeline, no copies or pause", (await page.$$("#stage .feature.copy")).length === 0 && !(await page.$("#stage button.features-toggle")));
-  record("work: no NCAS", !(await page.$eval("body", (b) => b.textContent.includes("NCAS"))));
+  record("work: NASA is the NCAS specialist role", await page.$eval('#stage .feature[data-project="nasa"] small', (s) => s.textContent === "NCAS Software and Systems Specialist"));
   record("work: no headings inside the stop buttons", await page.$$eval("#stage button :is(h1,h2,h3)", (l) => l.length === 0));
   record("work: no draft panel or story", !(await page.$("#draft")) && !(await page.$("#story")));
   const still = await page.evaluate(() => { const r = document.querySelector("#stage .stage-row"), a = r.scrollLeft; return new Promise((ok) => setTimeout(() => ok(r.scrollLeft === a), 1200)); });
@@ -260,7 +260,7 @@ for (const [hash, dest] of [["#work", "/v2/projects/"], ["#about", "/v2/about/"]
 }
 {
   const a = await open("/v2/about/");
-  record("about: bio present", await a.page.$eval("main", (m) => m.textContent.includes("pixel art in Minecraft")));
+  record("about: bio present", await a.page.$eval("main", (m) => m.textContent.includes("As an engineer at heart")));
   record("about: no photography", !(await a.page.$(".lens")));
   record("about: no résumé link", !(await a.page.$(".resume-link")));
   await a.page.close();
@@ -510,7 +510,7 @@ for (const [url, key] of PAGES) {
   record("projects row: wheel moves the row sideways, not the page", Math.abs(after[0] - before[0]) > 100 && after[1] === before[1], JSON.stringify([before, after]));
   // Clicking a project opens its overlay.
   await page.evaluate(() => document.querySelector('#stage .feature[data-project="rgb"]:not(.copy)').click()); await sleep(300);
-  record("projects row: a project opens its overlay", await page.$eval("#detail", (d) => d.open && /Russian Empire/.test(d.textContent)));
+  record("projects row: a project opens its overlay", await page.$eval("#detail", (d) => d.open && /Color Channel Reconstruction/.test(d.textContent)));
   record("projects row: no errors", errs.length === 0, errs.join(" | "));
   await page.close();
 }
