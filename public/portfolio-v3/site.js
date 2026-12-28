@@ -18,7 +18,7 @@ const items = {
     title:'Custom Diffusion Model',sub:'Generative models · PyTorch',line:'Custom diffusion model that turns noise into images.',tag:'Deep learning',next:'nerf',
     paragraphs:[
       'How does a model turn pure noise into a picture? I worked through the sampling loop of a pretrained diffusion model one step at a time, from adding noise in the forward process to removing it again with iterative denoising.',
-      'With that loop in place, I used classifier-free guidance, image-to-image translation and inpainting to edit the Campanile and my own drawings. I then trained denoising and flow matching UNets from scratch in PyTorch.',
+      'With that loop in place, I used classifier-free guidance, image-to-image translation, and inpainting to edit the Campanile and my own drawings. I then trained denoising and flow matching UNets from scratch in PyTorch.',
       'Hover over the particles, or press Denoise, to watch them settle into an image. Each time you come back, they form a different one.'
     ]
   },
@@ -26,7 +26,7 @@ const items = {
     title:'Neural Radiance Fields',sub:'3D reconstruction · PyTorch',line:'Generating 3D views from just a few pictures.',tag:'Computer vision',next:'stitching',
     paragraphs:[
       'A neural radiance field learns a whole 3D scene from ordinary photographs. Given a position and a viewing direction, the network returns a color and a density, and volume rendering turns those values into new views.',
-      'I calibrated my camera with ArUco tags and photographed a dome of views around my computer mouse. I then built the ray generation, point sampling and volume rendering in PyTorch and trained a NeRF on those photos.',
+      'I calibrated my camera with ArUco tags and photographed a dome of views around my computer mouse. I then built the ray generation, point sampling, and volume rendering in PyTorch and trained a NeRF on those photos.',
       'Hover over the scene, or press Cast rays, to send rays from each camera. Every pulse adds another piece of the teapot.'
     ]
   },
@@ -34,14 +34,14 @@ const items = {
     title:'Auto-Stitching Photo Mosaics',sub:'Image stitching · Python',line:'Warping and blending multiple images into one panorama.',tag:'Computational photography',next:'rgb',
     paragraphs:[
       'Two photos taken from the same spot can be combined into one wider view, as long as you know how one image maps onto the other. That mapping is a homography.',
-      'I recovered homographies from point correspondences, then warped and blended photos of a plaza and a creek into mosaics. Later I automated the matching with Harris corners, feature descriptors and RANSAC.',
+      'I recovered homographies from point correspondences, then warped and blended photos of a plaza and a creek into mosaics. Later I automated the matching with Harris corners, feature descriptors, and RANSAC.',
       'Hover over the photos, or press Stitch, to reel them together until their matching features meet.'
     ]
   },
   rgb:{
     title:'Color Channel Reconstruction',sub:'Image alignment · Python',line:'Glass-plate photos aligned into color, channel by channel.',tag:'Computational photography',next:'filters',
     paragraphs:[
-      'Sergei Prokudin-Gorskii photographed the Russian Empire on glass plates, exposing each scene three times through blue, green and red filters. Stacking the three plates gives a color photograph, but only if they line up.',
+      'Sergei Prokudin-Gorskii photographed the Russian Empire on glass plates, exposing each scene three times through blue, green, and red filters. Stacking the three plates gives a color photograph, but only if they line up.',
       'I aligned the channels by searching for the shift with the highest normalized cross-correlation, then used an image pyramid to align the large scans from coarse to fine. A few images, such as the Emir and the Cathedral, needed extra care before they lined up.',
       'Hover over the plates, or press Align, to slide the three channels into one image.'
     ]
@@ -49,7 +49,7 @@ const items = {
   filters:{
     title:'Image Frequency Deconstruction',sub:'Image processing · Python',line:'Splitting a photograph into its blurs and its edges.',tag:'Computational photography',next:'photo',
     paragraphs:[
-      'Where does a branch end and the background begin? I studied how convolution, gradients and image frequencies can isolate the structures that make an image legible.',
+      'Where does a branch end and the background begin? I studied how convolution, gradients, and image frequencies can isolate the structures that make an image legible.',
       'Here, a Sobel filter measures brightness changes in two directions. Raise the threshold to keep only the strongest edges in my photograph from Hakone Gardens.'
     ]
   },
