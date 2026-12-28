@@ -38,8 +38,8 @@ for (const [url, key, title] of PAGES) for (const width of [1280, 390]) {
     page: document.body.dataset.page,
   }));
   record(`${key}@${width}: title`, info.title === title, info.title);
-  record(`${key}@${width}: nav links`, info.links === "/v2/work/ /v2/school/ /v2/projects/ /v2/cities/ /v2/about/", info.links);
-  record(`${key}@${width}: current link`, key === "home" ? info.current.join() === "/v2/" : info.current.join() === `/v2/${key}/`, info.current.join());
+  record(`${key}@${width}: nav links`, info.links === "/v2/work/ /v2/school/ /v2/projects/ /v2/about/", info.links);
+  record(`${key}@${width}: current link`, key === "home" ? info.current.join() === "/v2/" : key === "cities" ? info.current.join() === "" : info.current.join() === `/v2/${key}/`, info.current.join());
   if (key !== "home") {
     const ft = await page.evaluate(() => { const f = document.querySelector(".site-foot"), row = f.querySelector(".bottom-row"), cs = getComputedStyle(f);
       return { top: Math.abs(parseFloat(cs.paddingTop) - Math.min(40, Math.max(18, innerHeight * 0.03))) < 0.1, bottom: cs.paddingBottom, line: getComputedStyle(row).paddingTop, short: document.documentElement.scrollHeight <= innerHeight, gap: Math.round(innerHeight - row.getBoundingClientRect().bottom) }; });
@@ -265,6 +265,7 @@ for (const [hash, dest] of [["#work", "/v2/projects/"], ["#about", "/v2/about/"]
   record("about: no résumé link", !(await a.page.$(".resume-link")));
   await a.page.close();
   const c = await open("/v2/cities/");
+  record("cities: behind its flag, so no tab in the build", !(await c.page.$('#bar nav a[href="/v2/cities/"]')));
   record("cities: coming-soon line", await c.page.$eval("main", (m) => m.textContent.includes("coming soon")));
   await c.page.close();
 }
@@ -306,7 +307,7 @@ for (const [url, key] of PAGES) {
   const v = await page.evaluate(() => {
     const vis = (e) => e && getComputedStyle(e).display !== "none";
     const links = [...document.querySelectorAll("#bar nav a")];
-    return { nav: links.length === 5 && links.every((a) => a.getBoundingClientRect().width > 0 && a.getBoundingClientRect().right <= innerWidth), skip: vis(document.querySelector(".skip")), rows: vis(document.querySelector("#rows")), art: vis(document.querySelector("#art")), menu: vis(document.querySelector("#menuButton")) };
+    return { nav: links.length === 4 && links.every((a) => a.getBoundingClientRect().width > 0 && a.getBoundingClientRect().right <= innerWidth), skip: vis(document.querySelector(".skip")), rows: vis(document.querySelector("#rows")), art: vis(document.querySelector("#art")), menu: vis(document.querySelector("#menuButton")) };
   });
   record("no-JS phone: nav visible, skip link kept, empty lists hidden", v.nav && v.skip && !v.rows && !v.art && !v.menu, JSON.stringify(v));
   await page.close();

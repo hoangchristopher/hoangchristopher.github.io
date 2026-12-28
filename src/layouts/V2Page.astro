@@ -1,7 +1,8 @@
 ---
+import { V2_CITIES } from '../v2-flags';
 interface Props { title: string; current: 'home'|'work'|'school'|'projects'|'cities'|'about'; scripts?: string[]; page?: string[] }
 const { title, current, scripts = [], page = [] } = Astro.props;
-const links = [['work','Work'],['school','School'],['projects','Projects'],['cities','Cities'],['about','About']];
+const links = [['work','Work'],['school','School'],['projects','Projects'],['cities','Cities'],['about','About']].filter(([k]) => k !== 'cities' || V2_CITIES);
 ---
 <!doctype html>
 <html lang="en">
