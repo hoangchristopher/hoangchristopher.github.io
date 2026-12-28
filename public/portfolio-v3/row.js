@@ -42,7 +42,8 @@ function rulerTicks(xs){
 // drift: false keeps the row still (Work's timeline); it moves only by hand, click, Tab or the ruler. toggle may then be null.
 // label(item): text over that item's long tick on the ruler ('' for none). onFocus(item): the item at the centre changed.
 // step: px between ruler ticks (RULER_STEP unless given). ends: the ticks run on past the first and last items, fading out.
-function featureScroller(row,toggle,{stage=false,ruler=null,drift=true,label=null,onFocus=null,step=RULER_STEP,ends=false}={}){
+// snap: once a hand scroll or a ruler drag settles, the nearest item glides to the centre (for a still row).
+function featureScroller(row,toggle,{stage=false,ruler=null,drift=true,label=null,onFocus=null,step=RULER_STEP,ends=false,snap=false}={}){
   const per=step*(RULER_MINOR+1);
   const SPEED=28,HOLD=2000;
   let pos=0,set=0,last=0,frame=0,paused=false,mouse=null,focused=false,touching=false,holdUntil=0,onScreen=false;
@@ -163,7 +164,19 @@ function featureScroller(row,toggle,{stage=false,ruler=null,drift=true,label=nul
   }
   function kick(){if(!frame&&running())frame=requestAnimationFrame(tick)}
   const hold=()=>{holdUntil=performance.now()+HOLD;pos=row.scrollLeft};
+  // Snap: SETTLE ms after the last scroll, with no finger down and no ruler held, bring the nearest item to the centre.
+  const SETTLE=180;let snapTimer=0,rulerHeld=false;
+  function settle(){
+    if(!snap)return;clearTimeout(snapTimer);
+    snapTimer=setTimeout(()=>{
+      if(rulerHeld||touching||gliding())return;
+      const shown=items().filter(b=>b.offsetParent);if(!shown.length)return;
+      const mid=row.scrollLeft+row.clientWidth/2,b=shown[nearestIndex(shown.map(x=>x.offsetLeft+x.offsetWidth/2),mid)];
+      if(Math.abs(b.offsetLeft+b.offsetWidth/2-mid)>=1)centre(b,motion.matches?'instant':'smooth')
+    },SETTLE)
+  }
   row.addEventListener('scroll',()=>{
+    if(!gliding())settle();
     // A paused stage row is still endless: wrap here too (a centred original is always inside the range, so centre() isn't fought).
     if(stage&&!gliding()){const x=wrap(row.scrollLeft,period());if(Math.abs(x-row.scrollLeft)>1){row.scrollLeft=x;pos=set=row.scrollLeft}}
     fade();paintStage()
@@ -182,7 +195,7 @@ function featureScroller(row,toggle,{stage=false,ruler=null,drift=true,label=nul
     let drag=null;
     ruler.addEventListener('pointerdown',e=>{
       if(!e.isPrimary||e.button!==0)return;
-      drag={x:e.clientX,start:e.clientX,id:e.pointerId,moved:false};ruler.setPointerCapture(e.pointerId);byHand()
+      drag={x:e.clientX,start:e.clientX,id:e.pointerId,moved:false};rulerHeld=true;ruler.setPointerCapture(e.pointerId);byHand()
     });
     ruler.addEventListener('pointermove',e=>{
       if(!drag||e.pointerId!==drag.id)return;
@@ -191,7 +204,7 @@ function featureScroller(row,toggle,{stage=false,ruler=null,drift=true,label=nul
     });
     const end=e=>{
       if(!drag||e.pointerId!==drag.id)return;
-      const moved=drag.moved;drag=null;hold();if(moved||e.type!=='pointerup')return;
+      const moved=drag.moved;drag=null;rulerHeld=false;hold();settle();if(moved||e.type!=='pointerup')return;
       // Each project's long tick sits per px on the ruler for every slot it is from the centre; take the one clicked.
       const box=ruler.getBoundingClientRect(),slot=slotWidth(),mid=row.scrollLeft+row.clientWidth/2;
       const shown=items().filter(b=>b.offsetParent),xs=shown.map(b=>box.left+box.width/2+(b.offsetLeft+b.offsetWidth/2-mid)/slot*per);
@@ -205,7 +218,7 @@ function featureScroller(row,toggle,{stage=false,ruler=null,drift=true,label=nul
   // With the drift off (paused, reduced motion) it never moves again, so leaving the row ends a selection instead.
   row.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){mouse=null;if(selected&&(paused||motion.matches))select(null);pos=row.scrollLeft;paintStage()}});
   row.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){touching=true;hand=true}hold()});
-  for(const type of ['pointerup','pointercancel'])row.addEventListener(type,()=>{touching=false;hold()});
+  for(const type of ['pointerup','pointercancel'])row.addEventListener(type,()=>{touching=false;hold();settle()});
   row.addEventListener('focusout',e=>{if(!row.contains(e.relatedTarget)){focused=false;pos=row.scrollLeft}});
   row.addEventListener('focusin',e=>{
     // Keyboard focus pauses the row until focus leaves; the stage's other focus (a click, the overlay returning it) only holds.

@@ -171,7 +171,7 @@ function wireSpheres(canvas,button){
 // On the stage a mouse click on a side project brings it to the centre; a click on the centre one opens it.
 // loop: false (Work) makes no copies, so the row has two ends. drift, label, onFocus: see featureScroller.
 // An item without a canvas (a company mark) has no drawing to wire.
-function bindFeatures(row,toggle,open,{cloth=null,stage=false,ruler=null,loop=true,drift=true,label=null,onFocus=null,step,ends=false}={}){
+function bindFeatures(row,toggle,open,{cloth=null,stage=false,ruler=null,loop=true,drift=true,label=null,onFocus=null,step,ends=false,snap=false}={}){
   const originals=[...row.children];
   // The loop's other sets: live copies that open their project but stay out of Tab order and screen readers.
   const copies=()=>originals.map(b=>{
@@ -195,7 +195,7 @@ function bindFeatures(row,toggle,open,{cloth=null,stage=false,ruler=null,loop=tr
       })
     }else drawings.set(button,projectArt(kind,canvas,button,'icon'))
   }
-  const scroller=featureScroller(row,toggle,{stage,ruler,drift,label,onFocus,step,ends});
+  const scroller=featureScroller(row,toggle,{stage,ruler,drift,label,onFocus,step,ends,snap});
   // While a click's selection lasts, the other projects ignore the mouse (no hover), so their clicks land on
   // the row: route them to the project under the pointer, which takes the selection. A drag is not a click.
   if(stage){

@@ -199,6 +199,21 @@ for (const [hash, dest] of [["#work", "/v2/projects/"], ["#about", "/v2/about/"]
   record("work: no draft panel or story", !(await page.$("#draft")) && !(await page.$("#story")));
   const still = await page.evaluate(() => { const r = document.querySelector("#stage .stage-row"), a = r.scrollLeft; return new Promise((ok) => setTimeout(() => ok(r.scrollLeft === a), 1200)); });
   record("work: the timeline stays still", still);
+  // It always comes to rest with a stop on the centre mark: after a part-way wheel scroll, and after a part-way ruler drag.
+  const rest = () => page.evaluate(() => { const m = document.querySelector("#stage .ruler").getBoundingClientRect(), mark = m.left + m.width / 2;
+    const all = [...document.querySelectorAll("#stage .feature")].map((f) => { const b = f.offsetLeft + f.offsetWidth / 2 - f.parentElement.scrollLeft - f.parentElement.clientWidth / 2; return { id: f.dataset.project, off: Math.round(b) }; });
+    return all.sort((a, b) => Math.abs(a.off) - Math.abs(b.off))[0]; });
+  const box = await page.$eval("#stage .stage-row", (r) => { const b = r.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+  await page.mouse.move(box.x, box.y); await page.mouse.wheel({ deltaY: -250 }); await sleep(1500);
+  const afterWheel = await rest();
+  record("work: a part-way scroll settles on a stop", afterWheel.id === "sky" && Math.abs(afterWheel.off) <= 1, JSON.stringify(afterWheel));
+  const rb = await page.$eval("#stage .ruler", (r) => { const b = r.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+  await page.mouse.move(rb.x, rb.y); await page.mouse.down(); await page.mouse.move(rb.x + 70, rb.y, { steps: 5 });
+  const held = await rest(); await sleep(400);
+  const stillHeld = await rest(); await page.mouse.up(); await sleep(1500);
+  const afterDrag = await rest();
+  record("work: the ruler follows a held drag, then settles on the nearest stop", Math.abs(held.off) > 20 && held.off === stillHeld.off && afterDrag.id === "boeing" && Math.abs(afterDrag.off) <= 1, JSON.stringify({ held, stillHeld, afterDrag }));
+  await page.mouse.move(5, 5);
   await page.click(`${W}[data-project="sky"]`); await sleep(1200);
   record("work: a side stop comes to the centre, without opening", await page.$eval("#stage .feature.focus", (b) => b.dataset.project) === "sky" && !(await page.$eval("#detail", (d) => d.open)));
   await page.click(`${W}[data-project="sky"]`); await sleep(300);

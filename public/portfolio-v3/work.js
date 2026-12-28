@@ -22,7 +22,8 @@ for(const id of [...TIMELINE].reverse().map(t=>t[0])){
 // Years go over the first stop of each year on the ruler.
 const yearLabel=b=>{if(!b)return'';const prev=b.previousElementSibling;return prev&&STOP[prev.dataset.project].year===STOP[b.dataset.project].year?'':STOP[b.dataset.project].year};
 // A wider timeline than Projects' ruler: twice the space between stops, ticks running on past both ends.
-const work=bindFeatures(workRow,null,showProject,{stage:true,ruler:$('#stage .ruler'),loop:false,drift:false,label:yearLabel,step:RULER_STEP*2,ends:true});
+// It always comes to rest with a stop at the centre.
+const work=bindFeatures(workRow,null,showProject,{stage:true,ruler:$('#stage .ruler'),loop:false,drift:false,label:yearLabel,step:RULER_STEP*2,ends:true,snap:true});
 work.scroller.centre(workRow.querySelector('.feature[data-project="visa"]'));
 for(const b of workRow.querySelectorAll('.feature'))b.addEventListener('focus',()=>{if(b.matches(':focus-visible'))sfx.tick()});
 // ?select and "All experience": centre that stop and focus it.
