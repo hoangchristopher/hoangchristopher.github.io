@@ -83,6 +83,16 @@ function spheres(canvas){
     destroy(){disposed=true;ro.disconnect();cancelAnimationFrame(animation);clearTimeout(refine)}
   }
 }
+// Sobel gradient magnitude of a w×h luminance image; the one-pixel border stays 0.
+function sobelMagnitude(lum,w,h){
+  const edges=new Float32Array(w*h);
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+    const i=y*w+x;
+    const a=lum[i-w-1],b=lum[i-w],c=lum[i-w+1],f=lum[i-1],g=lum[i+1],l=lum[i+w-1],m=lum[i+w],n=lum[i+w+1];
+    edges[i]=Math.hypot(c+2*g+n-a-2*f-l,l+2*m+n-a-2*b-c);
+  }
+  return edges
+}
 // Interactive Sobel operator on the garden detail.
 function edgesOfPhoto(canvas,initial){
   const ctx=canvas.getContext('2d',{willReadFrequently:true}),photo=new Image();
@@ -96,13 +106,8 @@ function edgesOfPhoto(canvas,initial){
     ctx.drawImage(photo,(w-photo.width*scale)/2,(h-photo.height*scale)/2,photo.width*scale,photo.height*scale);
     original=ctx.getImageData(0,0,w,h);
     const lum=new Float32Array(w*h),p=original.data;
-    edges=new Float32Array(w*h);
     for(let i=0;i<w*h;i++){lum[i]=p[i*4]*.299+p[i*4+1]*.587+p[i*4+2]*.114}
-    for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
-      const i=y*w+x;
-      const a=lum[i-w-1],b=lum[i-w],c=lum[i-w+1],f=lum[i-1],g=lum[i+1],l=lum[i+w-1],m=lum[i+w],n=lum[i+w+1];
-      edges[i]=Math.hypot(c+2*g+n-a-2*f-l,l+2*m+n-a-2*b-c);
-    }
+    edges=sobelMagnitude(lum,w,h);
     draw()
   }
   function draw(){

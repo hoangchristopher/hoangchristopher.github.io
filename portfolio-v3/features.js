@@ -152,7 +152,7 @@ function wireSpheres(canvas,button){
     if(!e.key.startsWith('Arrow'))return;
     e.preventDefault();target[0]=1;
     const horizontal=e.key==='ArrowLeft'||e.key==='ArrowRight',i=horizontal?1:2;
-    target[i]=clamp(target[i]+(e.key==='ArrowLeft'||e.key==='ArrowUp'?-.26:.26),-1,1);request()
+    target[i]=clamp(target[i]+(e.key==='ArrowLeft'||e.key==='ArrowUp'?-.26:.26),-1,1);sfx.tick();request()
   });
   window.addEventListener('blur',rest);
   document.addEventListener('visibilitychange',request);
@@ -165,84 +165,47 @@ function wireSpheres(canvas,button){
     ctx.setTransform(d,0,0,d,0,0);draw()
   }).observe(canvas);
 }
-// The hero row scrolls sideways; a fade marks each edge that has more. Unless motion is reduced it
-// glides left forever: a live copy of the icons follows the originals, and the scroll position
-// wraps by exactly one set's width so the seam never shows.
-function featureScroller(row,toggle){
-  const SPEED=28,HOLD=4000;
-  let pos=0,set=0,last=0,frame=0,paused=false,hovered=false,focused=false,touching=false,holdUntil=0,onScreen=false;
-  const fade=()=>{
-    const max=row.scrollWidth-row.clientWidth;
-    row.classList.toggle('more-left',row.scrollLeft>2);
-    row.classList.toggle('more-right',row.scrollLeft<max-2)
-  };
-  const period=()=>{const a=row.querySelector('.feature'),b=row.querySelector('.feature.copy');return b?b.offsetLeft-a.offsetLeft:0};
-  const running=()=>!paused&&!motion.matches&&onScreen&&!document.hidden&&!$('#detail').open;
-  function tick(t){
-    frame=0;if(!running()){last=0;return}
-    const dt=last?Math.min(50,t-last):16;last=t;
-    const P=period();
-    // Anything else that moved the row (scrollbar, arrow keys, scrollIntoView) wins; wait before resuming.
-    if(Math.abs(row.scrollLeft-set)>2)hold();
-    if(t>=holdUntil&&!hovered&&!focused&&!touching){
-      pos+=SPEED*dt/1000;if(P>0&&pos>=P)pos-=P;row.scrollLeft=pos;set=row.scrollLeft
-    }else{
-      // Someone is scrolling by hand: follow them, and keep the loop endless at the seam.
-      if(P>0&&row.scrollLeft>=P)row.scrollLeft-=P;
-      pos=set=row.scrollLeft
-    }
-    frame=requestAnimationFrame(tick)
-  }
-  function kick(){if(!frame&&running())frame=requestAnimationFrame(tick)}
-  const hold=()=>{holdUntil=performance.now()+HOLD;pos=row.scrollLeft};
-  row.addEventListener('scroll',fade,{passive:true});
-  row.addEventListener('wheel',hold,{passive:true});
-  row.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')hovered=true});
-  row.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){hovered=false;pos=row.scrollLeft}});
-  row.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')touching=true;hold()});
-  for(const type of ['pointerup','pointercancel'])row.addEventListener(type,()=>{touching=false;hold()});
-  row.addEventListener('focusout',e=>{if(!row.contains(e.relatedTarget)){focused=false;pos=row.scrollLeft}});
-  // Keep a focused icon clear of the faded edges (browsers leave half-visible ones where they are).
-  row.addEventListener('focusin',e=>{
-    focused=true;
-    const b=e.target.closest('.feature');if(!b)return;
-    const r=b.getBoundingClientRect(),p=row.getBoundingClientRect(),pad=56,behavior=motion.matches?'instant':'smooth';
-    if(r.right>p.right-pad)row.scrollBy({left:r.right-p.right+pad,behavior});
-    else if(r.left<p.left+pad)row.scrollBy({left:r.left-p.left-pad,behavior})
-  });
-  toggle.addEventListener('click',()=>{
-    paused=!paused;pos=row.scrollLeft;
-    const label=(paused?'Resume':'Pause')+' project scroller';
-    toggle.setAttribute('aria-label',label);toggle.title=label;toggle.classList.toggle('paused',paused);kick()
-  });
-  new IntersectionObserver(([entry])=>{onScreen=entry.isIntersecting;kick()}).observe(row);
-  new ResizeObserver(fade).observe(row);fade();
-  document.addEventListener('visibilitychange',()=>{last=0;kick()});
-  motion.addEventListener('change',()=>{last=0;kick()});
-  $('#detail').addEventListener('close',()=>{last=0;kick()})
-}
-function bindFeatures(sculpture,open){
-  const row=$('.features');
-  // The loop's second set: live copies that open their project but stay out of Tab order and screen readers.
-  for(const b of [...row.children]){
+// Wires a project row: live copies for the loop (one set after the originals; on the stage, one before
+// and one after), each drawing, click-to-open (a drag is not a click) and the scroller.
+// cloth: the saddle already drawing the original cloth canvas (Home's icon); otherwise each gets its own.
+// On the stage a mouse click on a side project brings it to the centre; a click on the centre one opens it.
+function bindFeatures(row,toggle,open,{cloth=null,stage=false,ruler=null}={}){
+  const originals=[...row.children];
+  // The loop's other sets: live copies that open their project but stay out of Tab order and screen readers.
+  const copies=()=>originals.map(b=>{
     const copy=b.cloneNode(true);copy.classList.add('copy');
     copy.setAttribute('aria-hidden','true');copy.tabIndex=-1;copy.removeAttribute('aria-description');
-    copy.querySelector('canvas').removeAttribute('id');row.append(copy)
-  }
-  for(const button of $$('.feature')){
+    copy.querySelector('canvas').removeAttribute('id');return copy
+  });
+  if(stage)row.prepend(...copies());
+  row.append(...copies());
+  const buttons=[...row.querySelectorAll('.feature')],drawings=new Map();
+  for(const button of buttons){
     const kind=button.dataset.project,canvas=button.querySelector('canvas'),copy=button.classList.contains('copy');
     if(kind==='ray')wireSpheres(canvas,button);
     else if(kind==='cloth'){
-      const cloth=copy?saddle(canvas,'icon'):sculpture;
-      button.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')cloth.impulse(.24)});
-      button.addEventListener('focus',()=>{if(button.matches(':focus-visible'))cloth.impulse(.35)});
+      const sheet=(!copy&&cloth)||saddle(canvas,'icon');
+      button.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')sheet.impulse(.24)});
+      button.addEventListener('focus',()=>{if(button.matches(':focus-visible'))sheet.impulse(.35)});
       button.addEventListener('keydown',e=>{
-        if(e.key.startsWith('Arrow')&&!e.repeat){e.preventDefault();cloth.impulse(.7)}
+        if(e.key.startsWith('Arrow')&&!e.repeat){e.preventDefault();sheet.impulse(.7);sfx.whump(.7)}
       })
-    }else projectArt(kind,canvas,button,'icon')
+    }else drawings.set(button,projectArt(kind,canvas,button,'icon'))
   }
-  featureScroller(row,$('.features-toggle'));
-  for(const button of $$('.feature')){
+  const scroller=featureScroller(row,toggle,{stage,ruler});
+  // While a click's selection lasts, the other projects ignore the mouse (no hover), so their clicks land on
+  // the row: route them to the project under the pointer, which takes the selection. A drag is not a click.
+  if(stage){
+    let down=null;
+    row.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+    row.addEventListener('click',e=>{
+      if(!scroller.selected()||e.target.closest('.feature'))return;
+      if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
+      const b=scroller.at(e.clientX,e.clientY);
+      if(b)scroller.centred(b)?open(b.dataset.project):scroller.glide(b)
+    })
+  }
+  for(const button of buttons){
     let origin=null,moved=false;
     button.addEventListener('pointerdown',e=>{
       if(!e.isPrimary||e.button!==0)return;
@@ -260,7 +223,10 @@ function bindFeatures(sculpture,open){
     button.addEventListener('pointercancel',()=>{origin=null;moved=true});
     button.addEventListener('click',e=>{
       if(e.detail&&moved){e.preventDefault();return}
+      // Enter or Space (no detail) always opens: the keyboard has already brought the project to the centre.
+      if(stage&&e.detail&&!scroller.centred(button)){scroller.glide(button);return}
       open(button.dataset.project)
     })
   }
+  return {scroller,drawings}
 }
