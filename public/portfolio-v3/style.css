@@ -162,10 +162,14 @@ h3{font-size:clamp(1.7rem,3vw,3.45rem);line-height:1.12;letter-spacing:-.05em}
 .about-columns p{max-width:60ch;margin-bottom:1.65em}
 .about-columns p.big-text{color:var(--white);font-size:clamp(1.55rem,2.6vw,3.25rem);line-height:1.3;letter-spacing:-.035em;margin-bottom:.85em}
 .text-link{font-size:1rem;display:inline-block;padding-bottom:5px;border-bottom:1px solid currentColor}
-.site-foot{padding-top:clamp(95px,12vw,210px)}
-.connections,.bottom-row{display:flex;flex-wrap:wrap;align-items:center;gap:clamp(22px,3vw,55px)}
-.connections{font-size:clamp(1.5rem,3vw,4.4rem);letter-spacing:-.05em;padding:20px 0 60px}
-.bottom-row{justify-content:space-between;border-top:1px solid #333;padding-top:25px;color:#aaa;font-size:.88rem}
+.site-foot{padding-top:clamp(60px,8vw,140px)}
+.bottom-row{display:flex;flex-wrap:wrap;align-items:center;gap:clamp(22px,3vw,55px)}
+.bottom-row{justify-content:space-between;border-top:1px solid #333;padding-top:22px;color:#aaa;font-size:.88rem}
+.foot-links{display:flex;align-items:center;gap:1.6em;font-size:1.2rem}
+.foot-links a{display:flex;padding:.25em;margin:-.25em;transition:color .2s}
+.foot-links svg{width:.82em;height:.82em;fill:currentColor}
+.foot-links svg.line{width:.95em;height:.95em;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.foot-links a:is(:hover,:focus-visible){color:var(--white)}
 #replay{display:flex;align-items:center;gap:10px}
 #replay .iris{width:20px;height:20px}
 
@@ -242,41 +246,40 @@ dialog[open]{animation:appear .28s ease}
 .bio-row .affiliations{flex:1;min-width:0;margin:0;width:auto;font-size:inherit}
 .bio-row .affiliations:before{content:'';flex:none;height:.9em;width:1px;background:#535353;margin-right:.3em}
 .bio-row .org-track button{height:clamp(40px,7cqi,62px)}
-/* School: the school's drawing and summary, then Standing, Classes and Activities. */
-.school-top{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(28px,5vw,96px);align-items:center}
-.school-art canvas{display:block;width:100%;height:clamp(260px,32vw,470px)}
-.school .stop-title{font-size:clamp(2rem,3.6vw,4.4rem)}
-.school-cols{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,2.6fr) minmax(0,.8fr);gap:clamp(28px,4vw,72px);margin-top:clamp(44px,6vw,96px);padding-top:clamp(28px,3vw,44px);border-top:1px solid var(--line);text-align:left}
-.school-col h3{margin-bottom:1.2em}
-.plain{list-style:none;margin:0;padding:0}
+/* School, on one screen: the drawing beside the summary, then the classes by subject and the activities. */
+.school-top{display:grid;grid-template-columns:minmax(0,.36fr) minmax(0,1.64fr) max-content;gap:clamp(24px,4vw,80px);align-items:center}
+.school-acts{align-self:center}
+.school ul.plain{list-style:none;padding:0;margin:0}
+.school-art canvas{display:block;width:100%;height:clamp(140px,min(18vw,23svh),360px)}
+.school .stop-title{font-size:clamp(1.9rem,min(3vw,5.4svh),4rem)}
+.school .stop-copy{max-width:72ch;font-size:clamp(.95rem,1.1vw,1.2rem);line-height:1.55}
+.school .gpa{color:var(--white)}
+.school-sub span{white-space:nowrap}
+.school-cols{display:block;gap:clamp(28px,4vw,80px);margin-top:clamp(10px,2svh,44px);padding-top:clamp(10px,2svh,36px);border-top:1px solid var(--line);text-align:left}
+.school-col h3{margin-bottom:.8em}
 .school-col .plain li{color:#c4c4c4;line-height:1.5;margin-bottom:.8em}
-.gpa{font-size:clamp(2.4rem,4vw,4.6rem);font-weight:700;letter-spacing:-.05em;line-height:1;margin-bottom:.4em}
-.gpa span{font-size:.3em;font-weight:400;letter-spacing:.12em;color:#aaa;vertical-align:.4em;margin-left:.2em}
-.class-groups{columns:2 260px;column-gap:clamp(24px,3vw,56px)}
-.class-group{break-inside:avoid;margin-bottom:1.8em}
-.class-group h4{font-size:.95rem;font-weight:700;letter-spacing:-.01em;margin-bottom:.7em;color:var(--white)}
-.class-group ul{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:1em;row-gap:.55em;font-size:.95rem}
+.class-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:clamp(24px,3vw,56px)}
+.class-group{break-inside:avoid;margin-bottom:.85em}
+.class-group h4{font-size:.9rem;font-weight:700;letter-spacing:-.01em;margin-bottom:.45em;color:var(--white)}
+.class-group ul{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:.9em;row-gap:.25em;font-size:clamp(.8rem,min(.95vw,1.75svh),.95rem)}
 .class-group li{display:contents}
-.class-group .class-title{color:#c4c4c4;line-height:1.5}
-.class-group .code{line-height:1.5;color:var(--secondary);font-variant-numeric:tabular-nums;white-space:nowrap}
-.class-projects{grid-column:2;font-size:.85rem;margin-top:-.25em;color:var(--quiet);line-height:1.6}
+.class-group .class-title{color:#c4c4c4;line-height:1.4}
+.class-group .code{line-height:1.4;color:var(--secondary);font-variant-numeric:tabular-nums;white-space:nowrap}
+.class-projects{grid-column:2;font-size:.9em;margin-top:-.15em;color:var(--quiet);line-height:1.5}
 .class-projects .text-link{display:inline;font-size:inherit;padding-bottom:0;text-align:left;color:var(--secondary)}
-.class-projects .text-link:is(:hover,:focus-visible),.act:is(:hover,:focus-visible){color:var(--blue)}
-.act{display:block;font-size:1.05rem;color:var(--white);text-align:left;transition:color .2s}
-.act-what{display:block;font-size:.88rem;color:var(--quiet);margin-top:.15em}
-.school-stop .school-mark{border:0;aspect-ratio:1.5;display:block}
-.school-stop .school-mark canvas{display:block;width:100%;height:100%}
-.school-detail{min-height:0}
-#inside>.school-cols{margin-top:0}
-/* Draft options panel (draft.js): remove once the draft's choices are final. */
-#draft{position:fixed;right:14px;top:calc(var(--bar) + 6px);z-index:20;background:#0d0d0d;border:1px solid #333;border-radius:10px;font-size:.78rem;max-width:min(360px,calc(100vw - 28px))}
-#draft .draft-head{padding:8px 12px;color:var(--blue);letter-spacing:.06em;text-transform:uppercase;font-size:.7rem}
-#draft .draft-body{padding:0 12px 12px;display:grid;gap:10px}
-#draft .draft-row{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
-#draft .draft-row span{width:100%;color:#aaa}
-#draft .draft-row button,#draft .draft-reset{border:1px solid #3a3a3a;border-radius:6px;padding:3px 8px;color:#ddd}
-#draft .draft-row button[aria-pressed="true"]{border-color:var(--blue);color:var(--blue)}
-#draft .draft-reset{justify-self:start;color:#aaa}
+.class-projects .text-link:is(:hover,:focus-visible),button.act:is(:hover,:focus-visible){color:var(--blue)}
+.act{display:block;font-size:1.02rem;color:var(--white);text-align:left;transition:color .2s}
+.act-what{display:block;font-size:.86rem;color:var(--quiet);margin-top:.1em}
+.school-acts .plain li{margin-bottom:.55em}
+@media(min-width:701px){
+  body[data-page="school"]{display:flex;flex-direction:column;min-height:100svh}
+  body[data-page="school"] main{flex:1;display:flex;flex-direction:column}
+  body[data-page="school"] #school{flex:1;display:flex;flex-direction:column;justify-content:center;padding-top:calc(var(--bar) + clamp(8px,1.6svh,40px));padding-bottom:0}
+  body[data-page="school"] #school .chapter-head{margin-bottom:clamp(4px,1svh,28px)}
+  body[data-page="school"] .page-title{font-size:clamp(2.4rem,min(4.6vw,8svh),5.2rem)}
+  body[data-page="school"] .site-foot{padding-top:clamp(12px,2.4svh,40px);padding-bottom:clamp(12px,2.4svh,30px)}
+  body[data-page="school"] .site-foot .bottom-row{padding-top:clamp(12px,2.2svh,22px)}
+}
 @media(min-aspect-ratio:2/1) and (min-width:1000px){
   :root{--bar:clamp(70px,10svh,110px);--type:min(calc(var(--width)*.082),29svh)}
   #home{gap:3svh;padding-bottom:4.5svh}
@@ -296,8 +299,8 @@ dialog[open]{animation:appear .28s ease}
   .item{padding:20px 0}
 }
 @media(max-width:1000px){
-  .school-cols{grid-template-columns:1fr 1fr}
-  .school-cols .classes{grid-column:1/-1;order:3}
+  .school-top{grid-template-columns:minmax(0,.6fr) minmax(0,1.4fr)}
+  .school-acts{grid-column:1/-1}
 }
 @media(max-width:790px){
   .chapter-head{flex-direction:column;margin-bottom:32px}
@@ -359,8 +362,8 @@ dialog[open]{animation:appear .28s ease}
   .name-box>.bio-links{font-size:clamp(1rem,4.6vw,1.4rem);margin-left:clamp(14px,4vw,24px)}
   .bio-row{order:2;margin:0;width:100%;font-size:clamp(.875rem,3.6vw,1.15rem);gap:.7em}
   .bio-row .org-track button{width:33.333333%;height:40px}
-  .school-top,.school-cols{grid-template-columns:1fr}
-  .class-groups{columns:1}
+  .school-top{grid-template-columns:1fr}
+  .class-groups{grid-template-columns:1fr}
   .school-art canvas{height:clamp(220px,64vw,340px)}
   .stage-row{width:auto;justify-content:flex-start;gap:0;--stage-w:62vw}
   .stage-row .feature{width:var(--stage-w)}
@@ -372,10 +375,8 @@ dialog[open]{animation:appear .28s ease}
   .chapter-head{gap:16px}
   h2{font-size:clamp(2rem,9.45vw,3rem)}
   .bottom-row{font-size:.8rem;gap:18px}
-  .bottom-row span{width:100%}
   .about-columns{gap:22px}
-  .connections{padding:18px 0 44px;justify-content:space-between;font-size:clamp(1.25rem,5.5vw,1.55rem)}
-  .site-foot{padding-top:74px}
+  .site-foot{padding-top:56px}
   .cv{padding-top:42px}
   .cv-top{gap:18px;margin-bottom:22px}
   .project-foot{gap:13px}

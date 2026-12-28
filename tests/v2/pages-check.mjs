@@ -6,7 +6,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const browser = await puppeteer.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });
 const results = [];
 const record = (name, ok, info = "") => { results.push(ok); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${info ? " — " + info : ""}`); };
-async function open(url, { width = 1280, height = 900, reduced = false, draft = null } = {}) {
+async function open(url, { width = 1280, height = 900, reduced = false } = {}) {
   const page = await browser.newPage(); const errs = [];
   page.on("pageerror", (e) => errs.push(String(e)));
   page.on("console", (m) => { if (m.type() === "error") errs.push(m.text()); });
@@ -14,7 +14,6 @@ async function open(url, { width = 1280, height = 900, reduced = false, draft = 
   await page.setViewport({ width, height });
   if (reduced) await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
   await page.evaluateOnNewDocument(() => { try { sessionStorage.setItem("apertureShown", "1"); } catch {} });
-  if (draft) await page.evaluateOnNewDocument((d) => { try { localStorage.setItem("v2-draft", d); } catch {} }, JSON.stringify(draft));
   await page.evaluateOnNewDocument(() => {
     window.__sfxLog = [];
     const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {} });
@@ -55,7 +54,7 @@ for (const [w, hgt] of [[1440, 900], [1280, 800], [1024, 768]]) {
 }
 for (const key of ["work", "school", "projects", "cities", "about"]) {
   const { page } = await open(`/v2/${key}/`);
-  record(`${key}: full footer`, await page.$$eval(".site-foot .connections a", (l) => l.length === 3));
+  record(`${key}: footer with the contact icons`, await page.$$eval(".site-foot .foot-links a", (l) => l.length === 3 && l.every((a) => a.querySelector("svg") && a.getAttribute("aria-label"))) && !(await page.$(".site-foot .connections")));
   record(`${key}: no Replay intro`, !(await page.$("#replay")));
   await page.close();
 }
@@ -102,13 +101,15 @@ for (const key of ["work", "school", "projects", "cities", "about"]) {
   record("home layout: no errors", errs.length === 0, errs.join(" | "));
   await page.close();
 }
-// School: UC Berkeley with its drawing, standing, classes by subject and activities; no per-class grades.
+// School, on one screen: UC Berkeley with its drawing, GPA and expected graduation in the subtitle,
+// classes by subject (no Society and ethics) and activities; no honors, no per-class grades.
 {
   const { page, errs } = await open("/v2/school/");
   const s = await page.evaluate(() => ({
     schools: [...document.querySelectorAll("#schools .school")].map((e) => e.dataset.id).join(),
     drawn: (() => { const c = document.querySelector(".school-art canvas"); return c.width > 0 && c.getContext("2d").getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0); })(),
-    gpa: document.querySelector(".gpa")?.textContent,
+    sub: document.querySelector(".school-sub")?.textContent,
+    page: document.querySelector("#school").innerText,
     groups: [...document.querySelectorAll(".class-group h4")].map((h) => h.textContent),
     classes: document.querySelectorAll(".class-group .code").length,
     classText: document.querySelector(".classes").innerText,
@@ -117,36 +118,25 @@ for (const key of ["work", "school", "projects", "cities", "about"]) {
   }));
   record("school: one school, UC Berkeley", s.schools === "berkeley", s.schools);
   record("school: the Campanile draws", s.drawn);
-  record("school: GPA 3.9 shown", s.gpa === "3.9 GPA", s.gpa);
-  record("school: six subject groups, seventeen classes", s.groups.length === 6 && s.classes === 17, s.groups.join("|") + " " + s.classes);
+  record("school: GPA and expected graduation in the subtitle", s.sub === "3.9 GPA · Expected graduation May 2027 · Berkeley, CA", s.sub);
+  record("school: no honors", !/Dean|Honors/i.test(s.page));
+  record("school: five subjects, fourteen classes, no Society and ethics", s.groups.length === 5 && s.classes === 14 && !s.groups.includes("Society and ethics"), s.groups.join("|") + " " + s.classes);
   record("school: no letter grades or passes", !/(^|\s)[ABCDP][+-]?(\s|$)/m.test(s.classText) && !/\bPass\b/.test(s.classText));
-  record("school: activities", s.acts === "Sky Computing Lab,FHL Vive Center,PhotoGENic", s.acts);
-  record("school: draft panel present", s.panel);
+  record("school: activities", s.acts === "Sky Computing Lab,FHL Vive Center,Eta Kappa Nu (HKN)", s.acts);
+  record("school: no draft panel", !s.panel);
   await page.click(".act"); await sleep(300);
   record("school: an activity opens its overlay", await page.$eval("#detailTitle", (t) => t.textContent) === "Sky Computing Lab");
   await page.keyboard.press("Escape"); await sleep(200);
   await page.click(".class-projects .text-link"); await sleep(300);
   record("school: a class's project opens its overlay", await page.$eval("#detailTitle", (t) => t.textContent) === "Ray Tracer");
   await page.keyboard.press("Escape"); await sleep(200);
+  for (const w of [[1920, 1080], [1440, 900], [1280, 800]]) {
+    await page.setViewport({ width: w[0], height: w[1] }); await sleep(250);
+    const f = await page.evaluate(() => ({ over: document.documentElement.scrollHeight - innerHeight, wide: document.documentElement.scrollWidth - innerWidth }));
+    record(`school@${w.join("x")}: one screen, footer included`, f.over <= 0 && f.wide <= 0, JSON.stringify(f));
+  }
   record("school: no errors", errs.length === 0, errs.join(" | "));
   await page.close();
-}
-{
-  const { page, errs } = await open("/v2/school/", { draft: { classes: "semester", gpa: "hide", links: "off" } });
-  const s = await page.evaluate(() => ({ groups: [...document.querySelectorAll(".class-group h4")].map((h) => h.textContent).join("|"), gpa: !!document.querySelector(".gpa"), links: document.querySelectorAll(".class-projects").length }));
-  record("school classes=semester: newest term first", s.groups === "Fall 2026|Spring 2026|Fall 2025|Summer 2025|Spring 2025|Fall 2024", s.groups);
-  record("school gpa=hide, links=off", !s.gpa && s.links === 0, JSON.stringify(s));
-  record("school (alternatives): no errors", errs.length === 0, errs.join(" | "));
-  await page.close();
-  const st = await open("/v2/school/", { draft: { school: "stop" } });
-  record("school school=stop: a timeline stop", (await st.page.$$("#timeline .stop")).length === 1);
-  await st.page.click(".stop-open"); await sleep(400);
-  record("school school=stop: the stop opens the school overlay with its classes", await st.page.evaluate(() => document.querySelector("#detail").open && document.querySelector("#detailTitle").textContent === "University of California, Berkeley" && document.querySelectorAll("#inside .class-group .code").length === 17));
-  record("school school=stop: no errors", st.errs.length === 0, st.errs.join(" | "));
-  await st.page.close();
-  const w = await open("/v2/work/");
-  record("draft panel only on School", !(await w.page.$("#draft")));
-  await w.page.close();
 }
 // Home: the hero only.
 {
@@ -312,7 +302,7 @@ for (const [url, key] of PAGES) {
   await page.click("#sound"); await sleep(100);
   record("sound: turning on plays one tap", (await log(page)).join() === "tap" && await page.$eval("#sound", (b) => b.getAttribute("aria-pressed")) === "true", (await log(page)).join());
   await clearLog(page); await sleep(200);
-  await page.click(".site-foot .bottom-row a"); await sleep(100);
+  await page.click(".site-foot .bottom-row a[href=\"#content\"]"); await sleep(100);
   record("sound: a plain link taps", (await log(page)).join() === "tap", (await log(page)).join());
   record("sound: no errors", errs.length === 0, errs.join(" | "));
   await page.close();
