@@ -109,7 +109,7 @@ function menu(value){
   $('#menuButton').setAttribute('aria-expanded',String(value));
 }
 $('#menuButton').onclick=()=>menu(!nav.classList.contains('open'));
-nav.addEventListener('click',e=>{if(e.target.closest('a, .resume-link'))menu(false)});
+nav.addEventListener('click',e=>{if(e.target.closest('a'))menu(false)});
 document.addEventListener('click',e=>{if(!nav.contains(e.target))menu(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('open')){menu(false);$('#menuButton').focus()}});
 smallScreen.addEventListener('change',()=>menu(false));
@@ -230,8 +230,6 @@ function showProject(id){
     const link=element(content,'a','text-link');
     link.href='https://vivecenter.berkeley.edu/';link.target='_blank';link.rel='noopener';
     link.textContent='Visit the center ↗'
-  }else if(isWork){
-    const link=element(content,'button','text-link');link.textContent='View résumé';link.onclick=showResume
   }
   const home=isWork?'work':'projects';
   pager(isWork?'All experience':'All projects',()=>{
@@ -239,10 +237,6 @@ function showProject(id){
   },'Next · '+items[p.next].title,()=>showProject(p.next));
   makeStudy(id)
 }
-function showResume(){
-  panel('Résumé');inside.append($('#cv').content.cloneNode(true));$('#print').onclick=()=>window.print()
-}
-$$('.resume-link').forEach(b=>b.addEventListener('click',showResume));
 
 // Old one-page links forward to their pages; an item id opens its overlay where it can be drawn.
 const OLD={work:'projects',photography:'about',about:'about'};

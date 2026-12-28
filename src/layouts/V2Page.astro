@@ -34,7 +34,7 @@ const links = [['work','Work'],['school','School'],['projects','Projects'],['cit
     <div class="wrap bar-inner">
       <a class="mark" href="/v2/" aria-current={current === 'home' ? 'page' : undefined} aria-label="hoang.gg home"><canvas width="144" height="144" aria-hidden="true" class="iris"></canvas><span>hoang.gg</span></a>
       <nav aria-label="Primary">
-        {links.map(([k, label]) => <a href={`/v2/${k}/`} aria-current={k === current ? 'page' : undefined}>{label}</a>)}<button id="sound" aria-label="Sound" aria-pressed="true" title="Sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="slash" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg></button><button class="resume-link">Résumé</button>
+        {links.map(([k, label]) => <a href={`/v2/${k}/`} aria-current={k === current ? 'page' : undefined}>{label}</a>)}<button id="sound" aria-label="Sound" aria-pressed="true" title="Sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="slash" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg></button>
       </nav>
       <button id="menuButton" aria-label="Menu" aria-expanded="false"><i></i><i></i></button>
     </div>
@@ -49,29 +49,6 @@ const links = [['work','Work'],['school','School'],['projects','Projects'],['cit
     <div class="wrap detail-head"><span id="detailTag" class="overline"></span><button id="dismiss" autofocus>Close <i aria-hidden="true"></i></button></div>
     <div id="inside" class="wrap"></div>
   </dialog>
-  <template id="cv">
-    <article class="cv">
-      <div class="cv-top"><h2 id="detailTitle">Christopher Hoang</h2><button class="text-link" id="print">Print / Save PDF</button></div>
-      <p><a href="mailto:hoangchristopher@berkeley.edu">hoangchristopher@berkeley.edu</a> &nbsp;·&nbsp; <a href="https://github.com/hoangchristopher">GitHub</a> &nbsp;·&nbsp; <a href="https://www.linkedin.com/in/hoangchristopher">LinkedIn</a></p>
-      <h3>Education</h3>
-      <h4>University of California, Berkeley <span>Expected May 2027</span></h4>
-      <p>B.S. in Electrical Engineering and Computer Sciences</p>
-      <h3>Experience</h3>
-      <h4>Visa · Software Engineer Intern <span>Summer 2026</span></h4>
-      <p>Built catalog tools for merchants to manage storefront listings, pricing options and inventory. Implemented bulk CSV imports and propagated catalog updates to customer storefronts.</p>
-      <h4>Sky Computing Lab · Undergraduate Researcher <span>Nov 2025 – Jan 2026</span></h4>
-      <p>Migrated machine learning pipelines into a modular framework and automated checks to compare models across tasks.</p>
-      <h4>Boeing · Software Engineer Intern <span>Summer 2025</span></h4>
-      <p>Integrated unit tests and automated documentation into continuous delivery pipelines. Built an AWS development environment for more than 50 developers.</p>
-      <h3>Selected projects</h3>
-      <h4>PhotoGENic · Team project <span>2026</span></h4>
-      <p>Built a phone-based tool to help photographers compare a shot with a reference and identify changes to framing and composition.</p>
-      <h4>Ray Tracer · Computer graphics</h4>
-      <p>Implemented a C++ renderer with bounding volume hierarchies, indirect lighting and adaptive sampling.</p>
-      <h3>Skills</h3>
-      <p>Python, C++, C#, Java, TypeScript, JavaScript, SQL, React, PyTorch, Git, AWS and Docker.</p>
-    </article>
-  </template>
-  <noscript><style is:inline>.hero-bottom,.affiliations,#sculpture,.resume-link,#replay,#sound,#menuButton,#art,#rows,#search,#timeline,#stage,.view-switch,.trio canvas{display:none}@media(max-width:700px){nav{display:flex!important;position:static;gap:11px;font-size:.8rem}.mark{font-size:1rem;gap:8px}}</style></noscript>
+  <noscript><style is:inline>.hero-bottom,.affiliations,#sculpture,#replay,#sound,#menuButton,#art,#rows,#search,#timeline,#stage,.view-switch,.trio canvas{display:none}@media(max-width:700px){nav{display:flex!important;position:static;gap:11px;font-size:.8rem}.mark{font-size:1rem;gap:8px}}</style></noscript>
 </body>
 </html>

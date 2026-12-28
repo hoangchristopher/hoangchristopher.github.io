@@ -204,14 +204,6 @@ dialog[open]{animation:appear .28s ease}
 .hot[aria-pressed=true]{background:var(--blue);color:#000;border-color:var(--blue)}
 .hot:hover{color:#050505;background:#fff}
 .observation{line-height:1.6;max-width:50ch;margin-inline:auto}
-.cv{max-width:970px;padding:65px 0 36px;margin:auto}
-.cv-top{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:16px}
-.cv h2{font-size:clamp(2.2rem,4vw,4.5rem)}
-.cv h3{font-size:1.6rem;letter-spacing:-.04em;padding-top:22px;border-top:1px solid var(--line);margin:32px 0 19px}
-.cv h4{font-size:1rem;display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:20px}
-.cv h4 span{font-weight:400;color:#aaa;font-size:.9rem}
-.cv p{color:#c1c1c1;line-height:1.6;margin-top:10px}
-.cv p a{overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:3px}
 .page{border-top:0;padding-top:calc(var(--bar) + clamp(40px,7svh,110px));min-height:auto}
 .page-title{font-size:clamp(2.6rem,6vw,7rem);font-weight:700;letter-spacing:-.06em;line-height:1}
 .site-foot{padding-bottom:30px}
@@ -378,8 +370,6 @@ dialog[open]{animation:appear .28s ease}
   .bottom-row{font-size:.8rem;gap:18px}
   .about-columns{gap:22px}
   .site-foot{padding-top:56px}
-  .cv{padding-top:42px}
-  .cv-top{gap:18px;margin-bottom:22px}
   .project-foot{gap:13px}
   .project-foot button{font-size:.875rem}
   .control-line{font-size:.875rem;gap:10px}
@@ -403,17 +393,6 @@ dialog[open]{animation:appear .28s ease}
   .stage-row{padding-inline:calc(50% - var(--stage-w)/2)}
   :root{scroll-behavior:auto}
   *,*:before,*:after{animation:none!important;transition:none!important}
-}
-@media print{
-  @page{margin:16mm}
-  #bar,main,.detail-head,#print,.skip,.site-foot{display:none!important}
-  body:has(dialog[open]),body,dialog[open]{color:#000;background:#fff;position:static;overflow:visible;max-height:none;height:auto;width:100%;animation:none}
-  .cv,#inside{width:100%;margin:0;max-width:none;padding:0}
-  .cv p,.cv h4,.cv h4 span,.cv p a{color:#000;font-size:10pt}
-  .cv p{margin-top:5pt;line-height:1.4}
-  .cv h2{font-size:23pt}
-  .cv h3{font-size:15pt;margin:14pt 0 7pt;padding-top:8pt}
-  .cv h4{margin-top:12pt}
 }
 /* Page change from the bar (transition.js): hidden until the pieces rise; shown anyway after 2s if the script never runs. */
 html.rise main,html.rise .site-foot{opacity:0;animation:rise-safety 0s 2s forwards}

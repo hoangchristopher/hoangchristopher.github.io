@@ -40,8 +40,7 @@ for (const [url, key, title] of PAGES) for (const width of [1280, 390]) {
   record(`${key}@${width}: title`, info.title === title, info.title);
   record(`${key}@${width}: nav links`, info.links === "/v2/work/ /v2/school/ /v2/projects/ /v2/cities/ /v2/about/", info.links);
   record(`${key}@${width}: current link`, key === "home" ? info.current.join() === "/v2/" : info.current.join() === `/v2/${key}/`, info.current.join());
-  await page.evaluate(() => document.querySelector("#bar .resume-link").click()); await sleep(200);
-  record(`${key}@${width}: résumé opens`, await page.$eval("#detail", (d) => d.open && !!d.querySelector(".cv")));
+  record(`${key}@${width}: no résumé`, await page.evaluate(() => !document.querySelector(".resume-link, #cv") && !/résumé/i.test(document.body.textContent)));
   record(`${key}@${width}: no errors`, errs.length === 0, errs.join(" | "));
   await page.close();
 }
@@ -221,6 +220,7 @@ for (const [hash, dest] of [["#work", "/v2/projects/"], ["#about", "/v2/about/"]
   await page.click("#dismiss"); await sleep(200);
   await page.evaluate((W) => document.querySelector(`${W}[data-project="visa"]`).click(), W); await sleep(300);
   record("work: entry opens its overlay", await page.$eval("#detailTitle", (t) => t.textContent) === "Visa");
+  record("work: no résumé link in the overlay", await page.$eval("#detail", (d) => !/résumé/i.test(d.textContent)));
   await page.evaluate(() => [...document.querySelectorAll(".project-foot button")][1].click()); await sleep(300);
   record("work: Next goes to the following job", await page.$eval("#detailTitle", (t) => t.textContent) === "Sky Computing Lab");
   const chain = ["Sky Computing Lab"];
@@ -257,8 +257,7 @@ for (const [hash, dest] of [["#work", "/v2/projects/"], ["#about", "/v2/about/"]
   const a = await open("/v2/about/");
   record("about: bio present", await a.page.$eval("main", (m) => m.textContent.includes("pixel art in Minecraft")));
   record("about: no photography", !(await a.page.$(".lens")));
-  await a.page.evaluate(() => document.querySelector("main .resume-link").click()); await sleep(200);
-  record("about: View résumé opens", await a.page.$eval("#detail", (d) => d.open));
+  record("about: no résumé link", !(await a.page.$(".resume-link")));
   await a.page.close();
   const c = await open("/v2/cities/");
   record("cities: coming-soon line", await c.page.$eval("main", (m) => m.textContent.includes("coming soon")));
@@ -439,8 +438,6 @@ for (const [url, key] of PAGES) {
   await page.mouse.click(5, 5);
   let r = await only(page, () => page.click('[data-org="boeing"]'), "open"); record("sound: a Previously logo plays only open", ...r);
   r = await only(page, () => page.keyboard.press("Escape"), "close"); record("sound: Escape plays only close", ...r);
-  r = await only(page, () => page.click("#bar .resume-link"), "open"); record("sound: Résumé plays only open", ...r);
-  await shut(page); await sleep(300);
   await page.evaluate(() => showProject("nerf")); await sleep(400);
   await page.evaluate(() => addEventListener("pagehide", () => sessionStorage.setItem("leftWith", window.__sfxLog.join())));
   await clearLog(page);
@@ -460,10 +457,6 @@ for (const [url, key] of PAGES) {
   await w.page.mouse.click(5, 5);
   r = await only(w.page, () => w.page.click('#stage .feature:not(.copy)[data-project="visa"]'), "open"); record("sound: a Work entry plays only open", ...r);
   await shut(w.page); await w.page.close();
-  const a = await open("/v2/about/");
-  await a.page.mouse.click(5, 5);
-  r = await only(a.page, () => a.page.click("main .resume-link"), "open"); record("sound: View résumé plays only open", ...r);
-  await a.page.close();
   // A nav link holds the page change ~90 ms so its tap is heard first.
   const n = await open("/v2/work/");
   await n.page.mouse.click(5, 5); await sleep(200); await clearLog(n.page);
