@@ -40,6 +40,11 @@ for (const [url, key, title] of PAGES) for (const width of [1280, 390]) {
   record(`${key}@${width}: title`, info.title === title, info.title);
   record(`${key}@${width}: nav links`, info.links === "/v2/work/ /v2/school/ /v2/projects/ /v2/cities/ /v2/about/", info.links);
   record(`${key}@${width}: current link`, key === "home" ? info.current.join() === "/v2/" : info.current.join() === `/v2/${key}/`, info.current.join());
+  if (key !== "home") {
+    const ft = await page.evaluate(() => { const f = document.querySelector(".site-foot"), row = f.querySelector(".bottom-row"), cs = getComputedStyle(f);
+      return { top: Math.abs(parseFloat(cs.paddingTop) - Math.min(40, Math.max(18, innerHeight * 0.03))) < 0.1, bottom: cs.paddingBottom, line: getComputedStyle(row).paddingTop, short: document.documentElement.scrollHeight <= innerHeight, gap: Math.round(innerHeight - row.getBoundingClientRect().bottom) }; });
+    record(`${key}@${width}: the standard footer, at the bottom of a short page`, ft.bottom === "30px" && ft.line === "22px" && ft.top && (!ft.short || ft.gap === 30), JSON.stringify(ft));
+  }
   record(`${key}@${width}: no résumé`, await page.evaluate(() => !document.querySelector(".resume-link, #cv") && !/résumé/i.test(document.body.textContent)));
   record(`${key}@${width}: no errors`, errs.length === 0, errs.join(" | "));
   await page.close();

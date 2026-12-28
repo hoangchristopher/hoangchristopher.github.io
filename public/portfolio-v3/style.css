@@ -109,11 +109,9 @@ button:hover,a:hover{color:var(--blue)}
 .view-switch button{padding:7px 16px;border-radius:99px;color:var(--quiet);font-size:.9rem;font-weight:500}
 .view-switch button[aria-pressed="true"]{background:var(--white);color:#000}
 body[data-page="projects"]:not([data-view]) #stage,body[data-view="list"] #stage,body[data-view="row"] #archive{display:none}
-body[data-view="row"]{display:flex;flex-direction:column;min-height:100svh}
 body[data-view="row"] main{flex:1;display:flex;flex-direction:column}
 body[data-view="row"] #projects{flex:1;display:flex;flex-direction:column;padding-bottom:0}
 body[data-view="row"] #projects .chapter-head{margin-bottom:0;flex-direction:row;align-items:center}
-body[data-view="row"] .site-foot{padding-top:clamp(18px,3svh,40px)}
 body[data-view="row"] #projects{padding-top:calc(var(--bar) + clamp(12px,2svh,60px))}
 body[data-view="row"] .page-title{font-size:clamp(2.6rem,4.6vw,5.2rem)}
 #stage{flex:1;display:flex;align-items:center;min-height:0}
@@ -158,12 +156,10 @@ h3{font-size:clamp(1.7rem,3vw,3.45rem);line-height:1.12;letter-spacing:-.05em}
 #art:hover .picture{filter:none}
 .plus-frame{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#707070,#707070) 0 0/13px 1px no-repeat,linear-gradient(#707070,#707070) 0 0/1px 13px no-repeat,linear-gradient(#707070,#707070) 100% 0/13px 1px no-repeat,linear-gradient(#707070,#707070) 100% 0/1px 13px no-repeat,linear-gradient(#707070,#707070) 0 100%/13px 1px no-repeat,linear-gradient(#707070,#707070) 0 100%/1px 13px no-repeat,linear-gradient(#707070,#707070) 100% 100%/13px 1px no-repeat,linear-gradient(#707070,#707070) 100% 100%/1px 13px no-repeat}
 .story-text,.about-columns p{font-size:clamp(1rem,1.18vw,1.4rem);line-height:1.7;letter-spacing:-.012em;color:#c4c4c4;max-width:36ch}
-#about{padding-bottom:30px}
 .about-columns{display:grid;grid-template-columns:.95fr 1.5fr;gap:40px}
 .about-columns p{max-width:60ch;margin-bottom:1.65em}
 .about-columns p.big-text{color:var(--white);font-size:clamp(1.55rem,2.6vw,3.25rem);line-height:1.3;letter-spacing:-.035em;margin-bottom:.85em}
 .text-link{font-size:1rem;display:inline-block;padding-bottom:5px;border-bottom:1px solid currentColor}
-.site-foot{padding-top:clamp(60px,8vw,140px)}
 .bottom-row{display:flex;flex-wrap:wrap;align-items:center;gap:clamp(22px,3vw,55px)}
 .bottom-row{justify-content:space-between;border-top:1px solid #333;padding-top:22px;color:#aaa;font-size:.88rem}
 .foot-links{display:flex;align-items:center;gap:1.6em;font-size:1.2rem}
@@ -206,7 +202,6 @@ dialog[open]{animation:appear .28s ease}
 .observation{line-height:1.6;max-width:50ch;margin-inline:auto}
 .page{border-top:0;padding-top:calc(var(--bar) + clamp(40px,7svh,110px));min-height:auto}
 .page-title{font-size:clamp(2.6rem,6vw,7rem);font-weight:700;letter-spacing:-.06em;line-height:1}
-.site-foot{padding-bottom:30px}
 .timeline{list-style:none;margin:0;padding:0 0 0 28px;border-left:1px solid var(--line);display:grid;gap:clamp(36px,5vw,72px)}
 .stop{position:relative;display:grid;grid-template-columns:clamp(110px,14vw,210px) 1fr;gap:clamp(20px,4vw,64px);align-items:start;text-align:left}
 .stop:before{content:'';position:absolute;left:-34px;top:clamp(26px,2.4vw,40px);width:11px;height:11px;border-radius:50%;background:var(--white)}
@@ -243,12 +238,12 @@ dialog[open]{animation:appear .28s ease}
 .school-top{display:grid;grid-template-columns:minmax(0,.36fr) minmax(0,1.64fr) max-content;gap:clamp(24px,4vw,80px);align-items:center}
 .school-acts{align-self:center}
 .school ul.plain{list-style:none;padding:0;margin:0}
-.school-art canvas{display:block;width:100%;height:clamp(140px,min(18vw,23svh),360px)}
+.school-art canvas{display:block;width:100%;height:clamp(140px,min(18vw,22svh),360px)}
 .school .stop-title{font-size:clamp(1.9rem,min(3vw,5.4svh),4rem)}
 .school .stop-copy{max-width:72ch;font-size:clamp(.95rem,1.1vw,1.2rem);line-height:1.55}
 .school .gpa{color:var(--white)}
 .school-sub span{white-space:nowrap}
-.school-cols{display:block;gap:clamp(28px,4vw,80px);margin-top:clamp(10px,2svh,44px);padding-top:clamp(10px,2svh,36px);border-top:1px solid var(--line);text-align:left}
+.school-cols{display:block;gap:clamp(28px,4vw,80px);margin-top:clamp(10px,1.6svh,44px);padding-top:clamp(10px,1.6svh,36px);border-top:1px solid var(--line);text-align:left}
 .school-col h3{margin-bottom:.8em}
 .school-col .plain li{color:#c4c4c4;line-height:1.5;margin-bottom:.8em}
 .class-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:clamp(24px,3vw,56px)}
@@ -265,13 +260,10 @@ dialog[open]{animation:appear .28s ease}
 .act-what{display:block;font-size:.86rem;color:var(--quiet);margin-top:.1em}
 .school-acts .plain li{margin-bottom:.55em}
 @media(min-width:701px){
-  body[data-page="school"]{display:flex;flex-direction:column;min-height:100svh}
   body[data-page="school"] main{flex:1;display:flex;flex-direction:column}
   body[data-page="school"] #school{flex:1;display:flex;flex-direction:column;justify-content:center;padding-top:calc(var(--bar) + clamp(8px,1.6svh,40px));padding-bottom:0}
   body[data-page="school"] #school .chapter-head{margin-bottom:clamp(4px,1svh,28px)}
   body[data-page="school"] .page-title{font-size:clamp(2.4rem,min(4.6vw,8svh),5.2rem)}
-  body[data-page="school"] .site-foot{padding-top:clamp(12px,2.4svh,40px);padding-bottom:clamp(12px,2.4svh,30px)}
-  body[data-page="school"] .site-foot .bottom-row{padding-top:clamp(12px,2.2svh,22px)}
 }
 @media(min-aspect-ratio:2/1) and (min-width:1000px){
   :root{--bar:clamp(70px,10svh,110px);--type:min(calc(var(--width)*.082),29svh)}
@@ -369,11 +361,9 @@ dialog[open]{animation:appear .28s ease}
   h2{font-size:clamp(2rem,9.45vw,3rem)}
   .bottom-row{font-size:.8rem;gap:18px}
   .about-columns{gap:22px}
-  .site-foot{padding-top:56px}
   .project-foot{gap:13px}
   .project-foot button{font-size:.875rem}
   .control-line{font-size:.875rem;gap:10px}
-  #about{padding-bottom:22px}
   .index .item small{font-size:.875rem}
 }
 @media(max-width:365px){
@@ -395,17 +385,20 @@ dialog[open]{animation:appear .28s ease}
   *,*:before,*:after{animation:none!important;transition:none!important}
 }
 /* Page change from the bar (transition.js): hidden until the pieces rise; shown anyway after 2s if the script never runs. */
+/* The footer: the same on every page. It ends the page, and on a page shorter than the screen it sits at the bottom of the screen. */
+body:has(>.site-foot){display:flex;flex-direction:column;min-height:100svh}
+body:has(>.site-foot)>main{flex-grow:1}
+.page{padding-bottom:0}
+.site-foot{flex:none;padding-top:clamp(18px,3svh,40px);padding-bottom:30px}
 html.rise main,html.rise .site-foot{opacity:0;animation:rise-safety 0s 2s forwards}
 @keyframes rise-safety{to{opacity:1}}
 html.leaving main,html.leaving .site-foot{pointer-events:none}
 html.hold{overflow:hidden}
 /* Work: the centre stage, with a company mark in each stop. */
-body[data-page="work"]{display:flex;flex-direction:column;min-height:100svh}
 body[data-page="work"] main{flex:1;display:flex;flex-direction:column}
 #work{flex:1;display:flex;flex-direction:column;padding-bottom:0;padding-top:calc(var(--bar) + clamp(12px,2svh,60px))}
 #work .chapter-head{margin-bottom:0}
 body[data-page="work"] .page-title{font-size:clamp(2.6rem,4.6vw,5.2rem)}
-body[data-page="work"] .site-foot{padding-top:clamp(18px,3svh,40px)}
 .work-art{display:grid;place-items:center;flex:none;aspect-ratio:1.42;height:clamp(175px,min(18.75vw,26svh),350px);margin-bottom:10px}
 .work-art .wordmark{width:100%}
 /* 50% is of the track; the row reaches 14px past it on each side (.features margin). */
