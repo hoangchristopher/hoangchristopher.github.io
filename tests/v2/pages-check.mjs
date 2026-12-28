@@ -263,6 +263,8 @@ for (const [hash, dest] of [["#work", "/v2/projects/"], ["#about", "/v2/about/"]
   record("about: bio present", await a.page.$eval("main", (m) => m.textContent.includes("As an engineer at heart")));
   record("about: no photography", !(await a.page.$(".lens")));
   record("about: no résumé link", !(await a.page.$(".resume-link")));
+  record("about: paragraphs in Lora, the heading in Montserrat", await a.page.evaluate(async () => { await document.fonts.ready; const f = (e) => getComputedStyle(e).fontFamily.split(",")[0].replace(/['"]/g, "");
+    return [...document.querySelectorAll(".about-columns p")].every((p) => f(p) === "Lora") && f(document.querySelector(".page-title")) === "Montserrat" && document.fonts.check("16px Lora"); }));
   await a.page.close();
   const c = await open("/v2/cities/");
   record("cities: behind its flag, so no tab in the build", !(await c.page.$('#bar nav a[href="/v2/cities/"]')));
@@ -533,6 +535,8 @@ for (const [url, key] of PAGES) {
   record("switch: ?select highlights that row in list mode", await page.evaluate(() => document.querySelector(".item.active")?.dataset.id === "nerf"));
   record("switch: arriving in list mode shows no focus ring", await page.evaluate(() => !document.querySelector(":focus-visible")));
   await page.goto(base + "/v2/school/?select=berkeley", { waitUntil: "networkidle0" }); await sleep(500);
+  record("school: class columns and order", await page.evaluate(() => [...document.querySelectorAll(".class-col")].map((c) => [...c.querySelectorAll(".code")].map((x) => x.textContent).join(" ")).join(" | ")
+    === "CS 184 CS 180 CS 189 | CS 162 CS 168 CS 160 INFO 153A INFO 153B | CS 170 CS 70 CS 61B CS 61A EECS 16A EECS 16B"));
   record("school ?select=berkeley: focused, no focus ring", await page.evaluate(() => document.activeElement?.dataset.id === "berkeley" && !document.querySelector(":focus-visible")));
   await page.evaluate(() => localStorage.removeItem("v2-projects-view"));
   record("switch: no errors", errs.length === 0, errs.join(" | "));
