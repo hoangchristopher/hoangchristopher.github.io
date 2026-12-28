@@ -29,5 +29,5 @@ for(const b of workRow.querySelectorAll('.feature'))b.addEventListener('focus',(
 // ?select and "All experience": centre that stop and focus it.
 window.onItemList=id=>{
   const b=workRow.querySelector('.feature[data-project="'+id+'"]');if(!b)return;
-  work.scroller.centre(b);b.focus({preventScroll:true})
+  work.scroller.centre(b);b.focus({preventScroll:true,focusVisible:false})
 };

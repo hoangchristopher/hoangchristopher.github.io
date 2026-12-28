@@ -67,7 +67,7 @@ window.onItemList=id=>{
   if(document.body.dataset.view==='row'){
     const b=stageRow.querySelector('.feature:not(.copy)[data-project="'+id+'"]');
     if(b)stage.scroller.centre(b)
-  }else $('#rows .item[data-id="'+id+'"]')?.focus({preventScroll:true})
+  }else $('#rows .item[data-id="'+id+'"]')?.focus({preventScroll:true,focusVisible:false})
 };
 art.onpointerenter=()=>thumb?.blue?.(true);
 art.onpointerleave=()=>thumb?.blue?.(false);

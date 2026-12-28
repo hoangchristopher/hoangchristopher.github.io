@@ -254,7 +254,7 @@ for (const [hash, dest] of [["#work", "/v2/projects/"], ["#about", "/v2/about/"]
   // ?select centres that stop.
   {
     const { page } = await open("/v2/work/?select=boeing"); await sleep(900);
-    record("work ?select=boeing: Boeing centred and focused", await page.evaluate(() => document.querySelector("#stage .feature.focus")?.dataset.project === "boeing" && document.activeElement?.dataset.project === "boeing"));
+    record("work ?select=boeing: Boeing centred and focused", await page.evaluate(() => document.querySelector("#stage .feature.focus")?.dataset.project === "boeing" && document.activeElement?.dataset.project === "boeing" && !document.querySelector(":focus-visible")));
     await page.close();
   }
 }
@@ -531,6 +531,9 @@ for (const [url, key] of PAGES) {
   record("switch: ?select centres that project in row mode", await page.evaluate(() => document.querySelector("#stage .feature.focus")?.dataset.project === "nerf"));
   await page.goto(base + "/v2/projects/?select=nerf&view=list", { waitUntil: "networkidle0" }); await sleep(300);
   record("switch: ?select highlights that row in list mode", await page.evaluate(() => document.querySelector(".item.active")?.dataset.id === "nerf"));
+  record("switch: arriving in list mode shows no focus ring", await page.evaluate(() => !document.querySelector(":focus-visible")));
+  await page.goto(base + "/v2/school/?select=berkeley", { waitUntil: "networkidle0" }); await sleep(500);
+  record("school ?select=berkeley: focused, no focus ring", await page.evaluate(() => document.activeElement?.dataset.id === "berkeley" && !document.querySelector(":focus-visible")));
   await page.evaluate(() => localStorage.removeItem("v2-projects-view"));
   record("switch: no errors", errs.length === 0, errs.join(" | "));
   await page.close();
