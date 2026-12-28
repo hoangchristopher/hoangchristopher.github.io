@@ -39,10 +39,15 @@ function rulerTicks(xs){
   return out
 }
 
-function featureScroller(row,toggle,{stage=false,ruler=null}={}){
+// drift: false keeps the row still (Work's timeline); it moves only by hand, click, Tab or the ruler. toggle may then be null.
+// label(item): text over that item's long tick on the ruler ('' for none). onFocus(item): the item at the centre changed.
+// step: px between ruler ticks (RULER_STEP unless given). ends: the ticks run on past the first and last items, fading out.
+// snap: once a hand scroll or a ruler drag settles, the nearest item glides to the centre (for a still row).
+function featureScroller(row,toggle,{stage=false,ruler=null,drift=true,label=null,onFocus=null,step=RULER_STEP,ends=false,snap=false}={}){
+  const per=step*(RULER_MINOR+1);
   const SPEED=28,HOLD=2000;
   let pos=0,set=0,last=0,frame=0,paused=false,mouse=null,focused=false,touching=false,holdUntil=0,onScreen=false;
-  let resync=false,placed=false,pending=null,current=null;
+  let resync=false,placed=false,pending=null,current=null,centreItem=null;
   // hand: the row was last moved by hand, so projects passing the centre tick.
   // glide: where a smooth centre() is heading; the loop doesn't wrap until it gets there (a copy may lie past the seam).
   // selected: the project a click brought to the centre. Until the drift moves again only it can be hovered
@@ -78,29 +83,45 @@ function featureScroller(row,toggle,{stage=false,ruler=null}={}){
       const {scale,opacity}=stageLook(!hovered?d:b===hovered?0:Math.max(Math.abs(d),1));
       b.style.setProperty('--stage-scale',scale.toFixed(3));b.style.setProperty('--stage-opacity',opacity.toFixed(3))
     });
-    const near=hovered||shown[nearestIndex(centres,mid)];
+    const nearest=shown[nearestIndex(centres,mid)],near=hovered||nearest;
+    if(nearest!==centreItem){centreItem=nearest;onFocus?.(nearest)}
     if(near!==current){
       current?.classList.remove('focus');near.classList.add('focus');current=near;
       if(hand&&!hovered)sfx.tick()
     }
-    if(ruler)drawRuler(centres.map(c=>(c-mid)/slot))
+    if(ruler)drawRuler(centres.map(c=>(c-mid)/slot),shown)
   }
   // The ruler under the stage: ticks slide with the row past the still centre mark. at: each project's
   // distance from the centre in slots.
-  function drawRuler(at){
+  function drawRuler(at,shown){
     const c=ruler,box=c.getBoundingClientRect();if(!box.width)return;
     const d=screenRatio(),W=Math.round(box.width*d),H=Math.round(box.height*d);
     if(c.width!==W||c.height!==H){c.width=W;c.height=H}
     const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,box.width,box.height);
-    const mark=box.width/2,h=box.height,per=RULER_STEP*(RULER_MINOR+1),fadeW=RULER_STEP*4;
+    // With labels the ticks are shorter, so the text fits over them in the same height.
+    const mark=box.width/2,h=box.height,fadeW=RULER_STEP*4,top=label?12:0;
     const alpha=x=>Math.max(0,Math.min(1,x/fadeW,(box.width-x)/fadeW));
-    g.fillStyle='#7f7f7f';
-    for(const t of rulerTicks(at.map(a=>mark+a*per))){
-      const x=t.x;if(x<0||x>box.width)continue;
-      g.globalAlpha=alpha(x)*(t.major?.6:.35);
-      const len=t.major?22:10;g.fillRect(Math.round(x-1.5),h-len,3,len)
+    const ticks=rulerTicks(at.map(a=>mark+a*per));
+    // Past the ends: short ticks, fading out over ENDS of them.
+    if(ends&&ticks.length){
+      const ENDS=12,first=ticks[0].x,last=ticks[ticks.length-1].x;
+      for(let k=1;k<=ENDS;k++)for(const x of [first-k*step,last+k*step])ticks.push({x,major:false,fade:1-k/(ENDS+1)})
     }
-    g.globalAlpha=1;g.fillStyle='#f3f3f3';g.fillRect(Math.round(mark-1.5),0,3,h)
+    g.fillStyle='#7f7f7f';
+    for(const t of ticks){
+      const x=t.x;if(x<0||x>box.width)continue;
+      g.globalAlpha=alpha(x)*(t.major?.6:.35)*(t.fade??1);
+      const len=t.major?(label?14:22):(label?7:10);g.fillRect(Math.round(x-1.5),h-len,3,len);
+      // Labels sit over their long ticks; the one at the centre mark is lit.
+      const text=t.major&&label?label(shown[t.i]):'';
+      if(text){
+        const lit=Math.abs(x-mark)<per/2;
+        g.save();g.globalAlpha=alpha(x)*(lit?1:.75);g.fillStyle=lit?'#f3f3f3':'#8a8a8a';
+        g.font='500 11px Montserrat, Arial, sans-serif';g.textAlign='center';g.textBaseline='alphabetic';
+        g.fillText(text,x,top-2);g.restore();g.fillStyle='#7f7f7f'
+      }
+    }
+    g.globalAlpha=1;g.fillStyle='#f3f3f3';g.fillRect(Math.round(mark-1.5),top,3,h-top)
   }
   function centre(b,behavior='instant'){
     if(!row.clientWidth){pending=b;return}
@@ -108,7 +129,7 @@ function featureScroller(row,toggle,{stage=false,ruler=null}={}){
     if(behavior!=='instant'){glide=Math.max(0,Math.min(left,row.scrollWidth-row.clientWidth));glideUntil=performance.now()+1500}
     row.scrollTo({left,behavior});pos=set=behavior==='instant'?row.scrollLeft:left;paintStage()
   }
-  const running=()=>!paused&&!motion.matches&&onScreen&&!document.hidden&&!$('#detail').open;
+  const running=()=>drift&&!paused&&!motion.matches&&onScreen&&!document.hidden&&!$('#detail').open;
   // Only a mouse resting on a project pauses the row, not one in the gaps. Checked every frame, since the row slides under a still mouse.
   const inBox=(r,[x,y])=>x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
   const under=()=>mouse&&items().find(b=>{const r=b.getBoundingClientRect();return r.width&&inBox(r,mouse)});
@@ -143,7 +164,19 @@ function featureScroller(row,toggle,{stage=false,ruler=null}={}){
   }
   function kick(){if(!frame&&running())frame=requestAnimationFrame(tick)}
   const hold=()=>{holdUntil=performance.now()+HOLD;pos=row.scrollLeft};
+  // Snap: SETTLE ms after the last scroll, with no finger down and no ruler held, bring the nearest item to the centre.
+  const SETTLE=180;let snapTimer=0,rulerHeld=false;
+  function settle(){
+    if(!snap)return;clearTimeout(snapTimer);
+    snapTimer=setTimeout(()=>{
+      if(rulerHeld||touching||gliding())return;
+      const shown=items().filter(b=>b.offsetParent);if(!shown.length)return;
+      const mid=row.scrollLeft+row.clientWidth/2,b=shown[nearestIndex(shown.map(x=>x.offsetLeft+x.offsetWidth/2),mid)];
+      if(Math.abs(b.offsetLeft+b.offsetWidth/2-mid)>=1)centre(b,motion.matches?'instant':'smooth')
+    },SETTLE)
+  }
   row.addEventListener('scroll',()=>{
+    if(!gliding())settle();
     // A paused stage row is still endless: wrap here too (a centred original is always inside the range, so centre() isn't fought).
     if(stage&&!gliding()){const x=wrap(row.scrollLeft,period());if(Math.abs(x-row.scrollLeft)>1){row.scrollLeft=x;pos=set=row.scrollLeft}}
     fade();paintStage()
@@ -162,18 +195,18 @@ function featureScroller(row,toggle,{stage=false,ruler=null}={}){
     let drag=null;
     ruler.addEventListener('pointerdown',e=>{
       if(!e.isPrimary||e.button!==0)return;
-      drag={x:e.clientX,start:e.clientX,id:e.pointerId,moved:false};ruler.setPointerCapture(e.pointerId);byHand()
+      drag={x:e.clientX,start:e.clientX,id:e.pointerId,moved:false};rulerHeld=true;ruler.setPointerCapture(e.pointerId);byHand()
     });
     ruler.addEventListener('pointermove',e=>{
       if(!drag||e.pointerId!==drag.id)return;
       if(Math.abs(e.clientX-drag.start)>4)drag.moved=true;
-      row.scrollLeft-=(e.clientX-drag.x)*slotWidth()/(RULER_STEP*(RULER_MINOR+1));drag.x=e.clientX;hold()
+      row.scrollLeft-=(e.clientX-drag.x)*slotWidth()/per;drag.x=e.clientX;hold()
     });
     const end=e=>{
       if(!drag||e.pointerId!==drag.id)return;
-      const moved=drag.moved;drag=null;hold();if(moved||e.type!=='pointerup')return;
+      const moved=drag.moved;drag=null;rulerHeld=false;hold();settle();if(moved||e.type!=='pointerup')return;
       // Each project's long tick sits per px on the ruler for every slot it is from the centre; take the one clicked.
-      const box=ruler.getBoundingClientRect(),per=RULER_STEP*(RULER_MINOR+1),slot=slotWidth(),mid=row.scrollLeft+row.clientWidth/2;
+      const box=ruler.getBoundingClientRect(),slot=slotWidth(),mid=row.scrollLeft+row.clientWidth/2;
       const shown=items().filter(b=>b.offsetParent),xs=shown.map(b=>box.left+box.width/2+(b.offsetLeft+b.offsetWidth/2-mid)/slot*per);
       const i=nearestIndex(xs,e.clientX);
       if(shown[i]&&Math.abs(xs[i]-e.clientX)<=6){hand=false;centre(shown[i],motion.matches?'instant':'smooth')}
@@ -185,7 +218,7 @@ function featureScroller(row,toggle,{stage=false,ruler=null}={}){
   // With the drift off (paused, reduced motion) it never moves again, so leaving the row ends a selection instead.
   row.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){mouse=null;if(selected&&(paused||motion.matches))select(null);pos=row.scrollLeft;paintStage()}});
   row.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){touching=true;hand=true}hold()});
-  for(const type of ['pointerup','pointercancel'])row.addEventListener(type,()=>{touching=false;hold()});
+  for(const type of ['pointerup','pointercancel'])row.addEventListener(type,()=>{touching=false;hold();settle()});
   row.addEventListener('focusout',e=>{if(!row.contains(e.relatedTarget)){focused=false;pos=row.scrollLeft}});
   row.addEventListener('focusin',e=>{
     // Keyboard focus pauses the row until focus leaves; the stage's other focus (a click, the overlay returning it) only holds.
@@ -198,7 +231,7 @@ function featureScroller(row,toggle,{stage=false,ruler=null}={}){
     if(r.right>p.right-pad)row.scrollBy({left:r.right-p.right+pad,behavior});
     else if(r.left<p.left+pad)row.scrollBy({left:r.left-p.left-pad,behavior})
   });
-  toggle.addEventListener('click',()=>{
+  toggle?.addEventListener('click',()=>{
     paused=!paused;pos=row.scrollLeft;
     const label=(paused?'Resume':'Pause')+' project scroller';
     toggle.setAttribute('aria-label',label);toggle.title=label;toggle.classList.toggle('paused',paused);kick()
