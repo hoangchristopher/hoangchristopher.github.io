@@ -429,15 +429,9 @@ body[data-page="work"] .page-title{font-size:clamp(2.6rem,4.6vw,5.2rem)}
 body[data-page="work"] .site-foot{padding-top:clamp(18px,3svh,40px)}
 .work-art{display:grid;place-items:center;flex:none;aspect-ratio:1.42;height:clamp(175px,min(18.75vw,26svh),350px);margin-bottom:10px}
 .work-art .wordmark{width:100%}
-.stage-row.no-loop{padding-inline:calc(50% - var(--stage-w)/2)}
-.ruler.labelled{height:44px}
-.work-story{max-width:62ch;margin:clamp(10px,2svh,28px) auto 0;min-height:7.5em;text-align:center;color:#c4c4c4;line-height:1.6;font-size:clamp(.92rem,1.05vw,1.1rem)}
-.work-story p+p{margin-top:.6em}
-body[data-work="story"] #stage{flex:0 1 auto;margin-top:auto}
-body[data-work="story"] .work-story{margin-bottom:auto}
-#draft{position:fixed;left:16px;bottom:16px;z-index:40;display:flex;align-items:center;gap:6px;padding:8px 10px;background:#111;border:1px solid #333;border-radius:12px;font-size:.8rem}
-#draft .overline{margin-right:6px;font-size:.62rem}
-#draft button{padding:5px 10px;border-radius:99px;color:var(--quiet)}
-#draft button[aria-pressed="true"]{background:var(--white);color:#000}
+/* 50% is of the track; the row reaches 14px past it on each side (.features margin). */
+.stage-row.no-loop{padding-inline:calc(50% + 14px - var(--stage-w)/2)}
+/* The pause button's space, kept so the stage sits where Projects' does; the timeline is wider than Projects' ruler. */
+.rail-space{visibility:hidden}
+.work-stage .ruler{width:min(1000px,100%)}
 @media(max-width:1000px){.work-art{height:clamp(110px,34vw,170px)}}
-@media(max-width:700px){#draft{left:8px;right:8px;bottom:8px;flex-wrap:wrap}}

@@ -41,7 +41,9 @@ function rulerTicks(xs){
 
 // drift: false keeps the row still (Work's timeline); it moves only by hand, click, Tab or the ruler. toggle may then be null.
 // label(item): text over that item's long tick on the ruler ('' for none). onFocus(item): the item at the centre changed.
-function featureScroller(row,toggle,{stage=false,ruler=null,drift=true,label=null,onFocus=null}={}){
+// step: px between ruler ticks (RULER_STEP unless given). ends: the ticks run on past the first and last items, fading out.
+function featureScroller(row,toggle,{stage=false,ruler=null,drift=true,label=null,onFocus=null,step=RULER_STEP,ends=false}={}){
+  const per=step*(RULER_MINOR+1);
   const SPEED=28,HOLD=2000;
   let pos=0,set=0,last=0,frame=0,paused=false,mouse=null,focused=false,touching=false,holdUntil=0,onScreen=false;
   let resync=false,placed=false,pending=null,current=null,centreItem=null;
@@ -95,20 +97,27 @@ function featureScroller(row,toggle,{stage=false,ruler=null,drift=true,label=nul
     const d=screenRatio(),W=Math.round(box.width*d),H=Math.round(box.height*d);
     if(c.width!==W||c.height!==H){c.width=W;c.height=H}
     const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,box.width,box.height);
-    const mark=box.width/2,h=box.height,per=RULER_STEP*(RULER_MINOR+1),fadeW=RULER_STEP*4,top=label?h-26:0;
+    // With labels the ticks are shorter, so the text fits over them in the same height.
+    const mark=box.width/2,h=box.height,fadeW=RULER_STEP*4,top=label?12:0;
     const alpha=x=>Math.max(0,Math.min(1,x/fadeW,(box.width-x)/fadeW));
+    const ticks=rulerTicks(at.map(a=>mark+a*per));
+    // Past the ends: short ticks, fading out over ENDS of them.
+    if(ends&&ticks.length){
+      const ENDS=12,first=ticks[0].x,last=ticks[ticks.length-1].x;
+      for(let k=1;k<=ENDS;k++)for(const x of [first-k*step,last+k*step])ticks.push({x,major:false,fade:1-k/(ENDS+1)})
+    }
     g.fillStyle='#7f7f7f';
-    for(const t of rulerTicks(at.map(a=>mark+a*per))){
+    for(const t of ticks){
       const x=t.x;if(x<0||x>box.width)continue;
-      g.globalAlpha=alpha(x)*(t.major?.6:.35);
-      const len=t.major?22:10;g.fillRect(Math.round(x-1.5),h-len,3,len);
+      g.globalAlpha=alpha(x)*(t.major?.6:.35)*(t.fade??1);
+      const len=t.major?(label?14:22):(label?7:10);g.fillRect(Math.round(x-1.5),h-len,3,len);
       // Labels sit over their long ticks; the one at the centre mark is lit.
       const text=t.major&&label?label(shown[t.i]):'';
       if(text){
         const lit=Math.abs(x-mark)<per/2;
         g.save();g.globalAlpha=alpha(x)*(lit?1:.75);g.fillStyle=lit?'#f3f3f3':'#8a8a8a';
         g.font='500 11px Montserrat, Arial, sans-serif';g.textAlign='center';g.textBaseline='alphabetic';
-        g.fillText(text,x,top-6);g.restore();g.fillStyle='#7f7f7f'
+        g.fillText(text,x,top-2);g.restore();g.fillStyle='#7f7f7f'
       }
     }
     g.globalAlpha=1;g.fillStyle='#f3f3f3';g.fillRect(Math.round(mark-1.5),top,3,h-top)
@@ -178,13 +187,13 @@ function featureScroller(row,toggle,{stage=false,ruler=null,drift=true,label=nul
     ruler.addEventListener('pointermove',e=>{
       if(!drag||e.pointerId!==drag.id)return;
       if(Math.abs(e.clientX-drag.start)>4)drag.moved=true;
-      row.scrollLeft-=(e.clientX-drag.x)*slotWidth()/(RULER_STEP*(RULER_MINOR+1));drag.x=e.clientX;hold()
+      row.scrollLeft-=(e.clientX-drag.x)*slotWidth()/per;drag.x=e.clientX;hold()
     });
     const end=e=>{
       if(!drag||e.pointerId!==drag.id)return;
       const moved=drag.moved;drag=null;hold();if(moved||e.type!=='pointerup')return;
       // Each project's long tick sits per px on the ruler for every slot it is from the centre; take the one clicked.
-      const box=ruler.getBoundingClientRect(),per=RULER_STEP*(RULER_MINOR+1),slot=slotWidth(),mid=row.scrollLeft+row.clientWidth/2;
+      const box=ruler.getBoundingClientRect(),slot=slotWidth(),mid=row.scrollLeft+row.clientWidth/2;
       const shown=items().filter(b=>b.offsetParent),xs=shown.map(b=>box.left+box.width/2+(b.offsetLeft+b.offsetWidth/2-mid)/slot*per);
       const i=nearestIndex(xs,e.clientX);
       if(shown[i]&&Math.abs(xs[i]-e.clientX)<=6){hand=false;centre(shown[i],motion.matches?'instant':'smooth')}

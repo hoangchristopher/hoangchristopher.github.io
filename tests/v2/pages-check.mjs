@@ -188,15 +188,17 @@ for (const [hash, dest] of [["#work", "/v2/projects/"], ["#about", "/v2/about/"]
   const { page, errs } = await open("/v2/work/");
   const W = '#stage .feature:not(.copy)';
   const order = await page.$$eval(W, (l) => l.map((x) => x.dataset.project).join());
-  record("work: five stops, oldest on the left (timeline is the default)", order === "nasa,vive,boeing,sky,visa", order);
+  record("work: five stops, oldest on the left", order === "nasa,vive,boeing,sky,visa", order);
   record("work: opens on Visa at the centre", await page.$eval("#stage .feature.focus", (b) => b.dataset.project) === "visa");
   record("work: a company mark in each stop", await page.$$eval(W, (l) => l.every((b) => b.querySelector(".work-art .wordmark"))));
   record("work: dates shown", await page.$eval(`${W}[data-project="sky"] .line`, (e) => e.textContent.includes("Nov 2025")));
   record("work: Vive and NASA dated", await page.$$eval(`${W}[data-project="vive"] .line, ${W}[data-project="nasa"] .line`, (e) => e.map((x) => x.textContent.split(" · ")[0]).join() === "2024,2024 – 2025"));
-  record("work: still timeline, no copies or pause", (await page.$$("#stage .feature.copy")).length === 0 && await page.$eval("#stage .features-toggle", (b) => b.hidden) && await page.$eval("#stage .ruler", (r) => r.classList.contains("labelled")));
+  record("work: still timeline, no copies or pause", (await page.$$("#stage .feature.copy")).length === 0 && !(await page.$("#stage button.features-toggle")));
   record("work: no NCAS", !(await page.$eval("body", (b) => b.textContent.includes("NCAS"))));
   record("work: no headings inside the stop buttons", await page.$$eval("#stage button :is(h1,h2,h3)", (l) => l.length === 0));
-  record("work: draft switch with three layouts", await page.$$eval("#draft button", (l) => l.map((b) => b.textContent).join() === "Loop,Timeline,Timeline + story"));
+  record("work: no draft panel or story", !(await page.$("#draft")) && !(await page.$("#story")));
+  const still = await page.evaluate(() => { const r = document.querySelector("#stage .stage-row"), a = r.scrollLeft; return new Promise((ok) => setTimeout(() => ok(r.scrollLeft === a), 1200)); });
+  record("work: the timeline stays still", still);
   await page.click(`${W}[data-project="sky"]`); await sleep(1200);
   record("work: a side stop comes to the centre, without opening", await page.$eval("#stage .feature.focus", (b) => b.dataset.project) === "sky" && !(await page.$eval("#detail", (d) => d.open)));
   await page.click(`${W}[data-project="sky"]`); await sleep(300);
@@ -216,20 +218,17 @@ for (const [hash, dest] of [["#work", "/v2/projects/"], ["#about", "/v2/about/"]
   record("work: og tags", await page.$eval('meta[property="og:title"]', (m) => m.content === document.title) && !!(await page.$('meta[property="og:description"]')));
   record("work: no errors", errs.length === 0, errs.join(" | "));
   await page.close();
-  // Each draft layout: loads clean, opens on Visa, fits the screen.
-  for (const [v, w, h] of [["loop", 1280, 800], ["timeline", 1280, 800], ["story", 1280, 800], ["timeline", 390, 844], ["story", 390, 844]]) {
-    const { page, errs } = await open(`/v2/work/?work=${v}`, { width: w, height: h }); await sleep(500);
-    const r = await page.evaluate(() => ({ layout: document.body.dataset.work, focus: document.querySelector("#stage .feature.focus")?.dataset.project,
-      copies: document.querySelectorAll("#stage .feature.copy").length, pause: !document.querySelector("#stage .features-toggle").hidden,
-      story: document.querySelector("#story").hidden ? null : document.querySelector("#story").textContent, over: document.documentElement.scrollHeight - innerHeight }));
-    const shape = v === "loop" ? r.copies > 0 && (r.pause || w <= 700) && r.story === null : r.copies === 0 && !r.pause && (v === "story" ? r.story.startsWith("I worked on catalog tools") : r.story === null);
-    record(`work ${v}@${w}: opens on Visa, ${v === "loop" ? "loops with a pause" : v === "story" ? "with Visa's story" : "still"}`, r.layout === v && r.focus === "visa" && shape, JSON.stringify({ ...r, story: r.story?.slice(0, 30) }));
-    if (w > 700) record(`work ${v}@${w}: fits the screen`, r.over <= 0, String(r.over));
-    record(`work ${v}@${w}: no errors`, errs.length === 0, errs.join(" | "));
-    if (v === "story" && w > 700) {
-      await page.click('#stage .feature:not(.copy)[data-project="sky"]'); await sleep(1200);
-      record("work story: the story follows the centre stop", await page.$eval("#story", (s) => s.textContent.startsWith("I helped move machine learning code")));
+  // Desktop and phone: opens on Visa, right over the centre mark, fits the screen; the ruler is wider than Projects'.
+  for (const [w, h] of [[1280, 800], [1440, 900], [390, 844]]) {
+    const { page, errs } = await open("/v2/work/", { width: w, height: h }); await sleep(500);
+    const r = await page.evaluate(() => { const f = document.querySelector("#stage .feature.focus"), b = f.getBoundingClientRect(), m = document.querySelector("#stage .ruler").getBoundingClientRect();
+      return { focus: f.dataset.project, off: Math.round(b.left + b.width / 2 - (m.left + m.width / 2)), ruler: Math.round(m.width), over: document.documentElement.scrollHeight - innerHeight }; });
+    record(`work@${w}: opens on Visa over the centre mark`, r.focus === "visa" && Math.abs(r.off) <= 1, JSON.stringify(r));
+    if (w > 700) {
+      record(`work@${w}: fits the screen`, r.over <= 0, String(r.over));
+      record(`work@${w}: the ruler is wider than Projects' (560px)`, r.ruler >= 900, String(r.ruler));
     }
+    record(`work@${w}: no errors`, errs.length === 0, errs.join(" | "));
     await page.close();
   }
   // ?select centres that stop.
