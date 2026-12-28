@@ -45,6 +45,11 @@ for (const [url, key, title] of PAGES) for (const width of [1280, 390]) {
       return { top: Math.abs(parseFloat(cs.paddingTop) - Math.min(40, Math.max(18, innerHeight * 0.03))) < 0.1, bottom: cs.paddingBottom, line: getComputedStyle(row).paddingTop, short: document.documentElement.scrollHeight <= innerHeight, gap: Math.round(innerHeight - row.getBoundingClientRect().bottom) }; });
     record(`${key}@${width}: the standard footer, at the bottom of a short page`, ft.bottom === "30px" && ft.line === "22px" && ft.top && (!ft.short || ft.gap === 30), JSON.stringify(ft));
   }
+  if (key !== "home") {
+    const tt = await page.evaluate(() => { const t = document.querySelector(".to-top"), cs = getComputedStyle(t);
+      return { shown: cs.visibility !== "hidden" && cs.display !== "none", long: document.documentElement.scrollHeight - innerHeight > innerHeight / 2 }; });
+    record(`${key}@${width}: Back to top only on a long page`, tt.shown === tt.long, JSON.stringify(tt));
+  }
   record(`${key}@${width}: no résumé`, await page.evaluate(() => !document.querySelector(".resume-link, #cv") && !/résumé/i.test(document.body.textContent)));
   record(`${key}@${width}: no errors`, errs.length === 0, errs.join(" | "));
   await page.close();
@@ -154,6 +159,7 @@ for (const key of ["work", "school", "projects", "cities", "about"]) {
   const links = await page.$$eval(".bio-links a", (l) => l.map((a) => a.getAttribute("aria-label") + "=" + a.getAttribute("href")).join());
   record("home: contact links are icons", await page.$$eval(".bio-links a", (l) => l.every((a) => a.querySelector("svg") && !a.textContent.trim())));
   record("home: contact links in the bio line", links === "Email=mailto:hoangchristopher@berkeley.edu,GitHub=https://github.com/hoangchristopher,LinkedIn=https://www.linkedin.com/in/hoangchristopher", links);
+  record("home: no blue copy of the name", !(await page.$(".display-name.colored")));
   record("home: no full footer", !(await page.$(".site-foot")));
   await page.click("#replay"); await sleep(200);
   record("home: Replay intro plays the intro", await page.$eval("#aperture", (c) => !c.hidden));
@@ -344,8 +350,10 @@ for (const [url, key] of PAGES) {
   await page.mouse.click(5, 5); await clearLog(page);
   await page.click("#sound"); await sleep(100);
   record("sound: turning on plays one tap", (await log(page)).join() === "tap" && await page.$eval("#sound", (b) => b.getAttribute("aria-pressed")) === "true", (await log(page)).join());
-  await clearLog(page); await sleep(200);
-  await page.click(".site-foot .bottom-row a[href=\"#content\"]"); await sleep(100);
+  // Back to top shows only on a long page: the Projects list.
+  await page.goto(base + "/v2/projects/?view=list", { waitUntil: "networkidle0" }); await page.setViewport({ width: 1280, height: 800 }); await sleep(300);
+  await page.mouse.click(5, 5); await clearLog(page); await sleep(200);
+  await page.click(".site-foot .to-top"); await sleep(100);
   record("sound: a plain link taps", (await log(page)).join() === "tap", (await log(page)).join());
   record("sound: no errors", errs.length === 0, errs.join(" | "));
   await page.close();
@@ -533,6 +541,8 @@ for (const [url, key] of PAGES) {
   record("switch: ?select centres that project in row mode", await page.evaluate(() => document.querySelector("#stage .feature.focus")?.dataset.project === "nerf"));
   await page.goto(base + "/v2/projects/?select=nerf&view=list", { waitUntil: "networkidle0" }); await sleep(300);
   record("switch: ?select highlights that row in list mode", await page.evaluate(() => document.querySelector(".item.active")?.dataset.id === "nerf"));
+  await page.setViewport({ width: 1280, height: 800 }); await sleep(200);
+  record("list view at 1280x800: Back to top shows (the list scrolls)", await page.evaluate(() => getComputedStyle(document.querySelector(".to-top")).visibility === "visible"));
   record("switch: arriving in list mode shows no focus ring", await page.evaluate(() => !document.querySelector(":focus-visible")));
   await page.goto(base + "/v2/school/?select=berkeley", { waitUntil: "networkidle0" }); await sleep(500);
   record("school: class columns and order", await page.evaluate(() => [...document.querySelectorAll(".class-col")].map((c) => [...c.querySelectorAll(".code")].map((x) => x.textContent).join(" ")).join(" | ")

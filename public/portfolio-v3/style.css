@@ -41,7 +41,6 @@ button:hover,a:hover{color:var(--blue)}
 .name-box{position:relative;width:max-content}
 .display-name{position:relative;display:flex;flex-direction:column;font-family:'Gate Display',Montserrat,Arial,sans-serif;font-size:var(--type);font-weight:700;line-height:1;letter-spacing:-.021em;padding-right:.03em;margin-left:-.036em;text-transform:uppercase;transform:scaleX(1.045);transform-origin:left;color:transparent;-webkit-text-stroke:clamp(1.35px,.13vw,2.6px) var(--white)}
 .display-name span{display:block}
-.display-name.colored{color:var(--blue);-webkit-text-stroke-color:var(--blue);position:absolute;inset:0;clip-path:circle(0 at 0 0);user-select:none;pointer-events:none}
 #sculpture{position:absolute;top:50%;translate:0 -50%;right:-2%;width:36%;height:178%;touch-action:pan-y}
 #keyboard{width:100%;height:100%;outline:0}
 #keyboard:focus-visible+.kb-caption .what{outline:2px solid var(--blue);outline-offset:6px}
@@ -170,6 +169,9 @@ h3{font-size:clamp(1.7rem,3vw,3.45rem);line-height:1.12;letter-spacing:-.05em}
 .foot-links svg{width:.82em;height:.82em;fill:currentColor}
 .foot-links svg.line{width:.95em;height:.95em;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
 .foot-links a:is(:hover,:focus-visible){color:var(--white)}
+/* Back to top only shows on a page that scrolls more than half a screen (site.js). Hidden, it keeps its place on wide screens and takes none on phones. */
+.to-top.off{visibility:hidden}
+@media(max-width:700px){.to-top.off{display:none}}
 #replay{display:flex;align-items:center;gap:10px}
 #replay .iris{width:20px;height:20px}
 

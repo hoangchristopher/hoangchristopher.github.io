@@ -99,6 +99,14 @@ function orgMark(id){
 function element(parent,tag,cls){
   const el=document.createElement(tag);if(cls)el.className=cls;parent.append(el);return el
 }
+// Back to top: only on a page that scrolls more than half a screen; checked again whenever the page or window changes size.
+{
+  const top=$('.to-top');
+  if(top){
+    const check=()=>top.classList.toggle('off',document.documentElement.scrollHeight-innerHeight<=innerHeight/2);
+    new ResizeObserver(check).observe(document.body);addEventListener('resize',check);check()
+  }
+}
 // Bar: tighten on scroll; the phone menu.
 const nav=$('#bar');
 const tighten=()=>nav.classList.toggle('tight',scrollY>60);
