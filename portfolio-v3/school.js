@@ -4,35 +4,35 @@
 const SCHOOLS=[{
   id:'berkeley',name:'UC Berkeley',full:'University of California, Berkeley',art:'campanile',
   degree:'B.S. Electrical Engineering and Computer Sciences',gpa:'3.9',grad:'May 2027',where:'Berkeley, CA',
-  about:'Most of my classes sit where computing meets the visual (graphics, computer vision and machine learning), alongside systems, networking and the web.',
-  // [code, title, term, subject, projects]
+  about:'Most of my classes sit where computing meets the visual (graphics, computer vision, and machine learning), alongside systems, networking, and the web.',
+  // [code, title, term, subject, projects]; within a subject, listed top to bottom as shown
   classes:[
-    ['CS 61A','Structure and Interpretation of Computer Programs','Fall 2024','foundations'],
-    ['CS 70','Discrete Mathematics and Probability Theory','Fall 2024','foundations'],
-    ['CS 61B','Data Structures (completed through CS 47B)','Spring 2025','foundations'],
     ['CS 184','Foundations of Computer Graphics','Spring 2025','visual',['ray','cloth']],
     ['CS 180','Computer Vision and Computational Photography','Fall 2025','visual',['rgb','filters','stitching','nerf','diffusion']],
     ['CS 189','Introduction to Machine Learning','Fall 2025','visual'],
-    ['EECS 16A','Foundations of Signals, Dynamical Systems and Information Processing','Fall 2025','hardware'],
-    ['INFO 153A','Front-End Web Architecture','Fall 2025','web'],
-    ['CS 168','Introduction to the Internet: Architecture and Protocols','Spring 2026','systems'],
     ['CS 170','Efficient Algorithms and Intractable Problems','Spring 2026','foundations'],
+    ['CS 70','Discrete Mathematics and Probability Theory','Fall 2024','foundations'],
+    ['CS 61B','Data Structures and Algorithms','Spring 2025','foundations'],
+    ['CS 61A','Structure and Interpretation of Computer Programs','Fall 2024','foundations'],
+    ['EECS 16A','Foundations of Signals, Dynamical Systems, and Information Processing','Fall 2025','hardware'],
     ['EECS 16B','Circuits and Devices','Spring 2026','hardware'],
-    ['INFO 153B','Back-End Web Architecture','Spring 2026','web'],
+    ['CS 162','Operating Systems and System Programming','Fall 2026','systems'],
+    ['CS 168','Introduction to the Internet: Architecture and Protocols','Spring 2026','systems'],
     ['CS 160','User Interface Design and Development','Fall 2026','web',['photo']],
-    ['CS 162','Operating Systems and System Programming','Fall 2026','systems']
+    ['INFO 153A','Front-End Web Architecture','Fall 2025','web'],
+    ['INFO 153B','Back-End Web Architecture','Spring 2026','web']
   ],
   // [label, detail, item id to open (if any)]
   activities:[
-    ['Sky Computing Lab','Undergraduate researcher · 2025–26','sky'],
-    ['FHL Vive Center','Enhanced reality · 2024–25','vive'],
+    ['Sky Computing Lab','Undergraduate Researcher · 2025–26','sky'],
+    ['FHL Vive Center','Undergraduate Researcher · 2024–25','vive'],
     ['Eta Kappa Nu (HKN)','Officer · Mu Chapter, the EECS honor society']
   ]
 }];
-const SUBJECTS=[['visual','Graphics, vision and learning'],['systems','Systems and networking'],['foundations','Foundations and theory'],
+const SUBJECTS=[['visual','Graphics, vision, and learning'],['systems','Systems and networking'],['foundations','Foundations and theory'],
   ['web','Web and interaction'],['hardware','Circuits and signals']];
 // The subjects in three columns of about the same height.
-const CLASS_COLUMNS=[['visual'],['foundations','hardware'],['systems','web']];
+const CLASS_COLUMNS=[['visual'],['systems','web'],['foundations','hardware']];
 
 function schoolColumns(s,top){
   const cols=document.createElement('div');cols.className='school-cols';
@@ -83,7 +83,7 @@ for(const s of SCHOOLS){
 }
 window.onItemList=id=>{
   const el=$('#schools [data-id="'+id+'"]');if(!el)return;
-  el.focus({preventScroll:true});el.scrollIntoView({block:'start'})
+  el.focus({preventScroll:true,focusVisible:false});el.scrollIntoView({block:'start'})
 };
 // Schools aren't overlay items, so site.js doesn't pass ?select on to us: Home's UC Berkeley link lands here.
 {const id=new URLSearchParams(location.search).get('select');if(SCHOOLS.some(s=>s.id===id))addEventListener('load',()=>window.onItemList(id),{once:true})}

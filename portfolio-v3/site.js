@@ -1,61 +1,60 @@
 'use strict';
 const items = {
   ray:{
-    title:'Ray Tracer',sub:'Rendering · C++',line:'Mirrored spheres lit by a path tracer I wrote in C++.',tag:'Computer graphics',next:'cloth',
+    title:'Ray Tracer',sub:'Rendering · C++',line:'Imitating light physics in C++.',tag:'Computer graphics',next:'cloth',
     paragraphs:[
       'My first ray tracer changed the way I look at everyday reflections. A bright patch on a polished sphere can tell you the shape of a window outside the frame.',
-      'In C++, I built a bounding volume hierarchy to skip large parts of a scene, traced indirect light and used adaptive sampling to spend more time on noisy pixels.',
-      'This browser study traces rays through a smaller scene. Move the light and watch the bright rectangles travel across the mirrored spheres.'
+      'I optimized it using a bounding volume hierarchy to skip large parts of a scene, traced indirect light, and used adaptive sampling to spend more time on noisy pixels.'
     ]
   },
   cloth:{
-    title:'Cloth Simulator',sub:'Simulation · C++',line:'A grid of masses and springs that bends, collides and drapes.',tag:'Computer graphics',next:'diffusion',
+    title:'Cloth Simulator',sub:'Simulation · C++',line:'Modeling cloth physics in C++.',tag:'Computer graphics',next:'diffusion',
     paragraphs:[
       'A sheet of cloth has to bend easily while resisting a pull along its edges. I modeled those forces with a grid of point masses and springs, then handled collisions with other surfaces and the cloth itself.',
       'The small saddle on my homepage is this same cloth. Drag one of the four larger dots here, then press the middle. The anchors give a little and spring back, while the center bends much further.'
     ]
   },
   diffusion:{
-    title:'Fun With Diffusion Models',sub:'Generative models · PyTorch',line:'Turning pure noise into pictures, one denoising step at a time.',tag:'Deep learning',next:'nerf',
+    title:'Custom Diffusion Model',sub:'Generative models · PyTorch',line:'Custom diffusion model that turns noise into images.',tag:'Deep learning',next:'nerf',
     paragraphs:[
       'How does a model turn pure noise into a picture? I worked through the sampling loop of a pretrained diffusion model one step at a time, from adding noise in the forward process to removing it again with iterative denoising.',
-      'With that loop in place, I used classifier-free guidance, image-to-image translation and inpainting to edit the Campanile and my own drawings. I then trained denoising and flow matching UNets from scratch in PyTorch.',
+      'With that loop in place, I used classifier-free guidance, image-to-image translation, and inpainting to edit the Campanile and my own drawings. I then trained denoising and flow matching UNets from scratch in PyTorch.',
       'Hover over the particles, or press Denoise, to watch them settle into an image. Each time you come back, they form a different one.'
     ]
   },
   nerf:{
-    title:'Neural Radiance Fields',sub:'3D reconstruction · PyTorch',line:'A 3D scene learned from photos of my computer mouse.',tag:'Computer vision',next:'stitching',
+    title:'Neural Radiance Fields',sub:'3D reconstruction · PyTorch',line:'Generating 3D views from just a few pictures.',tag:'Computer vision',next:'stitching',
     paragraphs:[
       'A neural radiance field learns a whole 3D scene from ordinary photographs. Given a position and a viewing direction, the network returns a color and a density, and volume rendering turns those values into new views.',
-      'I calibrated my camera with ArUco tags and photographed a dome of views around my computer mouse. I then built the ray generation, point sampling and volume rendering in PyTorch and trained a NeRF on those photos.',
+      'I calibrated my camera with ArUco tags and photographed a dome of views around my computer mouse. I then built the ray generation, point sampling, and volume rendering in PyTorch and trained a NeRF on those photos.',
       'Hover over the scene, or press Cast rays, to send rays from each camera. Every pulse adds another piece of the teapot.'
     ]
   },
   stitching:{
-    title:'(Auto)Stitching Photo Mosaics',sub:'Image stitching · Python',line:'Photos warped and blended into one wider view.',tag:'Computational photography',next:'rgb',
+    title:'Auto-Stitching Photo Mosaics',sub:'Image stitching · Python',line:'Warping and blending multiple images into one panorama.',tag:'Computational photography',next:'rgb',
     paragraphs:[
       'Two photos taken from the same spot can be combined into one wider view, as long as you know how one image maps onto the other. That mapping is a homography.',
-      'I recovered homographies from point correspondences, then warped and blended photos of a plaza and a creek into mosaics. Later I automated the matching with Harris corners, feature descriptors and RANSAC.',
+      'I recovered homographies from point correspondences, then warped and blended photos of a plaza and a creek into mosaics. Later I automated the matching with Harris corners, feature descriptors, and RANSAC.',
       'Hover over the photos, or press Stitch, to reel them together until their matching features meet.'
     ]
   },
   rgb:{
-    title:'Images of the Russian Empire',sub:'Image alignment · Python',line:'Glass-plate photos aligned into color, channel by channel.',tag:'Computational photography',next:'filters',
+    title:'Color Channel Reconstruction',sub:'Image alignment · Python',line:'Glass-plate photos aligned into color, channel by channel.',tag:'Computational photography',next:'filters',
     paragraphs:[
-      'Sergei Prokudin-Gorskii photographed the Russian Empire on glass plates, exposing each scene three times through blue, green and red filters. Stacking the three plates gives a color photograph, but only if they line up.',
+      'Sergei Prokudin-Gorskii photographed the Russian Empire on glass plates, exposing each scene three times through blue, green, and red filters. Stacking the three plates gives a color photograph, but only if they line up.',
       'I aligned the channels by searching for the shift with the highest normalized cross-correlation, then used an image pyramid to align the large scans from coarse to fine. A few images, such as the Emir and the Cathedral, needed extra care before they lined up.',
       'Hover over the plates, or press Align, to slide the three channels into one image.'
     ]
   },
   filters:{
-    title:'Filters & Frequencies',sub:'Image processing · Python',line:'Splitting a photograph into its blurs and its edges.',tag:'Computational photography',next:'photo',
+    title:'Image Frequency Deconstruction',sub:'Image processing · Python',line:'Splitting a photograph into its blurs and its edges.',tag:'Computational photography',next:'photo',
     paragraphs:[
-      'Where does a branch end and the background begin? I studied how convolution, gradients and image frequencies can isolate the structures that make an image legible.',
+      'Where does a branch end and the background begin? I studied how convolution, gradients, and image frequencies can isolate the structures that make an image legible.',
       'Here, a Sobel filter measures brightness changes in two directions. Raise the threshold to keep only the strongest edges in my photograph from Hakone Gardens.'
     ]
   },
   photo:{
-    title:'PhotoGENic',sub:'Photography tools · Interaction design',line:'A phone assistant that helps photographers fix a shot.',tag:'UC Berkeley · Team project',next:'ray',
+    title:'PhotoGENic',sub:'Photography tools · Interaction design',line:'A phone assistant that helps photographers fix a shot.',tag:'UC Berkeley · User Interface/User Experience Research',next:'ray',
     paragraphs:[
       'A photographer can tell that a shot feels off without knowing what to change. Our team interviewed photographers and built a phone-based assistant that compares a photo with a reference and suggests adjustments.',
       'In our first tests, broad observations about style often landed on the same spot. We tied each comment to a specific detail so the photographer could see what it referred to.',
@@ -64,17 +63,17 @@ const items = {
   },
   visa:{
     title:'Visa',sub:'Software Engineer Intern · 2026',tag:'Bellevue, WA · Summer 2026',next:'sky',
-    paragraphs:['I worked on catalog tools for small businesses, from the listings a merchant edits to the storefront a customer sees.',
-    'I built features for product options, bulk imports and catalog updates across the storefront using React, TypeScript and C#.']
+    paragraphs:['I built catalog tools for small businesses, from the listings a merchant edits to the storefront a customer sees.',
+    'I built features for product customization, bulk imports, and fast updates across the storefront using React, TypeScript, and C#.']
   },
   sky:{
     title:'Sky Computing Lab',sub:'Undergraduate Researcher · 2025–26',tag:'UC Berkeley · 2025–26',next:'boeing',
-    paragraphs:['I helped move machine learning code into a shared framework. Each pipeline needed to produce comparable results after the migration.',
+    paragraphs:['I migrated AI models and benchmarks to a shared evaluation framework.',
     'I worked on automated checks and a standardized scoring system for running models across different tasks.']
   },
   vive:{
-    title:'FHL Vive Center',sub:'Enhanced reality · 2024–25',tag:'UC Berkeley · 2024–25',next:'nasa',
-    paragraphs:['I was part of the FHL Vive Center for Enhanced Reality at UC Berkeley. The center supports research in virtual reality, augmented reality and artificial intelligence.']
+    title:'FHL Vive Center',sub:'Undergraduate Researcher · 2024–25',tag:'UC Berkeley · 2024–25',next:'nasa',
+    paragraphs:['I was on the Immersive Semi-Autonomous Aerial Command System (ISAACS) team and worked on pathfinding and simulation.']
   },
   boeing:{
     title:'Boeing',sub:'Software Engineer Intern · 2025',tag:'Seattle, WA · Summer 2025',next:'vive',
@@ -82,8 +81,8 @@ const items = {
     'I also set up a cloud development environment in AWS for more than 50 developers.']
   },
   nasa:{
-    title:'NASA',sub:'Community College Aerospace Scholars · 2024',tag:'NASA · Scholar program',next:'visa',
-    paragraphs:['While at community college, I participated in NASA Community College Aerospace Scholars, a program for community college students interested in STEM and space exploration.']
+    title:'NASA',sub:'NCAS Software and Systems Specialist · 2024',tag:'NASA',next:'visa',
+    paragraphs:['At NCAS, I built the software and systems architecture for drone use in emergencies. I presented my work to NASA officials and stakeholders in Washington, D.C.']
   }
 };
 const categories={projects:['ray','cloth','diffusion','nerf','stitching','rgb','filters','photo'],experience:['visa','sky','vive','boeing','nasa']};
@@ -99,6 +98,14 @@ function orgMark(id){
 }
 function element(parent,tag,cls){
   const el=document.createElement(tag);if(cls)el.className=cls;parent.append(el);return el
+}
+// Back to top: only on a page that scrolls more than half a screen; checked again whenever the page or window changes size.
+{
+  const top=$('.to-top');
+  if(top){
+    const check=()=>top.classList.toggle('off',document.documentElement.scrollHeight-innerHeight<=innerHeight/2);
+    new ResizeObserver(check).observe(document.body);addEventListener('resize',check);check()
+  }
 }
 // Bar: tighten on scroll; the phone menu.
 const nav=$('#bar');

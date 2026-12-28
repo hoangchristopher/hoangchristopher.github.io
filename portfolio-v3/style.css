@@ -1,6 +1,7 @@
 @font-face{font-family:'Gate Display';src:url(type/GateDisplay.woff) format('woff');font-weight:700;font-display:swap}
 @font-face{font-family:Montserrat;src:url(type/400Regular.woff) format('woff');font-weight:400;font-display:swap}
 @font-face{font-family:Montserrat;src:url(type/700Bold.woff) format('woff');font-weight:700;font-display:swap}
+@font-face{font-family:Lora;src:url(type/Lora-400.woff2) format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:Montserrat;src:url(type/700Bold_Italic.woff) format('woff');font-weight:700;font-style:italic;font-display:swap}
 :root{--bg:#000;--white:#f3f3f3;--secondary:#b6b6b6;--quiet:#989898;--line:#292929;--blue:#619dff;--radius:clamp(60px,6.6vw,95px);--bar:clamp(86px,11.5vh,120px);--width:min(86vw,1720px);--type:calc(var(--width)*.082);color-scheme:dark;scroll-behavior:smooth}
 *{box-sizing:border-box}
@@ -40,7 +41,6 @@ button:hover,a:hover{color:var(--blue)}
 .name-box{position:relative;width:max-content}
 .display-name{position:relative;display:flex;flex-direction:column;font-family:'Gate Display',Montserrat,Arial,sans-serif;font-size:var(--type);font-weight:700;line-height:1;letter-spacing:-.021em;padding-right:.03em;margin-left:-.036em;text-transform:uppercase;transform:scaleX(1.045);transform-origin:left;color:transparent;-webkit-text-stroke:clamp(1.35px,.13vw,2.6px) var(--white)}
 .display-name span{display:block}
-.display-name.colored{color:var(--blue);-webkit-text-stroke-color:var(--blue);position:absolute;inset:0;clip-path:circle(0 at 0 0);user-select:none;pointer-events:none}
 #sculpture{position:absolute;top:50%;translate:0 -50%;right:-2%;width:36%;height:178%;touch-action:pan-y}
 #keyboard{width:100%;height:100%;outline:0}
 #keyboard:focus-visible+.kb-caption .what{outline:2px solid var(--blue);outline-offset:6px}
@@ -155,10 +155,13 @@ h3{font-size:clamp(1.7rem,3vw,3.45rem);line-height:1.12;letter-spacing:-.05em}
 #art .picture{height:86%;width:71%;object-fit:cover;filter:grayscale(1);transition:filter .4s}
 #art:hover .picture{filter:none}
 .plus-frame{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#707070,#707070) 0 0/13px 1px no-repeat,linear-gradient(#707070,#707070) 0 0/1px 13px no-repeat,linear-gradient(#707070,#707070) 100% 0/13px 1px no-repeat,linear-gradient(#707070,#707070) 100% 0/1px 13px no-repeat,linear-gradient(#707070,#707070) 0 100%/13px 1px no-repeat,linear-gradient(#707070,#707070) 0 100%/1px 13px no-repeat,linear-gradient(#707070,#707070) 100% 100%/13px 1px no-repeat,linear-gradient(#707070,#707070) 100% 100%/1px 13px no-repeat}
-.story-text,.about-columns p{font-size:clamp(1rem,1.18vw,1.4rem);line-height:1.7;letter-spacing:-.012em;color:#c4c4c4;max-width:36ch}
+/* Reading text is set in Lora (serif); headings, labels and captions stay Montserrat. Lora runs a little small, so it's 5% larger. */
+.story-text,.about-columns p,.stop-copy,.observation,.soon{font-family:Lora,Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:0}
+.story-text,.about-columns p{font-size:clamp(1.05rem,1.24vw,1.47rem);line-height:1.7;color:#c4c4c4;max-width:36ch}
 .about-columns{display:grid;grid-template-columns:.95fr 1.5fr;gap:40px}
 .about-columns p{max-width:60ch;margin-bottom:1.65em}
-.about-columns p.big-text{color:var(--white);font-size:clamp(1.55rem,2.6vw,3.25rem);line-height:1.3;letter-spacing:-.035em;margin-bottom:.85em}
+.about-photo{display:block;width:min(100%,clamp(220px,26vw,380px));height:auto;aspect-ratio:1;object-fit:cover;border-radius:14px;margin-top:clamp(22px,4svh,48px)}
+.about-columns p.big-text{color:var(--white);font-size:clamp(1.63rem,2.73vw,3.41rem);line-height:1.3;letter-spacing:-.01em;margin-bottom:.85em}
 .text-link{font-size:1rem;display:inline-block;padding-bottom:5px;border-bottom:1px solid currentColor}
 .bottom-row{display:flex;flex-wrap:wrap;align-items:center;gap:clamp(22px,3vw,55px)}
 .bottom-row{justify-content:space-between;border-top:1px solid #333;padding-top:22px;color:#aaa;font-size:.88rem}
@@ -167,6 +170,9 @@ h3{font-size:clamp(1.7rem,3vw,3.45rem);line-height:1.12;letter-spacing:-.05em}
 .foot-links svg{width:.82em;height:.82em;fill:currentColor}
 .foot-links svg.line{width:.95em;height:.95em;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
 .foot-links a:is(:hover,:focus-visible){color:var(--white)}
+/* Back to top only shows on a page that scrolls more than half a screen (site.js). Hidden, it keeps its place on wide screens and takes none on phones. */
+.to-top.off{visibility:hidden}
+@media(max-width:700px){.to-top.off{display:none}}
 #replay{display:flex;align-items:center;gap:10px}
 #replay .iris{width:20px;height:20px}
 
@@ -213,7 +219,7 @@ dialog[open]{animation:appear .28s ease}
 .stop-open{text-align:left;letter-spacing:inherit}
 .stop-open::after{content:'';position:absolute;inset:0}
 .stop:has(.stop-open:is(:hover,:focus-visible)) .stop-title{color:var(--blue)}
-.soon{color:var(--quiet);font-size:clamp(1rem,1.18vw,1.4rem);margin-top:1.2em}
+.soon{color:var(--quiet);font-size:clamp(1.05rem,1.24vw,1.47rem);margin-top:1.2em}
 /* Home's Now: the featured project, job and school; the middle one bigger. */
 .trio{flex:1;display:grid;grid-template-columns:1fr 1.3fr 1fr;align-items:end;gap:clamp(24px,4vw,90px)}
 .pick{display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.26;letter-spacing:-.03em;font-size:clamp(1rem,1.34vw,1.5rem);font-weight:700;user-select:none;-webkit-user-select:none}
@@ -240,7 +246,7 @@ dialog[open]{animation:appear .28s ease}
 .school ul.plain{list-style:none;padding:0;margin:0}
 .school-art canvas{display:block;width:100%;height:clamp(140px,min(18vw,22svh),360px)}
 .school .stop-title{font-size:clamp(1.9rem,min(3vw,5.4svh),4rem)}
-.school .stop-copy{max-width:72ch;font-size:clamp(.95rem,1.1vw,1.2rem);line-height:1.55}
+.school .stop-copy{max-width:72ch;font-size:clamp(1rem,1.16vw,1.26rem);line-height:1.55}
 .school .gpa{color:var(--white)}
 .school-sub span{white-space:nowrap}
 .school-cols{display:block;gap:clamp(28px,4vw,80px);margin-top:clamp(10px,1.6svh,44px);padding-top:clamp(10px,1.6svh,36px);border-top:1px solid var(--line);text-align:left}

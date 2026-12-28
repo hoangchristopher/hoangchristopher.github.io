@@ -1,32 +1,4 @@
 'use strict';
-const display=$('.display-name');
-const colored=display.cloneNode(true);colored.classList.add('colored');colored.setAttribute('aria-hidden','true');colored.removeAttribute('aria-label');
-display.after(colored);
-let position=null,pending=0;
-function mask(el,px,py){
-  const b=el.getBoundingClientRect();
-  const sx=el.offsetWidth/(b.width||1),sy=el.offsetHeight/(b.height||1);
-  const r=clamp(innerWidth*.066,60,95);
-  const close=position&&px>b.left-r&&px<b.right+r&&py>b.top-r&&py<b.bottom+r;
-  const value=close?'ellipse('+r*sx+'px '+r*sy+'px at '+(px-b.left)*sx+'px '+(py-b.top)*sy+'px)':'circle(0px at 0 0)';
-  if(el.style.clipPath!==value)el.style.clipPath=value
-}
-function updateMasks(){
-  pending=0;
-  const [x,y]=position||[-1000,-1000];
-  mask(colored,x,y)
-}
-function invalidate(){if(!pending)pending=requestAnimationFrame(updateMasks)}
-function deactivate(){position=null;invalidate()}
-function move(e){
-  if(detail.open||e.pointerType==='touch'&&e.type==='pointermove'&&!e.buttons)return;
-  position=[e.clientX,e.clientY];invalidate()
-}
-window.addEventListener('pointermove',move,{passive:true});
-window.addEventListener('pointerdown',move,{passive:true});
-window.addEventListener('pointerup',e=>{if(e.pointerType==='touch')setTimeout(deactivate,500)},{passive:true});
-window.addEventListener('blur',deactivate);
-document.addEventListener('pointerleave',deactivate);
 keyboards($('#keyboard'),$('.kb-caption'));
 // Slide one full wordmark at a time, then leave the entire row legible at rest.
 function affiliationStrip(){
@@ -102,7 +74,7 @@ function affiliationStrip(){
 }
 // The contact icons sit just after HOANG. (measured, since the line's box is the width of CHRISTOPHER).
 {
-  const box=$('.name-box'),links=$('.name-box>.bio-links'),last=$('.display-name:not(.colored) span:last-child');
+  const box=$('.name-box'),links=$('.name-box>.bio-links'),last=$('.display-name span:last-child');
   const place=()=>{
     const b=box.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(last);const r=range.getBoundingClientRect();
     links.style.left=(r.right-b.left)+'px';links.style.top=(r.top-b.top+r.height/2)+'px'
@@ -127,5 +99,3 @@ for(const pick of picks){
     if(e.detail&&moved){e.preventDefault();moved=false;return}
   })
 }
-panelHooks.push(deactivate);
-addEventListener('scroll',invalidate,{passive:true});addEventListener('resize',invalidate);

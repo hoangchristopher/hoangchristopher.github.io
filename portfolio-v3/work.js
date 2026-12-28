@@ -5,8 +5,8 @@ const TIMELINE=[
   ['visa','Software Engineer Intern','Summer 2026','Bellevue, WA','2026'],
   ['sky','Undergraduate Researcher','Nov 2025 – Jan 2026','UC Berkeley','2025'],
   ['boeing','Software Engineer Intern','Summer 2025','Seattle, WA','2025'],
-  ['vive','Enhanced reality','2024 – 2025','UC Berkeley','2024'],
-  ['nasa','Community College Aerospace Scholars','2024','NASA','2024']
+  ['vive','Undergraduate Researcher','2024 – 2025','UC Berkeley','2024'],
+  ['nasa','NCAS Software and Systems Specialist','2024','NASA','2024']
 ];
 const STOP=Object.fromEntries(TIMELINE.map(([id,role,when,where,year])=>[id,{role,when,where,year}]));
 const workRow=$('#stage .stage-row');
@@ -29,5 +29,5 @@ for(const b of workRow.querySelectorAll('.feature'))b.addEventListener('focus',(
 // ?select and "All experience": centre that stop and focus it.
 window.onItemList=id=>{
   const b=workRow.querySelector('.feature[data-project="'+id+'"]');if(!b)return;
-  work.scroller.centre(b);b.focus({preventScroll:true})
+  work.scroller.centre(b);b.focus({preventScroll:true,focusVisible:false})
 };
