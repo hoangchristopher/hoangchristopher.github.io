@@ -24,6 +24,8 @@ const links = [['work','Work'],['school','School'],['projects','Projects'],['cit
   {scripts.map(s => <script is:inline src={`/portfolio-v3/${s}`} defer></script>)}
   <script is:inline src="/portfolio-v3/site.js" defer></script>
   {page.map(s => <script is:inline src={`/portfolio-v3/${s}`} defer></script>)}
+  <script is:inline src="/portfolio-v3/transition.js" defer></script>
+  <script is:inline>try{if(sessionStorage.getItem('v2-rise')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('rise');sessionStorage.removeItem('v2-rise')}catch{}</script>
 </head>
 <body data-no-swup data-hoang-v2="double-exposure" data-page={current}>
   {current === 'home' && <canvas id="aperture" aria-hidden="true" hidden></canvas>}

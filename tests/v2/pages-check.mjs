@@ -732,6 +732,67 @@ for (const [url, key] of PAGES) {
   await page.close();
 }
 
+// Page change from the bar: the page falls away, the bar stays, the next page rises in and ends fully shown.
+{
+  const settled = (page) => page.evaluate(() => ({
+    path: location.pathname, rise: document.documentElement.classList.contains("rise"), flag: sessionStorage.getItem("v2-rise"),
+    hidden: [...document.querySelectorAll("main, main>section>*, .site-foot")].filter((e) => getComputedStyle(e).opacity !== "1").length,
+    own: document.getAnimations().filter((a) => !(a instanceof CSSAnimation) && !(a instanceof CSSTransition)).length,
+  }));
+  for (const [from, to, width] of [["/v2/school/", "/v2/projects/", 1280], ["/v2/projects/", "/v2/", 1280], ["/v2/", "/v2/work/", 1280], ["/v2/about/", "/v2/school/", 390]]) {
+    const { page, errs } = await open(from, { width });
+    const barTop = await page.$eval("#bar", (b) => b.getBoundingClientRect().top);
+    const nav = page.waitForNavigation();
+    await page.evaluate((to) => document.querySelector(`#bar a[href="${to}"]`).click(), to);
+    await sleep(140);
+    const mid = await page.evaluate(() => ({ path: location.pathname, leaving: document.documentElement.classList.contains("leaving"),
+      moving: document.getAnimations().filter((a) => !(a instanceof CSSAnimation) && !(a instanceof CSSTransition)).length,
+      bar: [document.querySelector("#bar").getBoundingClientRect().top, getComputedStyle(document.querySelector("#bar")).opacity] }));
+    record(`transition ${from}→${to}: the page falls before it leaves`, mid.path === from && mid.leaving && mid.moving > 0, JSON.stringify(mid));
+    record(`transition ${from}→${to}: the bar stays still`, mid.bar[0] === barTop && mid.bar[1] === "1", JSON.stringify(mid.bar));
+    await nav; await sleep(80);
+    const early = await page.evaluate(() => document.getAnimations().filter((a) => !(a instanceof CSSAnimation) && !(a instanceof CSSTransition)).length);
+    record(`transition ${from}→${to}: the next page rises in`, early > 0, String(early));
+    await sleep(1100);
+    const end = await settled(page);
+    record(`transition ${from}→${to}: ends fully shown`, end.path === to && !end.rise && end.flag === null && end.hidden === 0 && end.own === 0, JSON.stringify(end));
+    record(`transition ${from}→${to}: no errors`, errs.length === 0, errs.join(" | "));
+    await page.close();
+  }
+  // Back after a transition: the page is whole again.
+  {
+    const { page } = await open("/v2/school/");
+    await page.evaluate(() => addEventListener("pageshow", (e) => { if (e.persisted) window.__fromCache = true; }));
+    const nav = page.waitForNavigation();
+    await page.evaluate(() => document.querySelector('#bar a[href="/v2/work/"]').click()); await nav; await sleep(900);
+    await page.goBack(); await sleep(900);
+    const end = await settled(page);
+    const cached = await page.evaluate(() => performance.getEntriesByType("navigation")[0]?.type === "back_forward" && window.__fromCache === true);
+    record("transition: Back shows the page whole", end.path === "/v2/school/" && end.hidden === 0 && end.own === 0 && !end.rise, JSON.stringify({ ...end, cached }));
+    await page.close();
+  }
+  // Reduced motion: straight to the next page, nothing hidden or moving.
+  {
+    const { page } = await open("/v2/school/", { reduced: true });
+    const nav = page.waitForNavigation({ waitUntil: "networkidle0" });
+    const mid = await page.evaluate(() => { document.querySelector('#bar a[href="/v2/about/"]').click(); return document.documentElement.classList.contains("leaving"); });
+    await nav;
+    const end = await settled(page);
+    record("transition reduced: no fall, no rise", !mid && end.path === "/v2/about/" && !end.rise && end.hidden === 0 && end.own === 0, JSON.stringify({ mid, ...end }));
+    await page.close();
+  }
+  // A link to the page you are on, and a new-tab click, are left alone.
+  {
+    const { page } = await open("/v2/school/");
+    const same = await page.evaluate(() => { document.addEventListener("click", (e) => e.preventDefault(), { once: true }); const e = new MouseEvent("click", { bubbles: true, cancelable: true }); document.querySelector('#bar a[href="/v2/school/"]').dispatchEvent(e); return document.documentElement.classList.contains("leaving"); });
+    const meta = await page.evaluate(() => { const a = document.querySelector('#bar a[href="/v2/work/"]'); let prevented = null;
+      document.addEventListener("click", (e) => { prevented = e.defaultPrevented; e.preventDefault(); }, { once: true });
+      a.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, metaKey: true })); return [prevented, document.documentElement.classList.contains("leaving")]; });
+    record("transition: current page link and ⌘-click are left alone", !same && meta[0] === false && !meta[1], JSON.stringify({ same, meta }));
+    await page.close();
+  }
+}
+
 // @@MORE@@ (later tasks insert sections above this line)
 await browser.close();
 console.log(results.every(Boolean) ? "ALL PASS" : "SOME FAIL");

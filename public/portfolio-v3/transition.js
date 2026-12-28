@@ -1,0 +1,77 @@
+'use strict';
+// Page change from the bar: the page's pieces fall away, black while the next page loads, and its pieces rise in.
+// The bar itself stays still. The head script in V2Page marks <html class="rise"> when we came here from the bar.
+(()=>{
+  const FLAG='v2-rise';
+  const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // The parts that move: each block of the page's section, then the footer, in reading order, only those on screen.
+  // A block taller than a third of the screen moves as its children instead, so the page goes in a cascade.
+  const onScreen=el=>{const r=el.getBoundingClientRect();return r.height>0&&r.bottom>0&&r.top<innerHeight};
+  const split=(el,depth)=>{
+    const kids=[...el.children].filter(onScreen);
+    if(depth<3&&kids.length>1&&el.getBoundingClientRect().height>innerHeight/3&&!el.matches('canvas,svg,img,picture,ul,ol'))return kids.flatMap(k=>split(k,depth+1));
+    return [el];
+  };
+  const pieces=()=>[...document.querySelectorAll('main>section>*,.site-foot')].filter(onScreen).flatMap(el=>split(el,0))
+    .map(el=>[el,el.getBoundingClientRect()]).sort((a,b)=>a[1].top-b[1].top||a[1].left-b[1].left).map(p=>p[0]);
+  const root=document.documentElement;
+  // The offset is added to whatever translate the element already has (some are centred with one), and the fade runs on its own.
+  const move=(el,o1,y1,o2,y2,timing)=>[
+    el.animate([{opacity:o1},{opacity:o2}],timing),
+    el.animate([{translate:'0 '+y1},{translate:'0 '+y2}],{...timing,composite:'add'})];
+
+  // Rise in.
+  if(root.classList.contains('rise')){
+    const list=pieces();
+    list.forEach((el,i)=>move(el,0,'36px',1,'0px',
+      {duration:520,delay:Math.min(i*40,240),easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards'}));
+    root.classList.remove('rise');
+  }
+
+  // Fall away.
+  const target=(a,e)=>{
+    if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target&&a.target!=='_self'||a.hasAttribute('download'))return null;
+    const url=new URL(a.href,location.href);
+    if(url.origin!==location.origin||!url.pathname.startsWith('/v2/'))return null;
+    if(url.pathname===location.pathname&&url.search===location.search)return null;
+    return url.href;
+  };
+  const fetched=new Set();
+  const prefetch=href=>{
+    if(fetched.has(href))return;fetched.add(href);
+    const l=document.createElement('link');l.rel='prefetch';l.href=href;document.head.append(l);
+  };
+  const bar=document.getElementById('bar');
+  const early=e=>{const a=e.target.closest?.('a[href]');if(a&&bar.contains(a))try{const u=new URL(a.href,location.href);if(u.origin===location.origin&&u.pathname.startsWith('/v2/')&&u.pathname!==location.pathname)prefetch(u.href)}catch{}};
+  bar.addEventListener('pointerover',early);
+  bar.addEventListener('focusin',early);
+  let leaving=false,mine=[];
+  bar.addEventListener('click',e=>{
+    const a=e.target.closest('a[href]');if(!a)return;
+    const href=target(a,e);if(!href)return;
+    e.preventDefault();
+    if(leaving)return;
+    leaving=true;
+    // site.js skips a click we have handled, so the tap is played here.
+    try{sfx.tap()}catch{}
+    prefetch(href);
+    const go=()=>{try{sessionStorage.setItem(FLAG,'1')}catch{}location.href=href};
+    if(still()){go();return}
+    root.classList.add('leaving');
+    const moving=pieces();
+    const anims=moving.flatMap((el,i)=>move(el,1,'0px',0,'min(16vh,140px)',
+      {duration:260,delay:Math.min(i*20,110),easing:'cubic-bezier(.55,0,.85,.35)',fill:'forwards'}));
+    // Anything left behind (a rule line, a split block's own text) fades as the last pieces land.
+    const end=260+Math.min((moving.length-1)*20,110);
+    anims.push(...[...document.querySelectorAll('main,.site-foot')].map(el=>el.animate([{opacity:1},{opacity:0}],{duration:120,delay:Math.max(0,end-120),fill:'forwards'})));
+    mine=anims;
+    Promise.all(anims.map(x=>x.finished)).then(go,go);
+  });
+  // Coming back with Back or Forward from the page cache: the page shows as it was, nothing left fallen.
+  addEventListener('pageshow',e=>{
+    if(!e.persisted)return;
+    leaving=false;root.classList.remove('leaving','rise');
+    mine.forEach(x=>x.cancel());mine=[];
+    try{sessionStorage.removeItem(FLAG)}catch{}
+  });
+})();

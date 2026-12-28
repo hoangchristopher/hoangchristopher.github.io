@@ -414,3 +414,7 @@ dialog[open]{animation:appear .28s ease}
   .cv h3{font-size:15pt;margin:14pt 0 7pt;padding-top:8pt}
   .cv h4{margin-top:12pt}
 }
+/* Page change from the bar (transition.js): hidden until the pieces rise; shown anyway after 2s if the script never runs. */
+html.rise main,html.rise .site-foot{opacity:0;animation:rise-safety 0s 2s forwards}
+@keyframes rise-safety{to{opacity:1}}
+html.leaving main,html.leaving .site-foot{pointer-events:none}
