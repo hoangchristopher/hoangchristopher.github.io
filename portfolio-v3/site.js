@@ -240,7 +240,7 @@ function showProject(id){
   }
   const home=isWork?'work':'projects';
   pager(isWork?'All experience':'All projects',()=>{
-    if(PAGE===home){shut();window.onItemList?.(id)}else{sfx.close();setTimeout(()=>{location.href='/v2/'+home+'/?select='+id},90)}
+    if(PAGE===home){shut();window.onItemList?.(id)}else{sfx.close();setTimeout(()=>{location.href='/'+home+'/?select='+id},90)}
   },'Next · '+items[p.next].title,()=>showProject(p.next));
   makeStudy(id)
 }
@@ -249,7 +249,7 @@ function showProject(id){
 const OLD={work:'projects',photography:'about',about:'about'};
 let hashId='';
 try{hashId=decodeURIComponent(location.hash.slice(1))}catch{}
-if(PAGE==='home'&&Object.hasOwn(OLD,hashId))location.replace('/v2/'+OLD[hashId]+'/');
+if(PAGE==='home'&&Object.hasOwn(OLD,hashId))location.replace('/'+OLD[hashId]+'/');
 else if(Object.hasOwn(items,hashId)&&(catFor(hashId)==='experience'||typeof projectArt==='function'))
   addEventListener('load',()=>showProject(hashId),{once:true});
 // Arriving from another page's "All ..." button: highlight the entry without opening it.

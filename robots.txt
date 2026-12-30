@@ -1,6 +1,10 @@
 User-agent: *
 Disallow: /
 Allow: /$
-Allow: /posts/
+Allow: /work/$
+Allow: /school/$
+Allow: /projects/$
+Allow: /about/$
+Allow: /reports/
 
 Sitemap: https://hoang.gg/sitemap-index.xml

@@ -47,10 +47,12 @@
   }
 
   // Fall away.
+  // The v2 pages: links between them fall away and rise in; anything else is an ordinary link.
+  const PAGES=new Set(['/','/work/','/school/','/projects/','/about/','/cities/']);
   const target=(a,e)=>{
     if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target&&a.target!=='_self'||a.hasAttribute('download'))return null;
     const url=new URL(a.href,location.href);
-    if(url.origin!==location.origin||!url.pathname.startsWith('/v2/'))return null;
+    if(url.origin!==location.origin||!PAGES.has(url.pathname))return null;
     if(url.pathname===location.pathname&&url.search===location.search)return null;
     return url.href;
   };
@@ -60,7 +62,7 @@
     const l=document.createElement('link');l.rel='prefetch';l.href=href;document.head.append(l);
   };
   const bar=document.getElementById('bar');
-  const early=e=>{const a=e.target.closest?.('a[href]');if(a&&bar.contains(a))try{const u=new URL(a.href,location.href);if(u.origin===location.origin&&u.pathname.startsWith('/v2/')&&u.pathname!==location.pathname)prefetch(u.href)}catch{}};
+  const early=e=>{const a=e.target.closest?.('a[href]');if(a&&bar.contains(a))try{const u=new URL(a.href,location.href);if(u.origin===location.origin&&PAGES.has(u.pathname)&&u.pathname!==location.pathname)prefetch(u.href)}catch{}};
   bar.addEventListener('pointerover',early);
   bar.addEventListener('focusin',early);
   let leaving=false,mine=[];
