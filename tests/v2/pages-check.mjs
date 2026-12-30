@@ -27,7 +27,7 @@ async function open(url, { width = 1280, height = 900, reduced = false } = {}) {
 }
 const log = (page) => page.evaluate(() => window.__sfxLog.slice());
 const clearLog = (page) => page.evaluate(() => { window.__sfxLog.length = 0; });
-const PAGES = [["/v2/", "home", "Christopher Hoang · Software Engineer"], ["/v2/projects/", "projects", "Projects · hoang.gg"], ["/v2/work/", "work", "Work · hoang.gg"], ["/v2/school/", "school", "School · hoang.gg"], ["/v2/cities/", "cities", "Cities · hoang.gg"], ["/v2/about/", "about", "About · hoang.gg"]];
+const PAGES = [["/", "home", "Christopher Hoang · Software Engineer"], ["/projects/", "projects", "Projects · hoang.gg"], ["/work/", "work", "Work · hoang.gg"], ["/school/", "school", "School · hoang.gg"], ["/cities/", "cities", "Cities · hoang.gg"], ["/about/", "about", "About · hoang.gg"]];
 // Shared frame on every page.
 for (const [url, key, title] of PAGES) for (const width of [1280, 390]) {
   const { page, errs } = await open(url, { width });
@@ -38,8 +38,8 @@ for (const [url, key, title] of PAGES) for (const width of [1280, 390]) {
     page: document.body.dataset.page,
   }));
   record(`${key}@${width}: title`, info.title === title, info.title);
-  record(`${key}@${width}: nav links`, info.links === "/v2/work/ /v2/school/ /v2/projects/ /v2/about/", info.links);
-  record(`${key}@${width}: current link`, key === "home" ? info.current.join() === "/v2/" : key === "cities" ? info.current.join() === "" : info.current.join() === `/v2/${key}/`, info.current.join());
+  record(`${key}@${width}: nav links`, info.links === "/work/ /school/ /projects/ /about/", info.links);
+  record(`${key}@${width}: current link`, key === "home" ? info.current.join() === "/" : key === "cities" ? info.current.join() === "" : info.current.join() === `/${key}/`, info.current.join());
   if (key !== "home") {
     const ft = await page.evaluate(() => { const f = document.querySelector(".site-foot"), row = f.querySelector(".bottom-row"), cs = getComputedStyle(f);
       return { top: Math.abs(parseFloat(cs.paddingTop) - Math.min(40, Math.max(18, innerHeight * 0.03))) < 0.1, bottom: cs.paddingBottom, line: getComputedStyle(row).paddingTop, short: document.documentElement.scrollHeight <= innerHeight, gap: Math.round(innerHeight - row.getBoundingClientRect().bottom) }; });
@@ -56,43 +56,43 @@ for (const [url, key, title] of PAGES) for (const width of [1280, 390]) {
 }
 // Home fits one screen on desktop and tablet; the other pages keep the full footer.
 for (const [w, hgt] of [[1440, 900], [1280, 800], [1024, 768]]) {
-  const { page } = await open("/v2/", { width: w, height: hgt });
+  const { page } = await open("/", { width: w, height: hgt });
   const over = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
   record(`home@${w}x${hgt}: no scroll`, over <= 0, String(over));
   await page.close();
 }
 for (const key of ["work", "school", "projects", "cities", "about"]) {
-  const { page } = await open(`/v2/${key}/`);
+  const { page } = await open(`/${key}/`);
   record(`${key}: footer with the contact icons`, await page.$$eval(".site-foot .foot-links a", (l) => l.length === 3 && l.every((a) => a.querySelector("svg") && a.getAttribute("aria-label"))) && !(await page.$(".site-foot .connections")));
   record(`${key}: no Replay intro`, !(await page.$("#replay")));
   await page.close();
 }
 // Home's Now: the featured project, job and school, the middle one bigger; each goes to its page, highlighted.
 {
-  const { page, errs } = await open("/v2/", { width: 1440, height: 900 });
+  const { page, errs } = await open("/", { width: 1440, height: 900 });
   const t = await page.$$eval(".trio .pick", (l) => l.map((a) => ({ id: a.dataset.pick, href: a.getAttribute("href"), h: a.querySelector("canvas").getBoundingClientRect().height, drawn: a.querySelector("canvas").width > 0 })));
   record("home: three featured items in order", t.map((x) => x.id).join() === "ray,visa,berkeley", JSON.stringify(t));
-  record("home: they link to their pages, highlighted", t.map((x) => x.href).join() === "/v2/projects/?select=ray,/v2/work/?select=visa,/v2/school/?select=berkeley");
+  record("home: they link to their pages, highlighted", t.map((x) => x.href).join() === "/projects/?select=ray,/work/?select=visa,/school/?select=berkeley");
   record("home: the middle one is the biggest", t[1].h > t[0].h * 1.15 && t[1].h > t[2].h * 1.15, t.map((x) => Math.round(x.h)).join());
   record("home: every item draws", t.every((x) => x.drawn));
   record("home: no project row", !(await page.$(".features")));
   await Promise.all([page.waitForNavigation({ waitUntil: "networkidle0" }), page.click('.pick[data-pick="visa"]')]); await sleep(400);
   const v = await page.evaluate(() => ({ path: location.pathname, open: document.querySelector("#detail").open, focus: (({ dataset: d } = {}) => d?.id || d?.project)(document.activeElement?.closest("[data-id],[data-project]")) }));
-  record("home → Visa: Work with Visa focused", v.path === "/v2/work/" && !v.open && v.focus === "visa", JSON.stringify(v));
-  await page.goto(base + "/v2/", { waitUntil: "networkidle0" }); await sleep(300);
+  record("home → Visa: Work with Visa focused", v.path === "/work/" && !v.open && v.focus === "visa", JSON.stringify(v));
+  await page.goto(base + "/", { waitUntil: "networkidle0" }); await sleep(300);
   await Promise.all([page.waitForNavigation({ waitUntil: "networkidle0" }), page.click('.pick[data-pick="berkeley"]')]); await sleep(400);
   const b = await page.evaluate(() => ({ path: location.pathname, focus: document.activeElement?.closest("[data-id]")?.dataset.id }));
-  record("home → UC Berkeley: School with Berkeley focused", b.path === "/v2/school/" && b.focus === "berkeley", JSON.stringify(b));
-  await page.goto(base + "/v2/", { waitUntil: "networkidle0" }); await sleep(300);
+  record("home → UC Berkeley: School with Berkeley focused", b.path === "/school/" && b.focus === "berkeley", JSON.stringify(b));
+  await page.goto(base + "/", { waitUntil: "networkidle0" }); await sleep(300);
   await Promise.all([page.waitForNavigation({ waitUntil: "networkidle0" }), page.click('.pick[data-pick="ray"]')]); await sleep(700);
   const r = await page.evaluate(() => ({ path: location.pathname, focus: document.querySelector("#stage .feature.focus")?.dataset.project }));
-  record("home → Ray Tracer: Projects with it centred", r.path === "/v2/projects/" && r.focus === "ray", JSON.stringify(r));
+  record("home → Ray Tracer: Projects with it centred", r.path === "/projects/" && r.focus === "ray", JSON.stringify(r));
   record("home: featured items, no errors", errs.length === 0, errs.join(" | "));
   await page.close();
 }
 // The previous companies: Software Engineer | the scroller, no Previously label; the contact icons beside HOANG.
 {
-  const { page, errs } = await open("/v2/");
+  const { page, errs } = await open("/");
   record("home: no draft panel", !(await page.$("#draft")));
   for (const w of [[1440, 900], [1280, 800], [1024, 768], [390, 844]]) {
     await page.setViewport({ width: w[0], height: w[1] }); await sleep(250);
@@ -113,7 +113,7 @@ for (const key of ["work", "school", "projects", "cities", "about"]) {
 // School, on one screen: UC Berkeley with its drawing, GPA and expected graduation in the subtitle,
 // classes by subject (no Society and ethics) and activities; no honors, no per-class grades.
 {
-  const { page, errs } = await open("/v2/school/");
+  const { page, errs } = await open("/school/");
   const s = await page.evaluate(() => ({
     schools: [...document.querySelectorAll("#schools .school")].map((e) => e.dataset.id).join(),
     drawn: (() => { const c = document.querySelector(".school-art canvas"); return c.width > 0 && c.getContext("2d").getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0); })(),
@@ -149,7 +149,7 @@ for (const key of ["work", "school", "projects", "cities", "about"]) {
 }
 // Home: the hero only.
 {
-  const { page, errs } = await open("/v2/");
+  const { page, errs } = await open("/");
   const h = await page.evaluate(() => ({
     sections: [...document.querySelectorAll("main > section")].map((s) => s.id).join(),
     replay: !!document.querySelector("#replay"),
@@ -169,14 +169,14 @@ for (const key of ["work", "school", "projects", "cities", "about"]) {
   await page.close();
 }
 // Old in-page links forward.
-for (const [hash, dest] of [["#work", "/v2/projects/"], ["#about", "/v2/about/"], ["#photography", "/v2/about/"]]) {
+for (const [hash, dest] of [["#work", "/projects/"], ["#about", "/about/"], ["#photography", "/about/"]]) {
   const page = await browser.newPage();
-  await page.goto(base + "/v2/" + hash, { waitUntil: "networkidle0" });
-  record(`old link /v2/${hash} → ${dest}`, new URL(page.url()).pathname === dest, page.url());
+  await page.goto(base + "/" + hash, { waitUntil: "networkidle0" });
+  record(`old link /${hash} → ${dest}`, new URL(page.url()).pathname === dest, page.url());
   await page.close();
 }
 {
-  const { page, errs } = await open("/v2/projects/?view=list");
+  const { page, errs } = await open("/projects/?view=list");
   const rows = await page.$$eval("#rows .item", (r) => r.map((x) => x.dataset.id).join());
   record("projects: eight rows in order", rows === "ray,cloth,diffusion,nerf,stitching,rgb,filters,photo", rows);
   record("projects: no category toggle", !(await page.$("[data-category]")));
@@ -190,12 +190,12 @@ for (const [hash, dest] of [["#work", "/v2/projects/"], ["#about", "/v2/about/"]
   record("projects: All projects closes and selects the row", await page.evaluate(() => !document.querySelector("#detail").open && document.querySelector(".item.active")?.dataset.id === "cloth"));
   record("projects: no errors", errs.length === 0, errs.join(" | "));
   await page.close();
-  const deep = await open("/v2/projects/#nerf"); await sleep(300);
+  const deep = await open("/projects/#nerf"); await sleep(300);
   record("projects: #nerf opens NeRF", await deep.page.$eval("#detail", (d) => d.open));
   await deep.page.close();
 }
 {
-  const { page, errs } = await open("/v2/work/");
+  const { page, errs } = await open("/work/");
   const W = '#stage .feature:not(.copy)';
   const order = await page.$$eval(W, (l) => l.map((x) => x.dataset.project).join());
   record("work: five stops, oldest on the left", order === "nasa,vive,boeing,sky,visa", order);
@@ -246,7 +246,7 @@ for (const [hash, dest] of [["#work", "/v2/projects/"], ["#about", "/v2/about/"]
   await page.close();
   // Desktop and phone: opens on Visa, right over the centre mark, fits the screen; the ruler is wider than Projects'.
   for (const [w, h] of [[1280, 800], [1440, 900], [390, 844]]) {
-    const { page, errs } = await open("/v2/work/", { width: w, height: h }); await sleep(500);
+    const { page, errs } = await open("/work/", { width: w, height: h }); await sleep(500);
     const r = await page.evaluate(() => { const f = document.querySelector("#stage .feature.focus"), b = f.getBoundingClientRect(), m = document.querySelector("#stage .ruler").getBoundingClientRect();
       return { focus: f.dataset.project, off: Math.round(b.left + b.width / 2 - (m.left + m.width / 2)), ruler: Math.round(m.width), over: document.documentElement.scrollHeight - innerHeight }; });
     record(`work@${w}: opens on Visa over the centre mark`, r.focus === "visa" && Math.abs(r.off) <= 1, JSON.stringify(r));
@@ -259,13 +259,13 @@ for (const [hash, dest] of [["#work", "/v2/projects/"], ["#about", "/v2/about/"]
   }
   // ?select centres that stop.
   {
-    const { page } = await open("/v2/work/?select=boeing"); await sleep(900);
+    const { page } = await open("/work/?select=boeing"); await sleep(900);
     record("work ?select=boeing: Boeing centred and focused", await page.evaluate(() => document.querySelector("#stage .feature.focus")?.dataset.project === "boeing" && document.activeElement?.dataset.project === "boeing" && !document.querySelector(":focus-visible")));
     await page.close();
   }
 }
 {
-  const a = await open("/v2/about/");
+  const a = await open("/about/");
   record("about: bio present", await a.page.$eval("main", (m) => m.textContent.includes("As an engineer at heart")));
   record("about: no photography", !(await a.page.$(".lens")));
   record("about: no résumé link", !(await a.page.$(".resume-link")));
@@ -273,8 +273,8 @@ for (const [hash, dest] of [["#work", "/v2/projects/"], ["#about", "/v2/about/"]
   record("about: paragraphs in Lora, the heading in Montserrat", await a.page.evaluate(async () => { await document.fonts.ready; const f = (e) => getComputedStyle(e).fontFamily.split(",")[0].replace(/['"]/g, "");
     return [...document.querySelectorAll(".about-columns p")].every((p) => f(p) === "Lora") && f(document.querySelector(".page-title")) === "Montserrat" && document.fonts.check("16px Lora"); }));
   await a.page.close();
-  const c = await open("/v2/cities/");
-  record("cities: behind its flag, so no tab in the build", !(await c.page.$('#bar nav a[href="/v2/cities/"]')));
+  const c = await open("/cities/");
+  record("cities: behind its flag, so no tab in the build", !(await c.page.$('#bar nav a[href="/cities/"]')));
   record("cities: coming-soon line", await c.page.$eval("main", (m) => m.textContent.includes("coming soon")));
   await c.page.close();
 }
@@ -286,33 +286,33 @@ for (const [url, key] of PAGES) {
 }
 // Cross-page "All projects" / "All experience" lands on the list without reopening the overlay.
 {
-  const { page } = await open("/v2/#nerf"); await sleep(400);
+  const { page } = await open("/#nerf"); await sleep(400);
   await Promise.all([page.waitForNavigation({ waitUntil: "networkidle0" }), page.evaluate(() => document.querySelector(".project-foot button").click())]);
   await sleep(500);
   const r = await page.evaluate(() => ({ path: location.pathname, open: document.querySelector("#detail").open, view: document.body.dataset.view, focus: document.querySelector("#stage .feature.focus")?.dataset.project }));
-  record("home → All projects: lands on /v2/projects/ with NeRF centred, overlay closed", r.path === "/v2/projects/" && !r.open && r.view === "row" && r.focus === "nerf", JSON.stringify(r));
+  record("home → All projects: lands on /projects/ with NeRF centred, overlay closed", r.path === "/projects/" && !r.open && r.view === "row" && r.focus === "nerf", JSON.stringify(r));
   await page.close();
-  const w = await open("/v2/");
+  const w = await open("/");
   await w.page.evaluate(() => document.querySelector('[data-org="boeing"]').click()); await sleep(300);
   await Promise.all([w.page.waitForNavigation({ waitUntil: "networkidle0" }), w.page.evaluate(() => document.querySelector(".project-foot button").click())]);
   await sleep(500);
   const q = await w.page.evaluate(() => ({ path: location.pathname, open: document.querySelector("#detail").open, focus: (({ dataset: d } = {}) => d?.id || d?.project)(document.activeElement?.closest("[data-id],[data-project]")) }));
-  record("home → All experience: lands on /v2/work/ with Boeing focused, overlay closed", q.path === "/v2/work/" && !q.open && q.focus === "boeing", JSON.stringify(q));
+  record("home → All experience: lands on /work/ with Boeing focused, overlay closed", q.path === "/work/" && !q.open && q.focus === "boeing", JSON.stringify(q));
   await w.page.close();
 }
 // Bad hashes do not break the page.
 {
-  const { page, errs } = await open("/v2/projects/#%E0%A4%A");
+  const { page, errs } = await open("/projects/#%E0%A4%A");
   record("projects: malformed hash is ignored", errs.length === 0 && !(await page.$eval("#detail", (d) => d.open)), errs.join(" | "));
   await page.close();
-  const p2 = await open("/v2/projects/#constructor");
+  const p2 = await open("/projects/#constructor");
   record("projects: #constructor is ignored", p2.errs.length === 0 && !(await p2.page.$eval("#detail", (d) => d.open)), p2.errs.join(" | "));
   await p2.page.close();
 }
 // No JavaScript: nav and skip link stay, empty containers hidden.
 {
   const page = await browser.newPage(); await page.setJavaScriptEnabled(false); await page.setViewport({ width: 390, height: 800 });
-  await page.goto(base + "/v2/projects/", { waitUntil: "networkidle0" });
+  await page.goto(base + "/projects/", { waitUntil: "networkidle0" });
   const v = await page.evaluate(() => {
     const vis = (e) => e && getComputedStyle(e).display !== "none";
     const links = [...document.querySelectorAll("#bar nav a")];
@@ -323,7 +323,7 @@ for (const [url, key] of PAGES) {
 }
 // Sound: the switch, taps and overlay open and close.
 {
-  const { page, errs } = await open("/v2/work/");
+  const { page, errs } = await open("/work/");
   await page.mouse.click(5, 5); await clearLog(page);
   const sw = await page.$eval("#sound", (b) => [b.getAttribute("aria-pressed"), b.getAttribute("aria-label"), b.title].join());
   record("sound: switch in the bar, on by default", sw === "true,Sound,Sound on", sw);
@@ -346,19 +346,19 @@ for (const [url, key] of PAGES) {
   record("sound: off means silent", (await log(page)).length === 0, (await log(page)).join());
   await page.reload({ waitUntil: "networkidle0" }); await sleep(300);
   record("sound: off holds after a reload", await page.$eval("#sound", (b) => b.getAttribute("aria-pressed")) === "false");
-  await page.goto(base + "/v2/about/", { waitUntil: "networkidle0" }); await sleep(300);
+  await page.goto(base + "/about/", { waitUntil: "networkidle0" }); await sleep(300);
   record("sound: off holds on another page", await page.$eval("#sound", (b) => b.getAttribute("aria-pressed")) === "false");
   await page.mouse.click(5, 5); await clearLog(page);
   await page.click("#sound"); await sleep(100);
   record("sound: turning on plays one tap", (await log(page)).join() === "tap" && await page.$eval("#sound", (b) => b.getAttribute("aria-pressed")) === "true", (await log(page)).join());
   // Back to top shows only on a long page: the Projects list.
-  await page.goto(base + "/v2/projects/?view=list", { waitUntil: "networkidle0" }); await page.setViewport({ width: 1280, height: 800 }); await sleep(300);
+  await page.goto(base + "/projects/?view=list", { waitUntil: "networkidle0" }); await page.setViewport({ width: 1280, height: 800 }); await sleep(300);
   await page.mouse.click(5, 5); await clearLog(page); await sleep(200);
   await page.click(".site-foot .to-top"); await sleep(100);
   record("sound: a plain link taps", (await log(page)).join() === "tap", (await log(page)).join());
   record("sound: no errors", errs.length === 0, errs.join(" | "));
   await page.close();
-  const phone = await open("/v2/work/", { width: 390, height: 844 });
+  const phone = await open("/work/", { width: 390, height: 844 });
   await phone.page.click("#menuButton"); await sleep(200);
   record("sound: switch in the phone menu", await phone.page.$eval("#sound", (b) => b.getBoundingClientRect().width > 0 && getComputedStyle(b).visibility !== "hidden"));
   await phone.page.close();
@@ -366,13 +366,13 @@ for (const [url, key] of PAGES) {
 
 // Sound: hero toys.
 {
-  const { page, errs } = await open("/v2/", { width: 1440, height: 900 });
+  const { page, errs } = await open("/", { width: 1440, height: 900 });
   await page.mouse.click(5, 5); await clearLog(page);
   const heard = async (fn, ms = 300) => { await clearLog(page); await sleep(120); await fn(); await sleep(ms); return (await log(page)).filter((s) => s !== "tap"); };
   let s = await heard(async () => { await page.focus('.pick[data-pick="ray"]'); await page.keyboard.press("ArrowRight"); });
   record("sound: ray tracer arrow ticks", s.includes("tick"), s.join());
   {
-    const pr = await open("/v2/projects/", { width: 1440, height: 900 });
+    const pr = await open("/projects/", { width: 1440, height: 900 });
     await pr.page.click("#stage .features-toggle"); await sleep(100); await clearLog(pr.page);
     await pr.page.focus('#stage .feature[data-project="cloth"]:not(.copy)'); await pr.page.keyboard.press("ArrowLeft"); await sleep(300);
     const w = (await log(pr.page)).filter((x) => x !== "tap");
@@ -396,7 +396,7 @@ for (const [url, key] of PAGES) {
     await page.mouse.move(...c); await page.mouse.down(); await page.mouse.move(c[0] + 30, c[1] + 10, { steps: 5 }); await page.mouse.up(); await sleep(300);
     const d = await log(page);
     record("sound: dragging a hero icon does not tap", !d.includes("tap"), d.join());
-    record("home: dragging across the Ray Tracer does not follow its link", new URL(page.url()).pathname === "/v2/", page.url());
+    record("home: dragging across the Ray Tracer does not follow its link", new URL(page.url()).pathname === "/", page.url());
   }
   {
     const demo = async (k, ms) => {
@@ -415,7 +415,7 @@ for (const [url, key] of PAGES) {
 }
 // Sound: list ticks, and silence when nothing is done or sound is off.
 {
-  const { page, errs } = await open("/v2/projects/?view=list");
+  const { page, errs } = await open("/projects/?view=list");
   await page.mouse.click(5, 5); await clearLog(page);
   await page.hover('#rows .item[data-id="cloth"]'); await sleep(100); await page.hover('#rows .item[data-id="nerf"]'); await sleep(100);
   record("sound: hovering the Projects list is silent", (await log(page)).length === 0, (await log(page)).join());
@@ -424,13 +424,13 @@ for (const [url, key] of PAGES) {
   record("sound: tabbing through the Projects list ticks", (await log(page)).filter((s) => s === "tick").length === 2, (await log(page)).join());
   record("sound: list, no errors", errs.length === 0, errs.join(" | "));
   await page.close();
-  const work = await open("/v2/work/", { width: 1280, height: 600 });
+  const work = await open("/work/", { width: 1280, height: 600 });
   await work.page.mouse.click(5, 5); await clearLog(work.page);
   for (let i = 0; i < 12; i++) { await work.page.mouse.wheel({ deltaY: 120 }); await sleep(120); }
   record("sound: scrolling Work is silent", (await log(work.page)).length === 0, (await log(work.page)).join());
   record("sound: work, no errors", work.errs.length === 0, work.errs.join(" | "));
   await work.page.close();
-  const home = await open("/v2/", { width: 1440, height: 900 });
+  const home = await open("/", { width: 1440, height: 900 });
   await home.page.mouse.click(5, 5); await clearLog(home.page);
   const on = await home.page.$eval('.pick[data-pick="visa"]', (b) => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
   await home.page.mouse.move(...on); await sleep(1200);
@@ -451,7 +451,7 @@ for (const [url, key] of PAGES) {
 {
   const only = async (page, fn, want, ms = 350) => { await sleep(250); await clearLog(page); await fn(); await sleep(ms); const got = (await log(page)).join(); return [got === want, got]; };
   const shut = (page) => page.evaluate(() => document.querySelector("#dismiss").click());
-  const { page, errs } = await open("/v2/", { width: 1440, height: 900 });
+  const { page, errs } = await open("/", { width: 1440, height: 900 });
   await page.mouse.click(5, 5);
   let r = await only(page, () => page.click('[data-org="boeing"]'), "open"); record("sound: a Previously logo plays only open", ...r);
   r = await only(page, () => page.keyboard.press("Escape"), "close"); record("sound: Escape plays only close", ...r);
@@ -463,30 +463,30 @@ for (const [url, key] of PAGES) {
   record("sound: All projects to another page plays only close", left === "close", String(left));
   record("sound: openers on Home, no errors", errs.length === 0, errs.join(" | "));
   await page.close();
-  const p2 = await open("/v2/projects/?view=list");
+  const p2 = await open("/projects/?view=list");
   await p2.page.mouse.click(5, 5);
   r = await only(p2.page, () => p2.page.click('#rows .item[data-id="cloth"]'), "open"); record("sound: a Projects row plays only open", ...r);
   r = await only(p2.page, () => p2.page.evaluate(() => [...document.querySelectorAll(".project-foot button")][0].focus()).then(() => p2.page.keyboard.press("Enter")), "close");
   record("sound: All projects on the same page plays only close", ...r);
   r = await only(p2.page, () => p2.page.click("#art"), "open"); record("sound: the Projects preview plays only open", ...r);
   await shut(p2.page); await p2.page.close();
-  const w = await open("/v2/work/");
+  const w = await open("/work/");
   await w.page.mouse.click(5, 5);
   r = await only(w.page, () => w.page.click('#stage .feature:not(.copy)[data-project="visa"]'), "open"); record("sound: a Work entry plays only open", ...r);
   await shut(w.page); await w.page.close();
   // A nav link holds the page change ~90 ms so its tap is heard first.
-  const n = await open("/v2/work/");
+  const n = await open("/work/");
   await n.page.mouse.click(5, 5); await sleep(200); await clearLog(n.page);
   await n.page.evaluate(() => addEventListener("pagehide", () => sessionStorage.setItem("leftWith", window.__sfxLog.join() + "@" + Math.round(performance.now() - window.__clickedAt))));
   await n.page.evaluate(() => document.addEventListener("click", () => { window.__clickedAt = performance.now(); }, true));
-  await Promise.all([n.page.waitForNavigation({ waitUntil: "networkidle0" }), n.page.click('#bar nav a[href="/v2/about/"]')]);
+  await Promise.all([n.page.waitForNavigation({ waitUntil: "networkidle0" }), n.page.click('#bar nav a[href="/about/"]')]);
   const [heardNav, after] = String(await n.page.evaluate(() => sessionStorage.getItem("leftWith"))).split("@");
-  record("sound: a nav link taps, then changes page after the tap", heardNav === "tap" && +after >= 80 && n.page.url().endsWith("/v2/about/"), heardNav + " @" + after + "ms " + n.page.url());
+  record("sound: a nav link taps, then changes page after the tap", heardNav === "tap" && +after >= 80 && n.page.url().endsWith("/about/"), heardNav + " @" + after + "ms " + n.page.url());
   await n.page.close();
 }
 // Projects: row mode is the default and fits one desktop screen with the footer.
 {
-  const { page, errs } = await open("/v2/projects/", { width: 1280, height: 720 });
+  const { page, errs } = await open("/projects/", { width: 1280, height: 720 });
   const r = await page.evaluate(() => ({
     view: document.body.dataset.view,
     over: document.documentElement.scrollHeight - innerHeight,
@@ -527,25 +527,25 @@ for (const [url, key] of PAGES) {
 }
 // The switch: changes mode in place, taps, remembers, and ?view / ?select work in both modes.
 {
-  const { page, errs } = await open("/v2/projects/");
+  const { page, errs } = await open("/projects/");
   await page.mouse.click(5, 5); await clearLog(page);
   await page.click('.view-switch [data-view="list"]'); await sleep(200);
   const r = await page.evaluate(() => ({ view: document.body.dataset.view, pressed: document.querySelector('.view-switch [data-view="list"]').getAttribute("aria-pressed"), url: location.search, rows: getComputedStyle(document.querySelector("#archive")).display !== "none", stage: getComputedStyle(document.querySelector("#stage")).display === "none" }));
   record("switch: List shows the list and hides the row", r.view === "list" && r.pressed === "true" && r.rows && r.stage, JSON.stringify(r));
   record("switch: the URL follows the mode", r.url === "?view=list", r.url);
   record("switch: plays only a tap", (await log(page)).join() === "tap", (await log(page)).join());
-  await page.goto(base + "/v2/projects/", { waitUntil: "networkidle0" }); await sleep(300);
+  await page.goto(base + "/projects/", { waitUntil: "networkidle0" }); await sleep(300);
   record("switch: the choice is remembered", await page.evaluate(() => document.body.dataset.view === "list"));
-  await page.goto(base + "/v2/projects/?view=row", { waitUntil: "networkidle0" }); await sleep(300);
+  await page.goto(base + "/projects/?view=row", { waitUntil: "networkidle0" }); await sleep(300);
   record("switch: ?view=row overrides the saved choice", await page.evaluate(() => document.body.dataset.view === "row"));
-  await page.goto(base + "/v2/projects/?select=nerf&view=row", { waitUntil: "networkidle0" }); await sleep(500);
+  await page.goto(base + "/projects/?select=nerf&view=row", { waitUntil: "networkidle0" }); await sleep(500);
   record("switch: ?select centres that project in row mode", await page.evaluate(() => document.querySelector("#stage .feature.focus")?.dataset.project === "nerf"));
-  await page.goto(base + "/v2/projects/?select=nerf&view=list", { waitUntil: "networkidle0" }); await sleep(300);
+  await page.goto(base + "/projects/?select=nerf&view=list", { waitUntil: "networkidle0" }); await sleep(300);
   record("switch: ?select highlights that row in list mode", await page.evaluate(() => document.querySelector(".item.active")?.dataset.id === "nerf"));
   await page.setViewport({ width: 1280, height: 800 }); await sleep(200);
   record("list view at 1280x800: Back to top shows (the list scrolls)", await page.evaluate(() => getComputedStyle(document.querySelector(".to-top")).visibility === "visible"));
   record("switch: arriving in list mode shows no focus ring", await page.evaluate(() => !document.querySelector(":focus-visible")));
-  await page.goto(base + "/v2/school/?select=berkeley", { waitUntil: "networkidle0" }); await sleep(500);
+  await page.goto(base + "/school/?select=berkeley", { waitUntil: "networkidle0" }); await sleep(500);
   record("school: class columns and order", await page.evaluate(() => [...document.querySelectorAll(".class-col")].map((c) => [...c.querySelectorAll(".code")].map((x) => x.textContent).join(" ")).join(" | ")
     === "CS 184 CS 180 CS 189 | CS 162 CS 168 CS 160 INFO 153A INFO 153B | CS 170 CS 70 CS 61B CS 61A EECS 16A EECS 16B"));
   record("school ?select=berkeley: focused, no focus ring", await page.evaluate(() => document.activeElement?.dataset.id === "berkeley" && !document.querySelector(":focus-visible")));
@@ -555,7 +555,7 @@ for (const [url, key] of PAGES) {
 }
 // Row mode on a phone: the row swipes sideways; the page still scrolls.
 {
-  const { page, errs } = await open("/v2/projects/", { width: 390, height: 844 });
+  const { page, errs } = await open("/projects/", { width: 390, height: 844 });
   const r = await page.evaluate(() => { const row = document.querySelector("#stage .stage-row"), s = getComputedStyle(row); return { x: s.overflowX, focus: !!row.querySelector(".feature.focus"), wide: row.scrollWidth > row.clientWidth }; });
   record("projects row@390: scrolls sideways with a focused item", r.x === "auto" && r.focus && r.wide, JSON.stringify(r));
   record("projects row@390: no errors", errs.length === 0, errs.join(" | "));
@@ -563,7 +563,7 @@ for (const [url, key] of PAGES) {
 }
 // Row mode, sound: Tab ticks, hovering and drifting are silent.
 {
-  const { page } = await open("/v2/projects/");
+  const { page } = await open("/projects/");
   await page.mouse.click(5, 5); await clearLog(page);
   const box = await page.$eval('#stage .feature.focus', (e) => { const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; });
   await page.mouse.move(box[0], box[1]); await sleep(200); await page.mouse.move(5, 5); await sleep(1500);
@@ -575,7 +575,7 @@ for (const [url, key] of PAGES) {
 }
 // Row mode keeps drifting after ?select, after an overlay closes, after List -> Row; pinch-zoom wheels pass; a paused row still wraps.
 {
-  const { page, errs } = await open("/v2/projects/?select=nerf&view=row"); await sleep(500);
+  const { page, errs } = await open("/projects/?select=nerf&view=row"); await sleep(500);
   const L = () => page.$eval("#stage .stage-row", (r) => r.scrollLeft);
   record("drift: ?select centres NeRF", await page.evaluate(() => document.querySelector("#stage .feature.focus")?.dataset.project === "nerf"));
   const a = await L(); await sleep(5500); const b = await L();
@@ -600,7 +600,7 @@ for (const [url, key] of PAGES) {
 // the drift carries on while it is hovered, passing the focus on as projects slide under the mouse; leaving hands the focus back and the drift carries on. A click on a side
 // project brings it to the centre; a click on the centre one opens it.
 {
-  const { page, errs } = await open("/v2/projects/?select=nerf&view=row"); await sleep(500);
+  const { page, errs } = await open("/projects/?select=nerf&view=row"); await sleep(500);
   const sel = (id) => `#stage .feature:not(.copy)[data-project="${id}"]`;
   const state = (id) => page.evaluate((s) => {
     const b = document.querySelector(s), art = [...stage.drawings].find(([x]) => x === b)?.[1], row = b.parentElement, q = b.getBoundingClientRect(), p = row.getBoundingClientRect();
@@ -639,7 +639,7 @@ for (const [url, key] of PAGES) {
   await page.close();
 }
 {
-  const { page } = await open("/v2/projects/", { reduced: true }); await sleep(300);
+  const { page } = await open("/projects/", { reduced: true }); await sleep(300);
   const q = await page.$eval('#stage .feature:not(.copy)[data-project="cloth"]', (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
   await page.mouse.move(q[0], q[1]); await sleep(100);
   const f = await page.evaluate(() => document.querySelector("#stage .feature.focus")?.dataset.project);
@@ -649,7 +649,7 @@ for (const [url, key] of PAGES) {
 // After a click selects a project (bringing it to the centre), only it can be hovered until the drift moves
 // again; a click on another project hands the selection over; once the drift resumes everything hovers again.
 {
-  const { page, errs } = await open("/v2/projects/?select=nerf&view=row"); await sleep(500);
+  const { page, errs } = await open("/projects/?select=nerf&view=row"); await sleep(500);
   const st = (id) => page.evaluate((id) => { const b = document.querySelector(`#stage .feature:not(.copy)[data-project="${id}"]`), art = [...stage.drawings].find(([x]) => x === b)?.[1], r = b.parentElement, q = b.getBoundingClientRect(), p = r.getBoundingClientRect(); return { focus: b.classList.contains("focus"), on: art?.on, off: Math.round(q.left + q.width / 2 - p.left - r.clientWidth / 2) }; }, id);
   const pt = (id) => page.$eval(`#stage .feature:not(.copy)[data-project="${id}"]`, (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.4]; });
   const L = () => page.$eval("#stage .stage-row", (r) => r.scrollLeft);
@@ -680,7 +680,7 @@ for (const [url, key] of PAGES) {
 // centre mark; the ticks slide as the row moves; clicking a long tick centres its project; dragging moves
 // the row a slot per 50px; scrolling by hand ticks as projects pass the mark.
 {
-  const { page, errs } = await open("/v2/projects/?select=nerf&view=row"); await sleep(400);
+  const { page, errs } = await open("/projects/?select=nerf&view=row"); await sleep(400);
   const probe = () => page.evaluate(() => {
     const c = document.querySelector("#stage .ruler"), r = document.querySelector("#stage .stage-row"), cb = c.getBoundingClientRect(), d = c.width / cb.width;
     const g = c.getContext("2d"), px = (x, y) => g.getImageData(Math.round(x * d), Math.round(y * d), 1, 1).data[3];
@@ -729,7 +729,7 @@ for (const [url, key] of PAGES) {
     };
     requestAnimationFrame(sample);
   });
-  await page.goto(base + "/v2/projects/", { waitUntil: "networkidle0" }); await sleep(600);
+  await page.goto(base + "/projects/", { waitUntil: "networkidle0" }); await sleep(600);
   let m = await page.evaluate(() => window.__maxSide);
   record("load: no side project shows enlarged while the row settles", m > 0 && m <= 0.651, String(m));
   await page.evaluate(() => document.querySelector('.view-switch [data-view="list"]').click()); await sleep(300);
@@ -740,7 +740,7 @@ for (const [url, key] of PAGES) {
 }
 // Reduced motion: the row stands still but still centres and sizes.
 {
-  const { page, errs } = await open("/v2/projects/", { reduced: true });
+  const { page, errs } = await open("/projects/", { reduced: true });
   const a = await page.evaluate(() => document.querySelector("#stage .stage-row").scrollLeft); await sleep(800);
   const r = await page.evaluate(() => ({ still: document.querySelector("#stage .stage-row").scrollLeft, focus: document.querySelector("#stage .feature.focus")?.dataset.project }));
   record("projects row, reduced motion: no drift, first project centred", r.still === a && r.focus === "ray", JSON.stringify(r));
@@ -750,7 +750,7 @@ for (const [url, key] of PAGES) {
 // List mode search: filters as you type, says when nothing matches, Escape clears. Behind a flag: a build without
 // PUBLIC_V2_SEARCH=true has no box, and these checks only confirm that.
 search: {
-  const { page, errs } = await open("/v2/projects/?view=list");
+  const { page, errs } = await open("/projects/?view=list");
   if (!(await page.$("#search"))) {
     record("search: hidden behind its flag in this build", !(await page.$("#empty")) && errs.length === 0, errs.join(" | "));
     await page.close(); break search;
@@ -779,7 +779,7 @@ search: {
 
 // List mode search on a phone: the list column keeps the full width however many rows match.
 {
-  const { page, errs } = await open("/v2/projects/?view=list", { width: 390, height: 844 });
+  const { page, errs } = await open("/projects/?view=list", { width: 390, height: 844 });
   const gap = () => page.evaluate(() => Math.abs(document.querySelector(".list-col").getBoundingClientRect().width - document.querySelector("#archive").clientWidth));
   const g0 = await gap();
   record("search 390: list column fills the width with every row", g0 <= 1, String(g0));
@@ -799,7 +799,7 @@ search: {
     hidden: [...document.querySelectorAll("main, main>section>*, .site-foot")].filter((e) => getComputedStyle(e).opacity !== "1").length,
     own: document.getAnimations().filter((a) => !(a instanceof CSSAnimation) && !(a instanceof CSSTransition)).length,
   }));
-  for (const [from, to, width] of [["/v2/school/", "/v2/projects/", 1280], ["/v2/projects/", "/v2/", 1280], ["/v2/", "/v2/work/", 1280], ["/v2/about/", "/v2/school/", 390]]) {
+  for (const [from, to, width] of [["/school/", "/projects/", 1280], ["/projects/", "/", 1280], ["/", "/work/", 1280], ["/about/", "/school/", 390]]) {
     const { page, errs } = await open(from, { width });
     const barTop = await page.$eval("#bar", (b) => b.getBoundingClientRect().top);
     const nav = page.waitForNavigation();
@@ -821,22 +821,22 @@ search: {
   }
   // Back after a transition: the page is whole again.
   {
-    const { page } = await open("/v2/school/");
+    const { page } = await open("/school/");
     await page.evaluate(() => addEventListener("pageshow", (e) => { if (e.persisted) window.__fromCache = true; }));
     const nav = page.waitForNavigation();
-    await page.evaluate(() => document.querySelector('#bar a[href="/v2/work/"]').click()); await nav; await sleep(900);
+    await page.evaluate(() => document.querySelector('#bar a[href="/work/"]').click()); await nav; await sleep(900);
     await page.goBack(); await sleep(900);
     const end = await settled(page);
     const cached = await page.evaluate(() => performance.getEntriesByType("navigation")[0]?.type === "back_forward" && window.__fromCache === true);
-    record("transition: Back shows the page whole", end.path === "/v2/school/" && end.hidden === 0 && end.own === 0 && !end.rise, JSON.stringify({ ...end, cached }));
+    record("transition: Back shows the page whole", end.path === "/school/" && end.hidden === 0 && end.own === 0 && !end.rise, JSON.stringify({ ...end, cached }));
     await page.close();
   }
   // No sideways jump (seen with always-on scrollbars): the gutter is kept on every page, and a page that fits the screen may not scroll while it rises.
   {
-    const { page } = await open("/v2/work/");
+    const { page } = await open("/work/");
     const gutter = await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarGutter);
     const nav = page.waitForNavigation();
-    await page.evaluate(() => document.querySelector('#bar a[href="/v2/school/"]').click()); await nav;
+    await page.evaluate(() => document.querySelector('#bar a[href="/school/"]').click()); await nav;
     const during = await page.waitForFunction(() => document.documentElement.classList.contains("hold"), { timeout: 1500 }).then(() => true, () => false);
     await sleep(1200);
     const after = await page.evaluate(() => document.documentElement.classList.contains("hold"));
@@ -845,19 +845,19 @@ search: {
   }
   // Reduced motion: straight to the next page, nothing hidden or moving.
   {
-    const { page } = await open("/v2/school/", { reduced: true });
+    const { page } = await open("/school/", { reduced: true });
     const nav = page.waitForNavigation({ waitUntil: "networkidle0" });
-    const mid = await page.evaluate(() => { document.querySelector('#bar a[href="/v2/about/"]').click(); return document.documentElement.classList.contains("leaving"); });
+    const mid = await page.evaluate(() => { document.querySelector('#bar a[href="/about/"]').click(); return document.documentElement.classList.contains("leaving"); });
     await nav;
     const end = await settled(page);
-    record("transition reduced: no fall, no rise", !mid && end.path === "/v2/about/" && !end.rise && end.hidden === 0 && end.own === 0, JSON.stringify({ mid, ...end }));
+    record("transition reduced: no fall, no rise", !mid && end.path === "/about/" && !end.rise && end.hidden === 0 && end.own === 0, JSON.stringify({ mid, ...end }));
     await page.close();
   }
   // A link to the page you are on, and a new-tab click, are left alone.
   {
-    const { page } = await open("/v2/school/");
-    const same = await page.evaluate(() => { document.addEventListener("click", (e) => e.preventDefault(), { once: true }); const e = new MouseEvent("click", { bubbles: true, cancelable: true }); document.querySelector('#bar a[href="/v2/school/"]').dispatchEvent(e); return document.documentElement.classList.contains("leaving"); });
-    const meta = await page.evaluate(() => { const a = document.querySelector('#bar a[href="/v2/work/"]'); let prevented = null;
+    const { page } = await open("/school/");
+    const same = await page.evaluate(() => { document.addEventListener("click", (e) => e.preventDefault(), { once: true }); const e = new MouseEvent("click", { bubbles: true, cancelable: true }); document.querySelector('#bar a[href="/school/"]').dispatchEvent(e); return document.documentElement.classList.contains("leaving"); });
+    const meta = await page.evaluate(() => { const a = document.querySelector('#bar a[href="/work/"]'); let prevented = null;
       document.addEventListener("click", (e) => { prevented = e.defaultPrevented; e.preventDefault(); }, { once: true });
       a.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, metaKey: true })); return [prevented, document.documentElement.classList.contains("leaving")]; });
     record("transition: current page link and ⌘-click are left alone", !same && meta[0] === false && !meta[1], JSON.stringify({ same, meta }));
@@ -865,6 +865,33 @@ search: {
   }
 }
 
+// The main addresses: the old /v2/ ones forward (keeping ?select and #hash), the old site's pages still load and
+// open the new Home in full, and search engines get the new pages and the reports only.
+{
+  for (const [from, to] of [["/v2/", "/"], ["/v2/work/", "/work/"], ["/v2/school/", "/school/"], ["/v2/projects/", "/projects/"], ["/v2/about/", "/about/"], ["/v2/cities/", "/cities/"]]) {
+    const { page } = await open(from); await sleep(200);
+    record(`redirect ${from} → ${to}`, new URL(page.url()).pathname === to, page.url());
+    await page.close();
+  }
+  const sel = await open("/v2/work/?select=boeing"); await sleep(900);
+  record("redirect keeps ?select: /v2/work/?select=boeing centres Boeing", await sel.page.evaluate(() => location.pathname === "/work/" && location.search === "?select=boeing" && document.querySelector("#stage .feature.focus")?.dataset.project === "boeing"));
+  await sel.page.close();
+  const ph = await open("/v2/#photography"); await sleep(600);
+  record("redirect keeps #hash: /v2/#photography → /about/", new URL(ph.page.url()).pathname === "/about/", ph.page.url());
+  await ph.page.close();
+  const old = await open("/reports/cloth/"); await sleep(600);
+  record("old site: a report still loads", await old.page.evaluate(() => !document.body.dataset.hoangV2 && document.title.length > 0 && !!document.querySelector("main")));
+  await old.page.evaluate(() => document.querySelector('a[href="/"]').click()); await sleep(2500);
+  record("old site: its Home link opens the new Home in full", await old.page.evaluate(() => location.pathname === "/" && document.body.dataset.hoangV2 === "double-exposure" && !!document.querySelector("#bar .mark")));
+  await old.page.close();
+  const robots = await (await fetch(base + "/robots.txt")).text();
+  record("robots.txt: the new pages and the reports, nothing else", ["Allow: /$", "Allow: /work/$", "Allow: /school/$", "Allow: /projects/$", "Allow: /about/$", "Allow: /reports/"].every((l) => robots.includes(l)) && !robots.includes("/posts/") && robots.includes("Disallow: /"), robots);
+  const map = [...(await (await fetch(base + "/sitemap-0.xml")).text()).matchAll(/<loc>([^<]+)/g)].map((m) => new URL(m[1]).pathname);
+  record("sitemap: the new pages and the reports only", ["/", "/work/", "/school/", "/projects/", "/about/"].every((p) => map.includes(p)) && map.every((p) => ["/", "/work/", "/school/", "/projects/", "/about/"].includes(p) || p.startsWith("/reports/")), map.join(" "));
+  const idx = await open("/work/");
+  record("main pages: indexable, with a canonical address", await idx.page.evaluate(() => !document.querySelector('meta[name="robots"]') && document.querySelector('link[rel="canonical"]')?.href === "https://hoang.gg/work/"));
+  await idx.page.close();
+}
 // @@MORE@@ (later tasks insert sections above this line)
 await browser.close();
 console.log(results.every(Boolean) ? "ALL PASS" : "SOME FAIL");

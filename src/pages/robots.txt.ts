@@ -4,7 +4,11 @@ const robotsTxt = `
 User-agent: *
 Disallow: /
 Allow: /$
-Allow: /posts/
+Allow: /work/$
+Allow: /school/$
+Allow: /projects/$
+Allow: /about/$
+Allow: /reports/
 
 Sitemap: ${new URL("sitemap-index.xml", import.meta.env.SITE).href}
 `.trim();

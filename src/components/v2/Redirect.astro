@@ -1,0 +1,19 @@
+---
+// A page that used to live under /v2/ and now lives at `to`. Static hosting has no server redirects, so this
+// forwards in the browser, keeping ?select= and #hash; the meta refresh covers browsers without JavaScript.
+interface Props { to: string }
+const { to } = Astro.props;
+const canonical = new URL(to, Astro.site).href;
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>hoang.gg</title>
+  <meta name="robots" content="noindex">
+  <link rel="canonical" href={canonical}>
+  <script is:inline define:vars={{ to }}>location.replace(to + location.search + location.hash)</script>
+  <meta http-equiv="refresh" content={`0;url=${to}`}>
+</head>
+<body style="background:#000;color:#aaa;font-family:sans-serif"><p>This page has moved to <a href={to} style="color:#fff">{canonical}</a>.</p></body>
+</html>

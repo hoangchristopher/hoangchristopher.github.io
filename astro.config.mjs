@@ -57,8 +57,12 @@ export default defineConfig({
 			updateHead: process.env.NODE_ENV === "production",
 			updateBodyClass: false,
 			globalInstance: true,
-			// /v2/ is a standalone document with its own header and scripts; always load it fully.
-			ignore: (url) => new URL(url, location.href).pathname.startsWith("/v2/"),
+			// The main pages (the v2 design) and the old /v2/ addresses are standalone documents with their own
+			// header and scripts; always load them fully, never swap them into an old-site page.
+			ignore: (url) => {
+				const p = new URL(url, location.href).pathname;
+				return ["/", "/work/", "/school/", "/projects/", "/about/", "/cities/"].includes(p) || p.startsWith("/v2/");
+			},
 			// 滚动相关配置优化
 			resolveUrl: (url) => url,
 			animateHistoryBrowsing: false,
@@ -123,8 +127,12 @@ export default defineConfig({
 			preprocess: vitePreprocess(),
 		}),
 		sitemap({
-			// v2 homepage preview is noindex; keep it out of the sitemap too.
-			filter: (page) => !page.includes("/v2/"),
+			// Only the main pages and the project reports; not the /v2/ redirects, Cities (hidden behind its flag)
+			// or the template's sample pages.
+			filter: (page) => {
+				const p = new URL(page).pathname;
+				return ["/", "/work/", "/school/", "/projects/", "/about/"].includes(p) || p.startsWith("/reports/");
+			},
 		}),
 	],
 	markdown: {
